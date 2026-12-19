@@ -6,6 +6,8 @@ import { Onboarding } from './components/Onboarding';
 import { Shell } from './components/Shell';
 import { ErrorNote, Loading } from './components/ui';
 import { startAuth, useMe } from './lib/me';
+import type { Role } from './data/types';
+import type { ReactNode } from 'react';
 import Home from './screens/Home';
 import Passport from './screens/Passport';
 import Play from './screens/Play';
@@ -28,6 +30,13 @@ import Studio from './screens/Studio';
 // Hash routing for static previews (VITE_HASH_ROUTER=1), clean URLs everywhere else.
 const Router = import.meta.env.VITE_HASH_ROUTER === '1' ? HashRouter : BrowserRouter;
 
+// Role-only pages: anyone who opens one without that role is sent home.
+function Only({ roles, children }: { roles: Role[]; children: ReactNode }) {
+  const role = useMe((s) => s.role);
+  return roles.includes(role) ? <>{children}</> : <Navigate to="/" replace />;
+}
+const PP: Role[] = ['player', 'parent'];
+
 function Routed() {
   const loc = useLocation();
   const section = loc.pathname.split('/')[1] || 'home';
@@ -39,28 +48,28 @@ function Routed() {
         <motion.div key={loc.pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }} exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }} transition={{ duration: 0.45, ease: [0.22, 0.8, 0.12, 1] }}>
           <Routes location={loc}>
             <Route path="/" element={<Home />} />
-            <Route path="/passport" element={<Passport />} />
+            <Route path="/passport" element={<Only roles={PP}><Passport /></Only>} />
             <Route path="/passport/:id" element={<Passport />} />
-            <Route path="/play" element={<Play />} />
-            <Route path="/match/:id" element={<Match />} />
+            <Route path="/play" element={<Only roles={PP}><Play /></Only>} />
+            <Route path="/match/:id" element={<Only roles={PP}><Match /></Only>} />
             <Route path="/runs" element={<Runs />} />
             <Route path="/rankings" element={<Rankings />} />
             <Route path="/coaches" element={<Coaches />} />
             <Route path="/coaches/:id" element={<CoachProfile />} />
-            <Route path="/coach-hq" element={<CoachHQ />} />
-            <Route path="/coach-hq/evaluate" element={<CoachHQ evaluate />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/train" element={<Train />} />
-            <Route path="/academy" element={<AcademyDash />} />
-            <Route path="/courts" element={<Courts />} />
-            <Route path="/radar" element={<TalentRadar />} />
+            <Route path="/coach-hq" element={<Only roles={['coach']}><CoachHQ /></Only>} />
+            <Route path="/coach-hq/evaluate" element={<Only roles={['coach']}><CoachHQ evaluate /></Only>} />
+            <Route path="/reports" element={<Only roles={PP}><Reports /></Only>} />
+            <Route path="/train" element={<Only roles={PP}><Train /></Only>} />
+            <Route path="/academy" element={<Only roles={['academy']}><AcademyDash /></Only>} />
+            <Route path="/courts" element={<Only roles={['academy', 'player', 'parent']}><Courts /></Only>} />
+            <Route path="/radar" element={<Only roles={['scout', 'academy', 'coach']}><TalentRadar /></Only>} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id" element={<EventDetail />} />
             <Route path="/scene" element={<Scene />} />
             <Route path="/academies" element={<Academies />} />
             <Route path="/academies/:id" element={<AcademyProfile />} />
             <Route path="/groups" element={<Groups />} />
-            <Route path="/studio" element={<Studio />} />
+            <Route path="/studio" element={<Only roles={['coach', 'academy', 'player']}><Studio /></Only>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>

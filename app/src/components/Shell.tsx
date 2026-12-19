@@ -1,7 +1,7 @@
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -46,8 +46,10 @@ const side = (me: string): { group: string; items: SideItem[] }[] => [
   { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building, roles: ['academy'] }, { to: '/courts', label: 'Court exchange', Icon: Warehouse, roles: ['academy', 'player', 'parent'] }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon, roles: ['scout', 'academy', 'coach'] }, { to: '/events', label: 'Events', Icon: Trophy }] },
 ];
 
+const groupsFor = (role: Role, me: string) => side(me).map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) })).filter((g) => g.items.length);
+
 function Side({ role, me }: { role: Role; me: string }) {
-  const groups = side(me).map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) })).filter((g) => g.items.length);
+  const groups = groupsFor(role, me);
   return (
     <nav className="sidebar" aria-label="Main">
       <Link to="/" className="logo" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
@@ -108,6 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const myPlayer = useMyPlayer();
   const [roleOpen, setRoleOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
   const myIds = players.map((p) => p.id);
@@ -131,11 +134,26 @@ export function Shell({ children }: { children: ReactNode }) {
             <Bell size={20} aria-hidden="true" />{items.length > 0 && <span className="dot" />}
           </button>
           <AccountButton />
+          <button className="icon-btn menu-btn" aria-label="Menu" onClick={() => setMenuOpen(true)}><Menu size={22} aria-hidden="true" /></button>
         </header>
         <main id="main" key={loc.pathname.split('/')[1]}>{children}</main>
       </div>
       <Bottom role={role} me={myPlayer?.id ?? ''} />
       <Toasts />
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu">
+        <h2 className="display h3" style={{ marginBottom: 6 }}>Everything for {roleMeta.label.toLowerCase()}s</h2>
+        {groupsFor(role, myPlayer?.id ?? '').map((g) => (
+          <div key={g.group}>
+            <div className="mono side-label" style={{ padding: '14px 0 6px' }}>{g.group}</div>
+            {g.items.map((it) => (
+              <NavLink key={it.to} to={it.to} end={it.end} onClick={() => setMenuOpen(false)} className={({ isActive }) => `side-link${isActive ? ' active' : ''}`} style={({ isActive }) => ({ background: isActive ? 'var(--pitch-3)' : undefined })}>
+                <it.Icon size={18} aria-hidden="true" /><span>{it.label}</span>
+              </NavLink>
+            ))}
+          </div>
+        ))}
+      </Sheet>
 
       <Sheet open={roleOpen} onClose={() => setRoleOpen(false)} label="Switch role">
         <div className="mono kicker">One app. Everyone in the game.</div>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TBR</string>
+    <string name="title_activity_main">TBR</string>
+    <string name="package_name">ae.tbr.app</string>
+    <string name="custom_url_scheme">ae.tbr.app</string>
+</resources>

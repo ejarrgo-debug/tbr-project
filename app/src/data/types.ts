@@ -3,53 +3,62 @@ export type Position = 'PG' | 'SG' | 'SF' | 'PF' | 'C';
 export type Role = 'player' | 'parent' | 'coach' | 'academy' | 'scout' | 'federation';
 
 export type Skills = { scoring: number; handles: number; shooting: number; defense: number; athleticism: number; iq: number };
-
 export type Verification = 'identity' | 'academy' | 'registered' | 'ai-tracked';
 
-export type GameRecord = {
-  id: string;
-  date: string;
-  mode: '1v1' | '5v5';
-  opponent: string;
-  opponentId?: string;
-  court: string;
-  score: [number, number];
-  won: boolean;
-  delta: number;
-  verifiedBy: 'AI referee' | 'Coach' | 'Event official';
-  stats: { pts: number; fg: string; threes: string; ast?: number; reb?: number; stl?: number };
-};
-
-export type Evaluation = { id: string; coach: string; date: string; summary: string; scores: Partial<Skills>; focus: string[] };
-export type SkillTest = { name: string; unit: string; value: number; best: number; percentile: number; lowerIsBetter?: boolean };
-export type Move = { from: string; to: string; date: string; kind: 'academy' | 'school' | 'country' };
-
+/** A public Passport row. Exact birth date is never exposed; only the birth year. */
 export type Player = {
   id: string;
+  profileId?: string;
+  guardianId?: string;
   name: string;
   handle: string;
   age: number;
   born: number;
-  position: Position;
-  heightCm: number;
-  emirate: Emirate;
-  nationality: string;
+  position?: Position;
+  heightCm?: number;
+  emirate?: Emirate;
+  nationality?: string;
+  school?: string;
   academyId?: string;
-  school: string;
+  academyConfirmed: boolean;
   rating1v1: number;
   rating5v5: number;
   games: number;
   wins: number;
-  streak: number;
-  skills: Skills;
-  history: number[];      // 1v1 rating, last 12 months
   verifications: Verification[];
-  kingOf: string[];       // court ids
-  log: GameRecord[];
+  isPublic: boolean;
+};
+
+export type GameRecord = {
+  id: string;
+  date: string;
+  at: string;
+  mode: '1v1' | '5v5';
+  opponent: string;
+  opponentId: string;
+  court: string;
+  courtId?: string;
+  score: [number, number]; // [this player, opponent]
+  won: boolean;
+  delta: number;
+  status: 'pending' | 'confirmed' | 'disputed';
+  verifiedBy: string;
+};
+
+export type Evaluation = { id: string; coach: string; coachVerified: boolean; date: string; summary: string; scores: Partial<Skills>; focus: string[] };
+export type SkillTest = { id: string; name: string; unit: string; value: number; best: number; lowerIsBetter: boolean; selfReported: boolean; date: string };
+export type Move = { from: string; to: string; date: string; kind: 'academy' | 'school' | 'country' };
+
+export type PlayerDetail = {
+  player: Player;
+  games: GameRecord[];
+  history: number[]; // 1v1 rating after each confirmed 1v1 game, oldest first (ends at the current rating)
   evaluations: Evaluation[];
   tests: SkillTest[];
   moves: Move[];
-  sample: true;
+  skills?: Skills;   // latest coach scores, only when a coach has evaluated them
+  kingOf: Court[];
+  streak: number;
 };
 
 export type Court = {
@@ -57,26 +66,58 @@ export type Court = {
   name: string;
   area: string;
   emirate: Emirate;
-  x: number; y: number; // stylized map coords (0..400, 0..300)
-  lat: number; lng: number; // real-world position (area centre for demo courts)
+  lat: number; lng: number;
+  x: number; y: number; // stylized-map fallback position (0..400, 0..300), derived from lat/lng
   indoor: boolean;
   surface: string;
   kingId?: string;
+  kingName?: string;
   defenses: number;
-  liveRun?: boolean;
-  hoopers: number;
+  createdBy?: string;
 };
 
-export type Run = { id: string; courtId: string; host: string; hostId: string; when: string; startsInMin: number; format: '3v3' | '4v4' | '5v5' | '1v1 ladder'; level: string; spots: number; filled: number; minRating?: number; fee?: number };
+export type Run = {
+  id: string; courtId: string; hostId: string; host: string;
+  startsAt: string; when: string; startsInMin: number;
+  format: string; level: string; spots: number; filled: number; players: string[];
+  minRating?: number; fee?: number;
+};
 
-export type Coach = { id: string; name: string; specialty: string[]; emirate: Emirate; rating: number; reviews: number; rate: number; years: number; verified: boolean; certs: string[]; bio: string; languages: string[]; slots: string[]; clients: number; responseMins: number };
+export type Coach = { id: string; profileId: string; name: string; specialty: string[]; emirate?: Emirate; rate: number; years?: number; verified: boolean; certs: string[]; bio: string; languages: string[]; headline?: string };
 
-export type Academy = { id: string; name: string; emirate: Emirate; players: number; coaches: number; courts: number; founded: number; ageGroups: string[]; monthlyFee: number; avgImprovement: number; sample: true };
+export type ScheduleRow = { day: string; time: string; group: string };
+export type Academy = {
+  id: string; ownerId: string; name: string; emirate: Emirate; area: string; tagline: string; vibes: string[];
+  schedule: ScheduleRow[]; trialPrice: number; trialNote: string; facilities: string[]; ageGroups: string[];
+  founded?: number; monthlyFee?: number; licensed: boolean; hue: number;
+};
 
-export type CourtSlot = { id: string; academyId: string; venue: string; emirate: Emirate; day: string; time: string; durationH: number; price: number; indoor: true; booked: boolean; ac: boolean };
+export type CourtSlot = { id: string; academyId: string; venue: string; startsAt: string; durationH: number; price: number; booked: boolean; requested?: boolean };
 
-export type TBREvent = { id: string; name: string; kind: 'Championship' | 'Qualifier' | 'Open' | 'League'; date: string; city: Emirate; minRating: number; spots: number; entrants: number; status: 'open' | 'live' | 'closed' | 'soon'; bracket?: number; prize?: string; ageGroup: string };
+export type TBREvent = {
+  id: string; name: string; kind: string; startsOn: string; emirate?: Emirate; minRating: number; spots: number; entrants: number;
+  ageGroup: string; status: string; sanctioned: boolean; organizerName: string; description: string; prize: string; organizerId?: string; players: string[];
+};
 
-export type Challenge = { id: string; fromId: string; toId: string; courtId: string; when: string; status: 'pending' | 'accepted' | 'declined' | 'played'; mode: '1v1'; firstTo: number; message?: string };
+export type Challenge = { id: string; from: Player; to: Player; courtId?: string; when: string; status: 'pending' | 'accepted' | 'declined' | 'played' | 'disputed'; firstTo: number; message?: string };
 
-export type Notification = { id: string; kind: 'challenge' | 'run' | 'report' | 'booking' | 'rating' | 'event' | 'scout' | 'social'; text: string; ago: string; unread: boolean; to?: string };
+export type Group = {
+  id: string; coachId: string; coachName: string; coachVerified: boolean; title: string; kind: string; courtId?: string;
+  whenLabel: string; price: number; spots: number; level: string; blurb: string; members: string[];
+};
+
+export type Author = { kind: 'academy' | 'coach' | 'player'; id: string; name: string; sub: string; to: string; verified: boolean };
+export type Post = {
+  id: string; authorId: string; by: Author; kind: 'run' | 'highlight' | 'clinic' | 'announce'; title: string; caption: string;
+  videoUrl?: string; cta?: { label: string; to: string }; createdAt: string; ago: string; likes: number; liked: boolean;
+  campaignId?: string; mine: boolean;
+};
+
+export type Targeting = { emirate: Emirate | 'All'; maxAge: number; minRating: number };
+export type Campaign = { id: string; postId: string; postTitle: string; audience: Targeting; budgetPerDay: number; days: number; reach: number; createdAt: string; status: string };
+
+export type Booking = { id: string; kind: 'coach' | 'court'; coachId?: string; coachName?: string; slotId?: string; playerId?: string; playerName?: string; buyerId: string; startsAt?: string; label: string; note: string; status: string; amount: number; createdAt: string };
+
+export type TrialRequest = { id: string; academyId: string; academyName?: string; player: Player; session: string; status: 'pending' | 'confirmed' | 'declined'; createdAt: string };
+
+export type InboxItem = { id: string; kind: 'challenge' | 'result' | 'friend' | 'trial' | 'booking' | 'member'; text: string; to: string; at: string };

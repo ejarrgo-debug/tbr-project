@@ -14,7 +14,7 @@ import { env } from '../lib/integrations';
  * Calls onFail if the tiles can't load (offline, or a sandbox that blocks them),
  * so the screen can fall back to the stylized map.
  */
-export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: Court[]; selected: string | null; onSelect: (id: string) => void; onFail: () => void }) {
+export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCourtIds, picking, picked, onPick }: { courts: Court[]; selected: string | null; onSelect: (id: string) => void; onFail: () => void; myId?: string[]; liveCourtIds?: string[]; picking?: boolean; picked?: { lat: number; lng: number } | null; onPick?: (ll: { lat: number; lng: number }) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<Map<string, { m: maplibregl.Marker; el: HTMLButtonElement }>>(new Map());
@@ -23,6 +23,11 @@ export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: C
   failRef.current = onFail;
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
+  const pickRef = useRef(onPick);
+  pickRef.current = onPick;
+  const pickingRef = useRef(picking);
+  pickingRef.current = picking;
+  const pickMarker = useRef<maplibregl.Marker | null>(null);
 
   useEffect(() => {
     if (!box.current) return;
@@ -37,6 +42,7 @@ export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: C
     map.current = m;
     m.touchZoomRotate.disableRotation();
     m.on('load', () => { loaded = true; });
+    m.on('click', (e) => { if (pickingRef.current) pickRef.current?.({ lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }); });
     m.on('error', () => { if (!loaded) failRef.current(); });
     const t = setTimeout(() => { if (!loaded) failRef.current(); }, 9000);
     return () => { clearTimeout(t); m.remove(); map.current = null; markers.current.clear(); };
@@ -54,17 +60,27 @@ export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: C
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'court-pin';
-        el.setAttribute('aria-label', `${c.name}, ${c.area}${c.liveRun ? ', run live now' : ''}`);
+        el.setAttribute('aria-label', `${c.name}, ${c.area}`);
         el.addEventListener('click', (e) => { e.stopPropagation(); selectRef.current(c.id); });
         rec = { m: new maplibregl.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(m), el };
         markers.current.set(c.id, rec);
       }
-      rec.el.dataset.kind = c.kingId === 'p0' ? 'mine' : c.liveRun ? 'live' : 'court';
+      rec.el.dataset.kind = c.kingId && myId?.includes(c.kingId) ? 'mine' : liveCourtIds?.includes(c.id) ? 'live' : 'court';
       rec.el.dataset.on = String(c.id === selected);
       rec.el.setAttribute('aria-pressed', String(c.id === selected));
     }
     for (const [id, rec] of markers.current) if (!seen.has(id)) { rec.m.remove(); markers.current.delete(id); }
-  }, [courts, selected]);
+  }, [courts, selected, myId, liveCourtIds]);
+
+  // the temporary pin while adding a court
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    if (picked) {
+      if (!pickMarker.current) { const el = document.createElement('div'); el.className = 'court-pin'; el.dataset.kind = 'live'; el.dataset.on = 'true'; pickMarker.current = new maplibregl.Marker({ element: el }).setLngLat([picked.lng, picked.lat]).addTo(m); }
+      else pickMarker.current.setLngLat([picked.lng, picked.lat]);
+    } else { pickMarker.current?.remove(); pickMarker.current = null; }
+  }, [picked]);
 
   // fly to the selected court
   useEffect(() => {
@@ -76,7 +92,7 @@ export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: C
 
   return (
     <div style={{ position: 'relative', height: 'clamp(320px, 52vh, 520px)' }}>
-      <div ref={box} style={{ position: 'absolute', inset: 0 }} role="region" aria-label="Map of courts across the UAE" />
+      <div ref={box} style={{ position: 'absolute', inset: 0, cursor: picking ? 'crosshair' : undefined }} role="region" aria-label="Map of courts across the UAE" />
       <button className="btn btn-ghost btn-sm" style={{ position: 'absolute', right: 12, top: 12, zIndex: 2 }} disabled={busy}
         onClick={() => {
           if (!navigator.geolocation || !map.current) return;

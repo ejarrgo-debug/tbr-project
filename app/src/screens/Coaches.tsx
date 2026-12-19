@@ -1,132 +1,98 @@
-import { motion } from 'motion/react';
-import { BadgeCheck, ChevronLeft, Clock, Languages, Lock, MapPin, Search, Star } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { COACHES, coach } from '../data/mock';
-import { checkout, isLive } from '../lib/integrations';
+import { BadgeCheck, Dumbbell, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { Text } from '../components/forms';
+import { Avatar, Empty, ErrorNote, Loading, PageHead, Sheet } from '../components/ui';
+import { COACH_SPECIALTIES, emirates } from '../data/content';
+import type { Coach } from '../data/types';
+import { friendly, getCoach, listCoaches, listFollows, listGroups, listPosts, requestSession, setFollow } from '../lib/api';
+import { useMe, useMyPlayer } from '../lib/me';
+import { useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
-import { Avatar, DemoFlag, Integration, PageHead, Rise, Sheet, Stagger } from '../components/ui';
-
-const SPECS = ['All', 'Shooting', 'Ball handling', 'Big man', 'Strength', 'IQ', 'Defense', 'Youth U10', '1v1 moves'];
+import { PostCard } from '../components/social';
 
 export default function Coaches() {
-  const [spec, setSpec] = useState('All');
-  const [q, setQ] = useState('');
-  const [sort, setSort] = useState<'rating' | 'price'>('rating');
-  const list = useMemo(() => COACHES.filter((c) => spec === 'All' || c.specialty.includes(spec)).filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()) || c.emirate.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => (sort === 'rating' ? b.rating - a.rating : a.rate - b.rate)), [spec, q, sort]);
-
+  const q = useQuery('coaches', listCoaches);
+  const [s, setS] = useState(''); const [em, setEm] = useState('All'); const [sp, setSp] = useState('All');
+  const { coach, role } = useMe();
+  const list = (q.data ?? []).filter((c) => (em === 'All' || c.emirate === em) && (sp === 'All' || c.specialty.includes(sp)) && (!s || `${c.name} ${c.headline ?? ''} ${c.specialty.join(' ')}`.toLowerCase().includes(s.toLowerCase())));
   return (
     <div className="page">
-      <PageHead kicker="Coach marketplace" title="Verified" accent="coaches." sub="Real certifications, real reviews from real bookings, payment in the app. Coaches get paid on time; parents get a receipt and an evaluation." right={<DemoFlag />} />
-      <div className="row wrap-row" style={{ marginTop: 14, gap: 10 }}>
-        <div className="search" style={{ flex: 1, minWidth: 220 }}><Search size={18} aria-hidden="true" /><input className="input" placeholder="Name or emirate" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search coaches" /></div>
-        <select className="input" style={{ width: 'auto' }} value={sort} onChange={(e) => setSort(e.target.value as 'rating' | 'price')} aria-label="Sort"><option value="rating">Top rated</option><option value="price">Lowest price</option></select>
+      <PageHead kicker="Coach marketplace" title="Find your" accent="coach." sub="Request a session. The coach confirms the time, and you pay them directly." />
+      <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
+        <div className="search" style={{ flex: 1, minWidth: 200 }}><Search size={18} aria-hidden="true" /><input className="input" aria-label="Search coaches" placeholder="Search by name or skill" value={s} onChange={(e) => setS(e.target.value)} /></div>
+        <select className="input" style={{ width: 160 }} aria-label="Emirate" value={em} onChange={(e) => setEm(e.target.value)}>{['All', ...emirates].map((e) => <option key={e}>{e}</option>)}</select>
+        <select className="input" style={{ width: 170 }} aria-label="Specialty" value={sp} onChange={(e) => setSp(e.target.value)}>{['All', ...COACH_SPECIALTIES].map((e) => <option key={e}>{e}</option>)}</select>
       </div>
-      <div className="chips" style={{ marginTop: 10 }}>{SPECS.map((s) => <button key={s} className={`chip${spec === s ? ' on' : ''}`} aria-pressed={spec === s} onClick={() => setSpec(s)}>{s}</button>)}</div>
-
-      <Stagger className="grid md-g2 g3 section" key={spec + sort + q}>
-        {list.map((c) => (
-          <Rise key={c.id}>
-            <Link to={`/coaches/${c.id}`} className="card hover" style={{ display: 'block', height: '100%' }}>
-              <div className="row">
-                <Avatar name={c.name} size={52} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={16} color="#39d98a" aria-label="Verified coach" />}</div>
-                  <div className="muted" style={{ fontSize: '.8rem' }}><MapPin size={11} style={{ display: 'inline', verticalAlign: -1 }} aria-hidden="true" /> {c.emirate} · {c.years} yrs</div>
-                </div>
-              </div>
-              <div className="row wrap-row" style={{ gap: 6, marginTop: 12 }}>{c.specialty.map((s) => <span key={s} className="tag">{s}</span>)}</div>
-              <div className="row between" style={{ marginTop: 14 }}>
-                <span className="row" style={{ gap: 4 }}><Star size={14} fill="#e8c46a" color="#e8c46a" aria-hidden="true" /><strong>{c.rating}</strong><span className="muted" style={{ fontSize: '.8rem' }}>({c.reviews})</span></span>
-                <span><strong className="tnum">AED {c.rate}</strong><span className="muted" style={{ fontSize: '.8rem' }}>/hr</span></span>
-              </div>
-            </Link>
-          </Rise>
-        ))}
-      </Stagger>
-      {list.length === 0 && <div className="empty">No coaches match that. Clear a filter.</div>}
+      <div style={{ marginTop: 16 }}>
+        {q.loading ? <Loading /> : q.error && !q.data ? <ErrorNote msg={q.error} retry={q.reload} /> : list.length === 0 ? (
+          <Empty Icon={Dumbbell} title={(q.data ?? []).length ? 'No coach matches' : 'No coaches yet'} text={(q.data ?? []).length ? 'Clear a filter to see more.' : 'Coaches create their own profile on TBR. Are you one?'} action={role !== 'coach' && !coach ? <Link className="btn btn-ghost" to="/">Add the Coach role from the role menu</Link> : undefined} />
+        ) : (
+          <div className="grid md-g2" style={{ gap: 12 }}>
+            {list.map((c) => (
+              <Link key={c.id} to={`/coaches/${c.id}`} className="card hover">
+                <div className="row" style={{ gap: 12 }}><Avatar name={c.name} size={52} /><div style={{ minWidth: 0, flex: 1 }}><div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</div><div className="muted ellipsis" style={{ fontSize: '.82rem' }}>{c.headline ?? c.specialty.slice(0, 2).join(' · ')}</div></div><div style={{ textAlign: 'right' }}><div className="display tnum">AED {c.rate}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>PER HOUR</div></div></div>
+                <div className="row wrap-row" style={{ gap: 6, marginTop: 12 }}>{c.specialty.map((t) => <span key={t} className="tag">{t}</span>)}{c.emirate && <span className="tag">{c.emirate}</span>}</div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 export function CoachProfile() {
   const { id } = useParams();
-  const c = coach(id) ?? COACHES[0];
-  const nav = useNavigate();
-  const { book, toast } = useApp();
-  const [slot, setSlot] = useState<string | null>(null);
-  const [pay, setPay] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [paid, setPaid] = useState<string | null>(null);
-
+  const q = useQuery(`coach:${id}`, () => getCoach(id!));
+  const posts = useQuery(`posts:coach:${id}`, () => listPosts(undefined, { coachId: id, limit: 6 }));
+  const groups = useQuery('groups', listGroups);
+  const { userId, role } = useMe();
+  const me = useMyPlayer();
+  const toast = useApp((s) => s.toast);
+  const follows = useQuery(userId ? 'follows' : null, listFollows);
+  const [open, setOpen] = useState(false);
+  if (q.loading) return <div className="page"><Loading rows={3} /></div>;
+  const c = q.data;
+  if (!c) return <div className="page"><Empty title="Coach not found" action={<Link className="btn btn-ghost" to="/coaches">All coaches</Link>} /></div>;
+  const following = (follows.data ?? []).some((f) => f.kind === 'coach' && f.id === c.id);
+  const mine = c.profileId === userId;
+  const gs = (groups.data ?? []).filter((g) => g.coachId === c.id);
   return (
-    <div className="page" style={{ paddingTop: 16 }}>
-      <button className="link-more" onClick={() => nav(-1)}><ChevronLeft size={16} aria-hidden="true" />Coaches</button>
-      <div className="grid lg-split" style={{ gap: 16, marginTop: 6 }}>
-        <motion.div className="hero" style={{ marginTop: 0 }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="slash" />
-          <div style={{ position: 'relative' }}>
-            <div className="row"><Avatar name={c.name} size={76} ring />{c.verified && <span className="tag win"><BadgeCheck size={12} aria-hidden="true" />Verified coach</span>}</div>
-            <h1 className="display h1" style={{ marginTop: 14 }}>{c.name.replace('Coach ', '')}</h1>
-            <p className="serif" style={{ fontSize: '1.3rem', marginTop: 8, lineHeight: 1.35 }}>“{c.bio}”</p>
-            <div className="grid g3" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', marginTop: 18 }}>
-              <div className="stat"><div className="v chrome-text">{c.rating}</div><div className="mono muted k">{c.reviews} reviews</div></div>
-              <div className="stat"><div className="v chrome-text">{c.clients}</div><div className="mono muted k">Players</div></div>
-              <div className="stat"><div className="v chrome-text">{c.responseMins}m</div><div className="mono muted k">Replies in</div></div>
-            </div>
-            <div className="row wrap-row" style={{ gap: 6, marginTop: 16 }}>
-              {c.certs.map((x) => <span key={x} className="tag gold">{x}</span>)}
-              <span className="tag"><Languages size={12} aria-hidden="true" />{c.languages.join(', ')}</span>
-            </div>
-          </div>
-        </motion.div>
-
-        <motion.div className="card" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 }}>
-          <div className="row between"><strong>Book a session</strong><span><strong className="tnum">AED {c.rate}</strong><span className="muted">/hr</span></span></div>
-          <div className="mono muted" style={{ margin: '14px 0 8px' }}>Open slots</div>
-          <div className="grid g2">
-            {c.slots.map((s) => <motion.button key={s} whileTap={{ scale: 0.96 }} className={`chip${slot === s ? ' on' : ''}`} style={{ justifyContent: 'center', minHeight: 48, borderRadius: 4 }} aria-pressed={slot === s} onClick={() => setSlot(s)}><Clock size={14} aria-hidden="true" />{s}</motion.button>)}
-          </div>
-          {c.slots.length === 0 && <p className="muted">Fully booked this week. Join the waitlist.</p>}
-          <button className="btn btn-blade btn-block" style={{ marginTop: 16 }} disabled={!slot} onClick={() => setPay(true)}><span className="shine" />Continue</button>
-          <p className="muted row" style={{ fontSize: '.78rem', marginTop: 10, gap: 6 }}><Lock size={12} aria-hidden="true" />Payment is held until the session is marked done.</p>
-          <div className="hr" />
-          <strong>Recent reviews</strong>
-          {['Clear plan from day one. My son’s left hand is finally real.', 'On time, organised, and the evaluation on the Passport was detailed.', 'Pushes hard but knows when to slow down.'].map((r, i) => (
-            <div key={i} className="list-row" style={{ alignItems: 'flex-start' }}><Star size={14} fill="#e8c46a" color="#e8c46a" style={{ marginTop: 4 }} aria-hidden="true" /><div className="grow" style={{ fontSize: '.88rem' }}>{r}<div className="mono muted" style={{ marginTop: 4 }}>Verified booking · {['2d', '1w', '3w'][i]} ago</div></div></div>
-          ))}
-        </motion.div>
+    <div className="page">
+      <div className="card notch" style={{ marginTop: 20 }}>
+        <div className="row" style={{ gap: 16 }}><Avatar name={c.name} size={72} ring /><div style={{ flex: 1, minWidth: 0 }}><div className="row" style={{ gap: 8 }}><h1 className="display h2 ellipsis">{c.name}</h1>{c.verified ? <BadgeCheck size={20} color="#39d98a" aria-label="Verified by TBR" /> : <span className="tag">Claimed</span>}</div><div className="muted">{c.headline ?? c.specialty.join(' · ')}</div><div className="mono muted" style={{ marginTop: 4 }}>{[c.emirate, c.years ? `${c.years} yrs coaching` : '', c.languages.join(', ')].filter(Boolean).join(' · ')}</div></div></div>
+        {c.bio && <p style={{ marginTop: 16 }}>{c.bio}</p>}
+        <div className="row wrap-row" style={{ gap: 6, marginTop: 14 }}>{c.specialty.map((t) => <span key={t} className="tag blade">{t}</span>)}{c.certs.map((t) => <span key={t} className="tag">{t}{c.verified ? '' : ' (claimed)'}</span>)}</div>
+        <div className="hr" />
+        <div className="row between"><div><div className="display tnum" style={{ fontSize: '1.6rem' }}>AED {c.rate}</div><div className="mono muted">PER HOUR · PAID DIRECTLY TO THE COACH</div></div>
+          <div className="row" style={{ gap: 8 }}>
+            {userId && !mine && <button className={`btn ${following ? 'btn-chrome' : 'btn-ghost'}`} aria-pressed={following} onClick={async () => { await setFollow(userId, { kind: 'coach', id: c.id }, !following); toast(following ? 'Unfollowed' : `Following ${c.name.split(' ')[0]}`); }}>{following ? 'Following' : 'Follow'}</button>}
+            {!mine && me && (role === 'player' || role === 'parent') && <button className="btn btn-blade" onClick={() => setOpen(true)}><span className="shine" />Request a session</button>}
+            {mine && <Link className="btn btn-ghost" to="/coach-hq">Open Coach HQ</Link>}
+          </div></div>
       </div>
-
-      <Sheet open={pay} onClose={() => { setPay(false); setPaid(null); }} label="Checkout">
-        {paid ? (
-          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} style={{ textAlign: 'center', padding: '10px 0' }}>
-            <motion.div initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} style={{ width: 72, height: 72, margin: '0 auto', borderRadius: '50%', background: 'var(--win)', display: 'grid', placeItems: 'center', color: '#04140b' }}><BadgeCheck size={36} aria-hidden="true" /></motion.div>
-            <h2 className="display h2" style={{ marginTop: 16 }}>Booked.</h2>
-            <p className="muted" style={{ marginTop: 6 }}>{c.name} · {slot}</p>
-            <p className="mono muted" style={{ marginTop: 10 }}>Ref {paid}</p>
-            <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={() => { setPay(false); setPaid(null); }}>Done</button>
-          </motion.div>
-        ) : (
-          <div>
-            <div className="mono kicker">Checkout</div>
-            <h2 className="display h2" style={{ margin: '10px 0 14px' }}>Confirm session</h2>
-            <div className="card">
-              <div className="list-row"><span className="grow">{c.name}, 60 min</span><span className="tnum">AED {c.rate}</span></div>
-              <div className="list-row"><span className="grow muted">{slot}</span><span /></div>
-              <div className="list-row"><span className="grow muted">Platform fee</span><span className="tnum">AED 0</span></div>
-              <div className="list-row"><strong className="grow">Total</strong><strong className="tnum">AED {c.rate}</strong></div>
-            </div>
-            {!isLive.payments && <div style={{ marginTop: 12 }}><Integration>Demo checkout. No card is charged. A licensed UAE payment gateway plugs in at <code>checkout()</code> in src/lib/integrations.ts.</Integration></div>}
-            <button className="btn btn-blade btn-block" style={{ marginTop: 16 }} disabled={busy} onClick={async () => {
-              setBusy(true);
-              const r = await checkout({ amountAed: c.rate, description: `${c.name} ${slot}`, payee: c.id, kind: 'coach' });
-              setBusy(false); setPaid(r.reference); book({ kind: 'coach', title: c.name, when: slot!, amount: c.rate }); toast('Session booked');
-            }}><span className="shine" />{busy ? 'Processing…' : `Pay AED ${c.rate} (demo)`}</button>
-          </div>
-        )}
-      </Sheet>
+      {gs.length > 0 && <section className="section"><h2 className="display h3" style={{ marginBottom: 10 }}>Groups</h2><div className="col" style={{ gap: 8 }}>{gs.map((g) => <Link key={g.id} to="/groups" className="card hover row between"><span><strong>{g.title}</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>{g.whenLabel} · {g.members.length}/{g.spots}</span></span><span className="display tnum">{g.price ? `AED ${g.price}` : 'Free'}</span></Link>)}</div></section>}
+      {(posts.data ?? []).length > 0 && <section className="section"><h2 className="display h3" style={{ marginBottom: 10 }}>Latest</h2><div className="col" style={{ gap: 14 }}>{(posts.data ?? []).map((p) => <PostCard key={p.id} post={p} />)}</div></section>}
+      {me && <RequestSheet open={open} onClose={() => setOpen(false)} coach={c} playerId={me.id} uid={userId!} />}
     </div>
+  );
+}
+
+const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+function RequestSheet({ open, onClose, coach, playerId, uid }: { open: boolean; onClose: () => void; coach: Coach; playerId: string; uid: string }) {
+  const toast = useApp((s) => s.toast);
+  const [at, setAt] = useState(localInput(new Date(Date.now() + 48 * 3600e3))); const [note, setNote] = useState(''); const [err, setErr] = useState('');
+  return (
+    <Sheet open={open} onClose={onClose} label="Request a session">
+      <h2 className="display h2">Request a session</h2>
+      <p className="muted" style={{ margin: '6px 0 14px', fontSize: '.88rem' }}>{coach.name} will confirm or suggest another time. You pay the coach directly after the session: AED {coach.rate}/hour.</p>
+      <form className="col" style={{ gap: 12 }} onSubmit={async (e) => { e.preventDefault(); const w = new Date(at); if (isNaN(+w) || +w < Date.now()) return setErr('Pick a time in the future.'); try { await requestSession({ uid, coachId: coach.id, playerId, startsAt: w.toISOString(), note, label: `1h with ${coach.name}`, amount: coach.rate }); toast('Request sent'); onClose(); } catch (x) { setErr(friendly((x as Error).message)); } }}>
+        <Text id="rq-t" label="Preferred time" type="datetime-local" value={at} set={setAt} />
+        <Text id="rq-n" label="What do you want to work on?" value={note} set={setNote} maxLength={160} placeholder="Left-hand finishing" />
+        {err && <p className="err" role="alert">{err}</p>}
+        <button className="btn btn-blade btn-block" type="submit">Send request</button>
+      </form>
+    </Sheet>
   );
 }

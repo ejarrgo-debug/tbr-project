@@ -1,84 +1,90 @@
-import { motion } from 'motion/react';
-import { Check, ClipboardCheck, FileText, Send, UserPlus, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ACADEMIES, PLAYERS, player } from '../data/mock';
-import { academyIdentity } from '../data/social';
+import { AcademyForm, Text } from '../components/forms';
+import { Avatar, Empty, Loading, PageHead, Seg } from '../components/ui';
+import { WEEKDAYS } from '../data/content';
+import type { ScheduleRow } from '../data/types';
+import { academyMembers, answerTrial, decideMember, friendly, listAttendance, listBookings, listSlots, listTrials, markAttendance, saveAcademy, setBookingStatus, whenLabel } from '../lib/api';
+import { myActiveAcademy, useMe } from '../lib/me';
+import { useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
-import { Avatar, CountUp, DemoFlag, PageHead, Rise, Seg, Stagger } from '../components/ui';
+
+type Tab = 'roster' | 'trials' | 'courts' | 'page';
+const today = () => new Date().toISOString().slice(0, 10);
 
 export default function AcademyDash() {
-  const ac = ACADEMIES[0];
-  const { toast, trials, confirmTrial, pushNotification } = useApp();
-  const myTrials = trials.filter((t) => t.academyId === academyIdentity);
-  const [group, setGroup] = useState<'all' | 'U14' | 'U16' | 'U18'>('all');
-  const [mode, setMode] = useState<'roster' | 'checkin'>('roster');
-  const roster = useMemo(() => PLAYERS.filter((p) => p.academyId === 'a1' || p.id === 'p0').map((p, i) => ({ p, attend: 70 + ((i * 13) % 30), paid: i % 5 !== 3, group: p.age <= 14 ? 'U14' : p.age <= 16 ? 'U16' : 'U18', trend: p.history[11] - p.history[8] })), []);
-  const rows = roster.filter((r) => group === 'all' || r.group === group);
-  const [present, setPresent] = useState<Record<string, boolean>>({});
-  const unpaid = roster.filter((r) => !r.paid).length;
+  const a = useMe(myActiveAcademy);
+  const { academies, setActiveAcademy, userId } = useMe();
+  const toast = useApp((s) => s.toast);
+  const [tab, setTab] = useState<Tab>('roster'); const [adding, setAdding] = useState(false);
+  const rq = useQuery(a ? `roster:${a.id}` : null, () => academyMembers(a!.id));
+  const tq = useQuery(a ? `trials:${a.id}` : null, listTrials);
+  const bq = useQuery(a ? `bookings:${userId}` : null, listBookings);
+  const sq = useQuery(a ? 'slots' : null, listSlots);
+  const aq = useQuery(a ? `att:${a.id}:${today()}` : null, () => listAttendance(a!.id, today()));
+  const guard = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); } catch (e) { toast(friendly((e as Error).message)); } };
 
+  if (!a || adding) return <div className="page"><PageHead kicker="Academy dashboard" title="Create your" accent="academy page." sub="Your public page: trials, schedule, videos and the friends who train with you." /><div className="card" style={{ maxWidth: 560 }}><AcademyForm onDone={(id) => { setActiveAcademy(id); setAdding(false); toast('Academy page created'); }} /></div></div>;
+
+  const roster = rq.data ?? [];
+  const pendingMembers = roster.filter((p) => !p.academyConfirmed);
+  const members = roster.filter((p) => p.academyConfirmed);
+  const trials = (tq.data ?? []).filter((t) => t.academyId === a.id);
+  const slotIds = new Set((sq.data ?? []).filter((s) => s.academyId === a.id).map((s) => s.id));
+  const courtReqs = (bq.data ?? []).filter((b) => b.kind === 'court' && b.slotId && slotIds.has(b.slotId));
+  const att = aq.data ?? {};
   return (
     <div className="page">
-      <PageHead kicker={`Academy dashboard · ${ac.name}`} title="Run the" accent="academy." sub="Roster, attendance, payments and evaluations in one place. Parents get proof every month; you get the retention." right={<DemoFlag />} />
-      <Stagger className="grid g2 g4 section">
-        {[['Players', ac.players, ''], ['Avg improvement', ac.avgImprovement, '%'], ['Attendance', 91, '%'], ['Monthly revenue', 156, 'k AED']].map(([k, v, s]) => (
-          <Rise key={k as string}><div className="card stat"><div className="v chrome-text"><CountUp to={v as number} decimals={k === 'Avg improvement' ? 1 : 0} suffix={s as string} /></div><div className="mono muted k">{k}</div></div></Rise>
-        ))}
-      </Stagger>
-
-      <div className="grid md-g2 g3 section" style={{ gap: 12 }}>
-        <button className="card hover row" onClick={() => toast('Reports sent to every parent')}><FileText size={20} color="#ff3b4b" aria-hidden="true" /><span style={{ textAlign: 'left' }}><strong>Send monthly reports</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>Auto-built from Passports</span></span></button>
-        <button className="card hover row" onClick={() => toast(`Payment reminders sent to ${unpaid} families`)}><Send size={20} color="#ff3b4b" aria-hidden="true" /><span style={{ textAlign: 'left' }}><strong>Chase {unpaid} unpaid</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>Gentle reminder with pay link</span></span></button>
-        <Link to="/radar" className="card hover row"><UserPlus size={20} color="#ff3b4b" aria-hidden="true" /><span><strong>Recruit</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>Search verified players</span></span></Link>
+      <PageHead kicker="Academy dashboard" title={a.name} accent="HQ." right={<div className="row" style={{ gap: 8 }}>{academies.length > 1 && <select className="input" style={{ width: 170 }} aria-label="Academy" value={a.id} onChange={(e) => setActiveAcademy(e.target.value)}>{academies.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}<button className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}><Plus size={15} aria-hidden="true" />Another</button><Link to={`/academies/${a.id}`} className="btn btn-ghost btn-sm">Public page</Link></div>} />
+      <div className="grid g2" style={{ gap: 12, marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+        <div className="card stat"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{members.length}</div><div className="muted">Players</div></div>
+        <div className="card stat"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{pendingMembers.length + trials.filter((t) => t.status === 'pending').length}</div><div className="muted">Waiting on you</div></div>
+        <div className="card stat"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{courtReqs.filter((b) => b.status === 'requested').length}</div><div className="muted">Court requests</div></div>
       </div>
+      <div className="section" style={{ overflowX: 'auto' }}><Seg value={tab} onChange={setTab} label="Dashboard sections" options={[{ v: 'roster', l: 'Roster' }, { v: 'trials', l: 'Trials' }, { v: 'courts', l: 'Court requests' }, { v: 'page', l: 'Page' }]} /></div>
 
-      <section className="section card">
-        <div className="row between wrap-row"><h2 className="display h3">Trial requests</h2><Link to="/studio" className="btn btn-ghost btn-sm">Get more: post & promote</Link></div>
-        <p className="muted" style={{ fontSize: '.85rem', margin: '4px 0 8px' }}>From players who found you in the Scene or on your profile. Each one comes with a verified Passport.</p>
-        {myTrials.length === 0 ? <p className="muted">No requests yet.</p> : myTrials.map((t) => { const p = player(t.playerId); return p ? (
-          <div key={t.id} className="list-row"><Link to={`/passport/${p.id}`} className="row grow" style={{ gap: 10, minWidth: 0 }}><Avatar name={p.name} size={40} /><span style={{ minWidth: 0 }}><strong className="ellipsis" style={{ display: 'block' }}>{p.name} <span className="muted tnum">· {p.rating1v1}</span></strong><span className="muted ellipsis" style={{ display: 'block', fontSize: '.78rem' }}>{p.position} · {p.age} · {t.session} · {t.sent}</span></span></Link>
-            {t.status === 'confirmed' ? <span className="tag win">Confirmed</span> : <button className="btn btn-blade btn-sm" onClick={() => { confirmTrial(t.id); pushNotification({ kind: 'social', text: `${ac.name} confirmed your trial: ${t.session}`, to: `/academies/${ac.id}` }); toast(`Trial confirmed for ${p.name.split(' ')[0]}`); }}>Confirm</button>}</div>) : null; })}
-      </section>
-
-      <section className="section">
-        <div className="row between wrap-row" style={{ gap: 10, marginBottom: 12 }}>
-          <Seg value={mode} onChange={setMode} label="View" options={[{ v: 'roster', l: 'Roster' }, { v: 'checkin', l: 'Tonight’s check-in' }]} />
-          <Seg value={group} onChange={setGroup} label="Age group" options={[{ v: 'all', l: 'All' }, { v: 'U14', l: 'U14' }, { v: 'U16', l: 'U16' }, { v: 'U18', l: 'U18' }]} />
+      {tab === 'roster' && (rq.loading ? <Loading /> : (
+        <div className="col" style={{ gap: 18 }}>
+          {pendingMembers.length > 0 && <div><div className="mono kicker" style={{ marginBottom: 8 }}>Say they train here</div><div className="card">{pendingMembers.map((p) => <div key={p.id} className="list-row"><Avatar name={p.name} size={40} /><div className="grow"><Link to={`/passport/${p.id}`} style={{ fontWeight: 600 }}>{p.name}</Link><div className="muted" style={{ fontSize: '.78rem' }}>{p.age}y · {p.rating1v1}</div></div><button className="btn btn-blade btn-sm" onClick={() => guard(() => decideMember(p.id, true), 'Confirmed')}><Check size={15} aria-hidden="true" />Confirm</button><button className="icon-btn" aria-label={`Reject ${p.name}`} onClick={() => guard(() => decideMember(p.id, false), 'Removed')}><X size={18} aria-hidden="true" /></button></div>)}</div></div>}
+          {members.length ? <div><div className="row between" style={{ marginBottom: 8 }}><span className="mono kicker">Today's attendance</span><span className="muted tnum">{Object.values(att).filter(Boolean).length}/{members.length}</span></div><div className="card">{members.map((p) => <div key={p.id} className="list-row"><Avatar name={p.name} size={40} /><div className="grow"><Link to={`/passport/${p.id}`} style={{ fontWeight: 600 }}>{p.name}</Link><div className="muted" style={{ fontSize: '.78rem' }}>{p.age}y · {p.rating1v1} · {p.games} games</div></div><button className={`btn btn-sm ${att[p.id] ? 'btn-chrome' : 'btn-ghost'}`} aria-pressed={!!att[p.id]} onClick={() => guard(() => markAttendance(a.id, p.id, today(), !att[p.id]), att[p.id] ? 'Unmarked' : 'Marked present')}>{att[p.id] ? 'Present ✓' : 'Mark present'}</button></div>)}</div></div>
+            : !pendingMembers.length && <Empty title="No players yet" text="Players pick your academy on their Passport (Journey tab), then you confirm them here. Share your public page to get the first ones." action={<Link className="btn btn-ghost" to={`/academies/${a.id}`}>View public page</Link>} />}
         </div>
-        <div className="card">
-          {mode === 'roster' ? rows.map(({ p, attend, paid, group: g, trend }) => (
-            <Link key={p.id} to={`/passport/${p.id}`} className="list-row">
-              <Avatar name={p.name} size={40} />
-              <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{p.name}</div><div className="muted ellipsis" style={{ fontSize: '.78rem' }}>{g} · {p.position} · {p.rating1v1} <span className={trend >= 0 ? 'win-c' : 'blade-c'}>{trend >= 0 ? '+' : ''}{trend}</span></div></div>
-              <div style={{ width: 90 }} className="hide-sm"><div className="mono muted" style={{ fontSize: '.6rem' }}>Attend {attend}%</div><div className="bar-track" style={{ marginTop: 4 }}><div className="bar-fill" style={{ width: `${attend}%`, background: attend < 80 ? 'var(--blade)' : undefined }} /></div></div>
-              <span className={`tag ${paid ? 'win' : 'blade'}`}>{paid ? 'Paid' : 'Due'}</span>
-            </Link>
-          )) : rows.map(({ p }) => {
-            const on = present[p.id];
-            return (
-              <div key={p.id} className="list-row">
-                <Avatar name={p.name} size={40} />
-                <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{p.name}</div><div className="mono muted">{on === undefined ? 'Not marked' : on ? 'Present' : 'Absent'}</div></div>
-                <motion.button whileTap={{ scale: 0.9 }} className="icon-btn" style={{ background: on === true ? 'var(--win)' : 'var(--pitch-3)', color: on === true ? '#04140b' : undefined }} aria-label={`Mark ${p.name} present`} aria-pressed={on === true} onClick={() => setPresent((x) => ({ ...x, [p.id]: true }))}><Check size={18} aria-hidden="true" /></motion.button>
-                <motion.button whileTap={{ scale: 0.9 }} className="icon-btn" style={{ background: on === false ? 'var(--blade)' : 'var(--pitch-3)' }} aria-label={`Mark ${p.name} absent`} aria-pressed={on === false} onClick={() => setPresent((x) => ({ ...x, [p.id]: false }))}><X size={18} aria-hidden="true" /></motion.button>
-              </div>
-            );
-          })}
-        </div>
-        {mode === 'checkin' && <button className="btn btn-blade" style={{ marginTop: 12 }} onClick={() => toast(`Attendance saved: ${Object.values(present).filter(Boolean).length} present`)}><ClipboardCheck size={16} aria-hidden="true" />Save attendance</button>}
-      </section>
+      ))}
 
-      <section className="section card">
-        <h2 className="display h3">Proof of value</h2>
-        <p className="muted" style={{ fontSize: '.88rem', margin: '6px 0 14px' }}>Average 1v1 rating of your players over 12 months, against the UAE average.</p>
-        <svg viewBox="0 0 320 110" width="100%" role="img" aria-label="Academy average rating rose from 1310 to 1462 while UAE average rose from 1290 to 1335">
-          <motion.path d="M0,90 C60,84 100,70 160,58 S260,30 320,18" fill="none" stroke="#ff3b4b" strokeWidth="3" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.4 }} />
-          <motion.path d="M0,94 C80,90 160,86 240,80 S300,76 320,74" fill="none" stroke="#9a9ba5" strokeWidth="2" strokeDasharray="5 5" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.4, delay: 0.2 }} />
-          <text x="316" y="12" textAnchor="end" fontSize="10" fill="#ff3b4b" fontFamily="JetBrains Mono">{ac.name.split(' ')[0].toUpperCase()} 1462</text>
-          <text x="316" y="68" textAnchor="end" fontSize="10" fill="#9a9ba5" fontFamily="JetBrains Mono">UAE AVG 1335</text>
-        </svg>
-      </section>
+      {tab === 'trials' && (tq.loading ? <Loading /> : trials.length ? <div className="card">{trials.map((t) => <div key={t.id} className="list-row"><Avatar name={t.player.name} size={40} /><div className="grow"><Link to={`/passport/${t.player.id}`} style={{ fontWeight: 600 }}>{t.player.name}</Link><div className="muted" style={{ fontSize: '.78rem' }}>{t.session} · {t.player.rating1v1} · {t.player.age}y</div></div>{t.status === 'pending' ? <><button className="btn btn-blade btn-sm" onClick={() => guard(() => answerTrial(t.id, 'confirmed'), 'Trial confirmed')}>Confirm</button><button className="icon-btn" aria-label="Decline" onClick={() => guard(() => answerTrial(t.id, 'declined'), 'Declined')}><X size={18} aria-hidden="true" /></button></> : <span className={`tag ${t.status === 'confirmed' ? 'win' : ''}`}>{t.status}</span>}</div>)}</div> : <Empty title="No trial requests" text="Players request a trial from your public page. They land here." />)}
+
+      {tab === 'courts' && (courtReqs.length ? <div className="card">{courtReqs.map((b) => <div key={b.id} className="list-row"><div className="grow"><strong>{b.label}</strong><div className="muted" style={{ fontSize: '.78rem' }}>{b.playerName ?? 'Requested'}{b.startsAt ? ` · ${whenLabel(b.startsAt)}` : ''}</div></div>{b.status === 'requested' ? <><button className="btn btn-blade btn-sm" onClick={() => guard(() => setBookingStatus(b.id, 'confirmed'), 'Confirmed')}>Confirm</button><button className="icon-btn" aria-label="Decline" onClick={() => guard(() => setBookingStatus(b.id, 'declined'), 'Declined')}><X size={18} aria-hidden="true" /></button></> : <span className="tag">{b.status}</span>}</div>)}</div> : <Empty title="No court requests" text="List open hours in the Court exchange and requests appear here." action={<Link className="btn btn-blade" to="/courts">Open Court exchange</Link>} />)}
+
+      {tab === 'page' && (
+        <div className="grid md-g2" style={{ gap: 16, alignItems: 'start' }}>
+          <div className="card"><h2 className="display h3" style={{ marginBottom: 12 }}>Academy details</h2><AcademyForm existing={a} onDone={() => toast('Saved')} /></div>
+          <ScheduleEditor key={a.id} academyId={a.id} initial={a.schedule} onSave={async (rows) => { await guard(async () => { await saveAcademy(userId!, a.id, { name: a.name, emirate: a.emirate, area: a.area, tagline: a.tagline, vibes: a.vibes, schedule: rows, trialPrice: a.trialPrice, trialNote: a.trialNote, facilities: a.facilities, ageGroups: a.ageGroups, founded: a.founded, monthlyFee: a.monthlyFee, hue: a.hue }); await useMe.getState().reload(); }, 'Schedule saved'); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ScheduleEditor({ initial, onSave }: { academyId: string; initial: ScheduleRow[]; onSave: (r: ScheduleRow[]) => Promise<void> }) {
+  const [rows, setRows] = useState<ScheduleRow[]>(initial);
+  const [r, setR] = useState<ScheduleRow>({ day: 'Mon', time: '', group: '' });
+  return (
+    <div className="card">
+      <h2 className="display h3" style={{ marginBottom: 6 }}>Weekly schedule</h2>
+      <p className="muted" style={{ fontSize: '.84rem', marginBottom: 12 }}>This is what players pick from when they request a trial.</p>
+      {rows.map((x, i) => <div key={i} className="list-row"><span className="display" style={{ width: 52 }}>{x.day}</span><div className="grow">{x.time} · {x.group}</div><button className="icon-btn" aria-label="Remove" onClick={() => setRows(rows.filter((_, k) => k !== i))}><Trash2 size={16} aria-hidden="true" /></button></div>)}
+      <div className="col" style={{ gap: 10, marginTop: 12 }}>
+        <div className="grid g2" style={{ gap: 10 }}>
+          <div className="field"><label htmlFor="sc-d">Day</label><select id="sc-d" className="input" value={r.day} onChange={(e) => setR({ ...r, day: e.target.value })}>{WEEKDAYS.map((d) => <option key={d}>{d}</option>)}</select></div>
+          <Text id="sc-t" label="Time" value={r.time} set={(v) => setR({ ...r, time: v })} placeholder="17:00–18:30" />
+        </div>
+        <Text id="sc-g" label="Group" value={r.group} set={(v) => setR({ ...r, group: v })} placeholder="U14 skills" />
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn btn-ghost" disabled={!r.time.trim() || !r.group.trim()} onClick={() => { setRows([...rows, { ...r, time: r.time.trim(), group: r.group.trim() }]); setR({ day: r.day, time: '', group: '' }); }}>Add session</button>
+          <button className="btn btn-blade" style={{ flex: 1 }} onClick={() => onSave(rows)}>Save schedule</button>
+        </div>
+      </div>
     </div>
   );
 }

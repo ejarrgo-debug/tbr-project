@@ -1,76 +1,96 @@
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { Role } from '../data/types';
-import { ROLES } from './Shell';
-import { ease } from './ui';
+import { friendly } from '../lib/api';
+import { resetPassword, signInWithEmail, signInWithGoogle, signInWithPassword, signUpWithPassword } from '../lib/supabase';
+import { Seg, ease } from './ui';
+import { Text } from './forms';
 
-/** First launch: floodlights snap on, the blade cuts, the crown lands, then you pick who you are. */
-export function Intro({ onDone }: { onDone: (r: Role) => void }) {
-  const reduce = useReducedMotion();
-  const [stage, setStage] = useState<'lights' | 'pick'>(reduce ? 'pick' : 'lights');
-  const [role, setRole] = useState<Role>('player');
-  useEffect(() => { if (stage === 'lights') { const t = setTimeout(() => setStage('pick'), 2600); return () => clearTimeout(t); } }, [stage]);
-
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'var(--void)', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
-      {/* floodlight cones */}
-      {[18, 82].map((x, i) => (
-        <motion.div key={x} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.4, 1] }} transition={{ duration: 0.9, delay: 0.2 + i * 0.25, times: [0, 0.2, 0.35, 1] }}
-          style={{ position: 'absolute', top: -80, left: `${x}%`, width: 520, height: '120%', translate: '-50% 0', background: 'conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(233,233,238,.16) 180deg, transparent 200deg)', filter: 'blur(8px)', transform: `rotate(${i ? -14 : 14}deg)`, transformOrigin: '50% 0' }} />
-      ))}
-      {/* the blade */}
-      <motion.div aria-hidden="true" initial={{ x: '-130%' }} animate={{ x: '130%' }} transition={{ duration: 0.8, delay: 0.9, ease: [0.76, 0, 0.24, 1] }}
-        style={{ position: 'absolute', width: '160%', height: 120, background: 'linear-gradient(90deg, transparent, var(--blade) 30%, var(--blade-hot) 50%, var(--blade) 70%, transparent)', rotate: '-17deg', boxShadow: '0 0 80px var(--blade)' }} />
-
-      <AnimatePresence mode="wait">
-        {stage === 'lights' ? (
-          <motion.div key="logo" style={{ textAlign: 'center', padding: 24 }} exit={{ opacity: 0, scale: 1.08, filter: 'blur(8px)' }} transition={{ duration: 0.5 }}>
-            <motion.img src={LOGO} alt="TBR" style={{ width: 'min(70vw, 360px)', margin: '0 auto' }}
-              initial={{ opacity: 0, scale: 1.4, filter: 'blur(14px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: 0.9, delay: 1.25, ease }} />
-            <motion.p className="display wide" style={{ fontSize: 'clamp(.9rem, 3vw, 1.2rem)', marginTop: 22, letterSpacing: '.08em' }}
-              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }}>
-              Prove your game. <span className="blade-c">Build your legacy.</span>
-            </motion.p>
-          </motion.div>
-        ) : (
-          <motion.div key="pick" style={{ width: 'min(560px, 100%)', padding: '24px 20px', maxHeight: '100dvh', overflowY: 'auto' }} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
-            <img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto', marginBottom: 22 }} />
-            <div className="mono kicker">The operating system for UAE basketball</div>
-            <h1 className="display h1" style={{ margin: '12px 0 8px' }}>Who's <span className="serif blade-c">stepping in?</span></h1>
-            <p className="muted" style={{ marginBottom: 20 }}>One verified record for every player, and everyone in the game plugged into it. You can switch any time.</p>
-            <motion.div className="grid g2" initial="h" animate="s" variants={{ h: {}, s: { transition: { staggerChildren: 0.05 } } }}>
-              {ROLES.map((r) => (
-                <motion.button key={r.id} variants={{ h: { opacity: 0, y: 14 }, s: { opacity: 1, y: 0 } }} whileTap={{ scale: 0.97 }}
-                  onClick={() => setRole(r.id)} aria-pressed={role === r.id} className="card hover"
-                  style={{ textAlign: 'left', borderColor: role === r.id ? 'var(--blade)' : undefined, background: role === r.id ? 'linear-gradient(160deg, rgba(227,24,44,.18), var(--pitch) 60%)' : undefined, minHeight: 112 }}>
-                  <r.Icon size={22} aria-hidden="true" color={role === r.id ? '#ff3b4b' : undefined} />
-                  <div style={{ fontWeight: 700, marginTop: 10 }}>{r.label}</div>
-                  <div className="muted" style={{ fontSize: '.78rem', lineHeight: 1.35, marginTop: 2 }}>{r.blurb}</div>
-                </motion.button>
-              ))}
-            </motion.div>
-            <button className="btn btn-blade btn-block" style={{ marginTop: 20 }} onClick={() => onDone(role)}>
-              <span className="shine" />Enter the arena <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/** Route change: the blade sweeps across the screen. Quick, never blocks input. */
+/** Floodlights snap on, the blade cuts, the crown lands. Used on the sign-in screen. */
 export function BladeWipe({ k }: { k: string }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
   return (
     <AnimatePresence>
-      <motion.div key={k} aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 250, pointerEvents: 'none', overflow: 'hidden' }} initial={{ opacity: 1 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-        <motion.div initial={{ x: '-180%' }} animate={{ x: '280%' }} transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
-          style={{ position: 'absolute', top: '-30%', left: 0, width: '60%', height: '160%', rotate: '-17deg', background: 'linear-gradient(90deg, transparent, rgba(227,24,44,.0) 10%, rgba(227,24,44,.9) 48%, #ff3b4b 50%, rgba(227,24,44,.9) 52%, transparent 90%)', filter: 'blur(1px)' }} />
-      </motion.div>
+      <motion.div key={k} className="wipe" aria-hidden="true" initial={{ x: '-120%' }} animate={{ x: '120%' }} transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }} />
     </AnimatePresence>
+  );
+}
+
+const GOOGLE = import.meta.env.VITE_GOOGLE_AUTH === '1';
+
+export function Welcome() {
+  const reduce = useReducedMotion();
+  const [stage, setStage] = useState<'lights' | 'form'>(reduce ? 'form' : 'lights');
+  const [mode, setMode] = useState<'up' | 'in'>('up');
+  const [f, setF] = useState({ name: '', email: '', password: '' });
+  const [err, setErr] = useState(''); const [info, setInfo] = useState(''); const [busy, setBusy] = useState(false);
+  useEffect(() => { if (stage === 'lights') { const t = setTimeout(() => setStage('form'), 2300); return () => clearTimeout(t); } }, [stage]);
+  const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(''); setInfo('');
+    if (mode === 'up' && !f.name.trim()) return setErr('Enter your name.');
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Enter a valid email address.');
+    if (f.password.length < 8) return setErr('Use a password with at least 8 characters.');
+    setBusy(true);
+    try {
+      if (mode === 'up') { const r = await signUpWithPassword(f.email.trim(), f.password, f.name.trim()); if (r.needsConfirm) setInfo('Check your email and tap the confirmation link, then come back and sign in.'); }
+      else await signInWithPassword(f.email.trim(), f.password);
+    } catch (x) { setErr(friendly((x as Error).message)); }
+    setBusy(false);
+  };
+  const link = async () => {
+    setErr(''); setInfo('');
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Enter your email first.');
+    try { await signInWithEmail(f.email.trim()); setInfo('Sign-in link sent. Open it on this device (it can land in spam).'); } catch (x) { setErr(friendly((x as Error).message)); }
+  };
+  const forgot = async () => {
+    setErr(''); setInfo('');
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Enter your email first.');
+    try { await resetPassword(f.email.trim()); setInfo('Password reset link sent.'); } catch (x) { setErr(friendly((x as Error).message)); }
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 400, background: 'var(--void)', overflow: 'hidden', display: 'grid', placeItems: 'center' }}>
+      {[18, 82].map((x, i) => (
+        <motion.div key={x} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.4, 1] }} transition={{ duration: 0.9, delay: 0.2 + i * 0.25, times: [0, 0.2, 0.35, 1] }}
+          style={{ position: 'absolute', top: -80, left: `${x}%`, width: 520, height: '120%', translate: '-50% 0', background: 'conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(233,233,238,.16) 180deg, transparent 200deg)', filter: 'blur(8px)', transform: `rotate(${i ? -14 : 14}deg)`, transformOrigin: '50% 0' }} />
+      ))}
+      <motion.div aria-hidden="true" initial={{ x: '-130%' }} animate={{ x: '130%' }} transition={{ duration: 0.8, delay: 0.9, ease: [0.76, 0, 0.24, 1] }}
+        style={{ position: 'absolute', width: '160%', height: 120, background: 'linear-gradient(90deg, transparent, var(--blade) 30%, var(--blade-hot) 50%, var(--blade) 70%, transparent)', rotate: '-17deg', boxShadow: '0 0 80px var(--blade)' }} />
+      <AnimatePresence mode="wait">
+        {stage === 'lights' ? (
+          <motion.div key="logo" style={{ textAlign: 'center', padding: 24 }} exit={{ opacity: 0, scale: 1.08, filter: 'blur(8px)' }} transition={{ duration: 0.5 }}>
+            <motion.img src={LOGO} alt="TBR" style={{ width: 'min(70vw, 360px)', margin: '0 auto' }} initial={{ opacity: 0, scale: 1.4, filter: 'blur(14px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: 0.9, delay: 1.1, ease }} />
+            <motion.p className="display wide" style={{ fontSize: 'clamp(.9rem, 3vw, 1.2rem)', marginTop: 22, letterSpacing: '.08em' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }}>
+              Prove your game. <span className="blade-c">Build your legacy.</span>
+            </motion.p>
+          </motion.div>
+        ) : (
+          <motion.div key="form" style={{ width: 'min(440px, 100%)', padding: '24px 20px', maxHeight: '100dvh', overflowY: 'auto' }} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
+            <img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto', marginBottom: 22 }} />
+            <div className="mono kicker">The operating system for UAE basketball</div>
+            <h1 className="display h1" style={{ margin: '12px 0 8px' }}>{mode === 'up' ? <>Step <span className="serif blade-c">in.</span></> : <>Welcome <span className="serif blade-c">back.</span></>}</h1>
+            <p className="muted" style={{ marginBottom: 18 }}>One verified record for every player, and everyone in the game plugged into it.</p>
+            <Seg value={mode} onChange={(m) => { setMode(m); setErr(''); setInfo(''); }} label="Account" options={[{ v: 'up', l: 'Create account' }, { v: 'in', l: 'Sign in' }]} />
+            <form onSubmit={submit} className="col" style={{ gap: 12, marginTop: 16 }} noValidate>
+              {mode === 'up' && <Text id="au-name" label="Your name" value={f.name} set={set('name')} autoComplete="name" required />}
+              <Text id="au-email" label="Email" type="email" value={f.email} set={set('email')} autoComplete="email" required />
+              <Text id="au-pw" label="Password" type="password" value={f.password} set={set('password')} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required hint={mode === 'up' ? 'At least 8 characters.' : undefined} />
+              {err && <p className="err" role="alert">{err}</p>}
+              {info && <p className="win-c" role="status" style={{ fontSize: '.88rem' }}>{info}</p>}
+              <button className="btn btn-blade btn-block" disabled={busy} type="submit"><span className="shine" />{busy ? 'One moment…' : mode === 'up' ? 'Create my account' : 'Sign in'}</button>
+            </form>
+            <div className="row wrap-row" style={{ gap: 14, marginTop: 14, justifyContent: 'center' }}>
+              <button className="link-more" type="button" onClick={link}>Email me a sign-in link</button>
+              {mode === 'in' && <button className="link-more" type="button" onClick={forgot}>Forgot password</button>}
+              {GOOGLE && <button className="link-more" type="button" onClick={() => signInWithGoogle().catch((x) => setErr(friendly((x as Error).message)))}>Continue with Google</button>}
+            </div>
+            <p className="muted" style={{ fontSize: '.74rem', textAlign: 'center', marginTop: 18 }}>By continuing you agree to play fair and keep records honest.</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

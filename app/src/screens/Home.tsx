@@ -1,274 +1,116 @@
-import { motion } from 'motion/react';
-import { ArrowUpRight, Building, CalendarDays, Crown, FileText, Flame, GraduationCap, Landmark, Radar, Swords, TrendingUp, Users, Warehouse } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { FriendStack } from '../components/social';
-import { GROUPS, authorOf, friendsAt, friendsIn, profileOf } from '../data/social';
-import { ACADEMIES, COURTS, EVENTS, ME, PLAYERS, RUNS, court, player } from '../data/mock';
-import { nextTier, stakes, tierOf } from '../lib/rating';
-import { useApp } from '../lib/store';
-import { Avatar, CountUp, DemoFlag, Rise, SectionHead, Sparkline, Stagger, TierTag } from '../components/ui';
+import { ArrowRight, Building, CalendarDays, Check, Circle, Clapperboard, GraduationCap, MapPin, Radar as RadarIcon, Swords, Trophy, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Empty, Loading, PageHead, Provisional, RatingRing, Rise, SectionHead, Stagger, TierTag } from '../components/ui';
+import { listBookings, listChallenges, listPendingGames, listRuns, listTrials, listShortlist } from '../lib/api';
+import { myActiveAcademy, useMe, useMyPlayer } from '../lib/me';
+import { useQuery } from '../lib/query';
 
-function Hero({ kicker, title, accent, sub, children }: { kicker: string; title: string; accent: string; sub: string; children?: React.ReactNode }) {
+type Step = { done: boolean; label: string; to: string };
+function Checklist({ steps }: { steps: Step[] }) {
+  if (steps.every((s) => s.done)) return null;
+  const n = steps.filter((s) => s.done).length;
   return (
-    <motion.section className="hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-      <motion.div className="slash" initial={{ x: '-60%' }} animate={{ x: '10%' }} transition={{ duration: 1.6, ease: [0.22, 0.8, 0.12, 1] }} />
-      <div style={{ position: 'relative' }}>
-        <div className="mono kicker">{kicker}</div>
-        <h1 className="display h1" style={{ margin: '12px 0 10px' }}>{title} <span className="serif blade-c">{accent}</span></h1>
-        <p className="muted" style={{ maxWidth: '52ch' }}>{sub}</p>
-        {children}
-      </div>
-    </motion.section>
+    <section className="section">
+      <SectionHead title="Get set up" kicker={`${n} of ${steps.length} done`} />
+      <div className="card">{steps.map((s) => (
+        <Link key={s.label} to={s.to} className="list-row" style={{ opacity: s.done ? 0.55 : 1 }}>
+          <span style={{ width: 24, height: 24, borderRadius: '50%', display: 'grid', placeItems: 'center', background: s.done ? '#39d98a' : 'transparent', border: s.done ? 'none' : '1px solid var(--rule-2)', color: '#04140b' }}>{s.done ? <Check size={14} aria-hidden="true" /> : <Circle size={0} aria-hidden="true" />}</span>
+          <span className="grow" style={{ textDecoration: s.done ? 'line-through' : 'none' }}>{s.label}</span>{!s.done && <ArrowRight size={16} className="muted" aria-hidden="true" />}
+        </Link>))}</div>
+    </section>
   );
 }
 
-function QuickGrid({ items }: { items: { to: string; label: string; sub: string; Icon: typeof Swords }[] }) {
-  return (
-    <Stagger className="grid g2 g4 section">
-      {items.map((q) => (
-        <Rise key={q.to}>
-          <Link to={q.to} className="card hover" style={{ display: 'block', minHeight: 118 }}>
-            <q.Icon size={22} color="#ff3b4b" aria-hidden="true" />
-            <div style={{ fontWeight: 700, marginTop: 12 }}>{q.label}</div>
-            <div className="muted" style={{ fontSize: '.8rem' }}>{q.sub}</div>
-            <ArrowUpRight size={16} className="muted" style={{ position: 'absolute', top: 14, right: 14 }} aria-hidden="true" />
-          </Link>
-        </Rise>
-      ))}
-    </Stagger>
-  );
-}
-
-function PlayerHome() {
-  const { myRating, myHistory, challenges, respond, toast, friends, posts, joinedGroups, trials } = useApp();
-  const nav = useNavigate();
-  const nt = nextTier(myRating);
-  const t = tierOf(myRating);
-  const pending = challenges.find((c) => c.toId === 'p0' && c.status === 'pending');
-  const challenger = player(pending?.fromId);
-  const live = RUNS.filter((r) => r.startsInMin < 240).slice(0, 4);
-  const event = EVENTS.find((e) => e.id === 'e1')!;
-  const st = challenger ? stakes(myRating, challenger.rating1v1, ME.games) : null;
-  const dubaiRank = PLAYERS.filter((p) => p.emirate === 'Dubai' && p.age <= 18 && p.rating1v1 > myRating).length + 1;
-
-  return (
-    <div className="page">
-      <motion.section className="hero" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-        <motion.div className="slash" initial={{ x: '-60%' }} animate={{ x: '10%' }} transition={{ duration: 1.6 }} />
-        <div className="grid lg-split" style={{ position: 'relative', gap: 20 }}>
-          <div>
-            <div className="mono kicker">Friday night · Dubai · 27°C</div>
-            <h1 className="display h1" style={{ margin: '12px 0 6px' }}>Run it back, <span className="serif blade-c">Adam.</span></h1>
-            <div className="row wrap-row" style={{ gap: 8, marginTop: 14 }}>
-              <span className="tag blade"><Flame size={12} aria-hidden="true" />{ME.streak} win streak</span>
-              <span className="tag gold"><Crown size={12} aria-hidden="true" />King of The Cage</span>
-              <span className="tag">#{dubaiRank} Dubai U18</span>
-            </div>
-          </div>
-          <Link to="/passport/p0" className="card" style={{ background: 'rgba(5,5,7,.55)', display: 'block' }}>
-            <div className="row between">
-              <div>
-                <div className="mono muted">1v1 rating</div>
-                <div className="display chrome-text" style={{ fontSize: '3.4rem' }}><CountUp to={myRating} from={myRating - 120} /></div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <TierTag rating={myRating} />
-                <div className="win-c" style={{ fontWeight: 700, marginTop: 8 }}><TrendingUp size={14} style={{ display: 'inline', verticalAlign: -2 }} aria-hidden="true" /> +{myRating - myHistory[0]} this year</div>
-              </div>
-            </div>
-            <Sparkline data={myHistory} h={56} />
-            {nt && (<>
-              <div className="row between" style={{ fontSize: '.78rem', marginTop: 10 }}><span className="muted">{t.name}</span><span><strong>{nt.min - myRating}</strong> <span className="muted">to {nt.name}</span></span></div>
-              <div className="bar-track" style={{ marginTop: 6 }}><motion.div className="bar-fill blade" initial={{ scaleX: 0 }} animate={{ scaleX: (myRating - t.min) / (nt.min - t.min) }} transition={{ duration: 1.2, delay: 0.4 }} /></div>
-            </>)}
-          </Link>
-        </div>
-      </motion.section>
-
-      {pending && challenger && st && (
-        <motion.section className="section card notch" style={{ borderColor: 'rgba(227,24,44,.5)', background: 'linear-gradient(120deg, rgba(227,24,44,.16), var(--pitch) 55%)' }}
-          initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 22 }}>
-          <div className="row between wrap-row">
-            <div className="row">
-              <Avatar name={challenger.name} size={52} ring />
-              <div>
-                <div className="mono blade-c">Incoming challenge</div>
-                <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>{challenger.name} <span className="muted tnum">· {challenger.rating1v1}</span></div>
-                <div className="muted" style={{ fontSize: '.85rem' }}>{court(pending.courtId)?.name} · {pending.when} · First to {pending.firstTo}</div>
-              </div>
-            </div>
-            <div className="row" style={{ gap: 18 }}>
-              <div style={{ textAlign: 'center' }}><div className="win-c display" style={{ fontSize: '1.5rem' }}>+{st.win}</div><div className="mono muted">Win</div></div>
-              <div style={{ textAlign: 'center' }}><div className="blade-c display" style={{ fontSize: '1.5rem' }}>{st.loss}</div><div className="mono muted">Loss</div></div>
-            </div>
-          </div>
-          {pending.message && <p className="serif" style={{ fontSize: '1.2rem', margin: '12px 0 0' }}>“{pending.message}”</p>}
-          <div className="row" style={{ marginTop: 14 }}>
-            <button className="btn btn-blade" onClick={() => { respond(pending.id, true); toast('Challenge accepted. The court is set.'); nav(`/match/${pending.id}`); }}><span className="shine" />Accept & go live</button>
-            <button className="btn btn-ghost" onClick={() => { respond(pending.id, false); toast('Challenge declined'); }}>Decline</button>
-          </div>
-        </motion.section>
-      )}
-
-      <section className="section">
-        <SectionHead title="Runs tonight" to="/runs" more="Court map" kicker="Near you" />
-        <div className="hscroll">
-          {live.map((r, i) => {
-            const c = court(r.courtId)!;
-            return (
-              <motion.div key={r.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 * i + 0.2 }}>
-                <Link to="/runs" className="card hover" style={{ display: 'block', width: 250 }}>
-                  <div className="row between"><span className="tag">{r.format}</span>{r.startsInMin < 60 ? <span className="row mono blade-c" style={{ gap: 6 }}><span className="live-dot" />{r.startsInMin}m</span> : <span className="mono muted">{r.when.split(' ').pop()}</span>}</div>
-                  <div style={{ fontWeight: 700, marginTop: 12 }}>{c.name}</div>
-                  <div className="muted" style={{ fontSize: '.8rem' }}>{c.area} · {c.indoor ? 'Indoor, AC' : 'Outdoor'}</div>
-                  <div className="row between" style={{ marginTop: 12, fontSize: '.8rem' }}><span className="muted">{r.filled}/{r.spots} in</span><span>{r.level}</span></div>
-                  <div className="bar-track" style={{ marginTop: 6 }}><div className="bar-fill" style={{ width: `${(r.filled / r.spots) * 100}%` }} /></div>
-                </Link>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="section">
-        <SectionHead title="Your week" to="/scene" more="Open the Scene" kicker="From your circle" />
-        <div className="grid md-g2" style={{ gap: 12 }}>
-          <div className="card">
-            <div className="mono muted">Booked</div>
-            {joinedGroups.length === 0 && !trials.some((t) => t.playerId === 'p0') ? <p className="muted" style={{ margin: '8px 0' }}>Nothing booked yet. <Link to="/groups" className="blade-c">Join a coach group</Link> or <Link to="/academies" className="blade-c">book a free trial</Link>.</p> : (<>
-              {joinedGroups.map((id) => { const g = GROUPS.find((x) => x.id === id)!; return <Link key={id} to="/groups" className="list-row"><Swords size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>{g.title}</strong><div className="muted" style={{ fontSize: '.78rem' }}>{g.when}</div></div></Link>; })}
-              {trials.filter((t) => t.playerId === 'p0').map((t) => <Link key={t.id} to={`/academies/${t.academyId}`} className="list-row"><Building size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>Trial · {t.academyId && ACADEMIES.find((a) => a.id === t.academyId)?.name}</strong><div className="muted" style={{ fontSize: '.78rem' }}>{t.session} · {t.status}</div></div></Link>)}
-            </>)}
-          </div>
-          <div className="card">
-            <div className="mono muted">Friends are playing</div>
-            {ACADEMIES.filter((a) => friendsAt(a.id, friends).length && a.id !== ME.academyId).slice(0, 2).map((a) => (
-              <Link key={a.id} to={`/academies/${a.id}`} className="list-row" style={{ display: 'block' }}><strong>{a.name}</strong><span className="muted"> · {profileOf(a.id).vibes[0].tag}</span><div style={{ marginTop: 6 }}><FriendStack ids={friendsAt(a.id, friends).map((p) => p.id)} /></div></Link>
-            ))}
-            {GROUPS.filter((g) => friendsIn(g, friends).length).slice(0, 1).map((g) => (
-              <Link key={g.id} to={`/groups?g=${g.id}`} className="list-row" style={{ display: 'block' }}><strong>{g.title}</strong><span className="muted"> · {g.when}</span><div style={{ marginTop: 6 }}><FriendStack ids={friendsIn(g, friends)} suffix="going" /></div></Link>
-            ))}
-            {posts.filter((p) => !p.sponsored && p.by.kind === 'player' && friends.includes(p.by.id)).slice(0, 1).map((p) => <Link key={p.id} to="/scene" className="list-row"><Flame size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>{authorOf(p.by).name}</strong><div className="muted ellipsis" style={{ fontSize: '.78rem' }}>posted “{p.title}”</div></div></Link>)}
-          </div>
-        </div>
-      </section>
-
-      <div className="grid lg-split section" style={{ gap: 16 }}>
-        <section>
-          <SectionHead title="Kings of the court" to="/runs" kicker="Take a crown" />
-          <div className="card">
-            {COURTS.filter((c) => c.kingId).slice(0, 5).map((c) => {
-              const k = player(c.kingId)!;
-              return (
-                <Link key={c.id} to={`/passport/${k.id}`} className="list-row">
-                  <Crown size={18} color={k.id === 'p0' ? '#e8c46a' : '#9a9ba5'} aria-hidden="true" />
-                  <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{c.name}</div><div className="muted ellipsis" style={{ fontSize: '.8rem' }}>{k.id === 'p0' ? 'You' : k.name} · {c.defenses} defenses</div></div>
-                  <span className="tnum" style={{ fontWeight: 700 }}>{k.rating1v1}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-        <section>
-          <SectionHead title="Next trial" to="/events" kicker="TBR events" />
-          <Link to={`/events/${event.id}`} className="card hover notch" style={{ display: 'block', background: 'radial-gradient(100% 120% at 100% 0%, rgba(227,24,44,.25), var(--pitch) 60%)' }}>
-            <span className="tag blade">Qualify at {event.minRating}+</span>
-            <div className="display h2" style={{ margin: '14px 0 4px' }}>{event.name}</div>
-            <div className="muted">{event.date} · {event.city} · {event.bracket}-player bracket</div>
-            <div className="row between" style={{ marginTop: 16 }}>
-              <span className={myRating >= event.minRating ? 'win-c' : 'muted'} style={{ fontWeight: 700 }}>{myRating >= event.minRating ? 'You qualify' : `${event.minRating - myRating} rating to qualify`}</span>
-              <span className="mono muted">{event.spots - event.entrants} spots left</span>
-            </div>
-          </Link>
-        </section>
-      </div>
-
-      <QuickGrid items={[
-        { to: '/play', label: 'Call someone out', sub: '1v1, AI-refereed', Icon: Swords },
-        { to: '/academies', label: 'Find an academy', sub: 'Vibes, friends, free trials', Icon: Building },
-        { to: '/train', label: 'Today’s training', sub: 'Built from your weak spots', Icon: TrendingUp },
-        { to: '/groups', label: 'Coach groups', sub: 'Clinics, runs, side-hustle coaches', Icon: Users },
-        { to: '/rankings', label: 'TBR Rankings', sub: 'Where you stand', Icon: Crown },
-      ]} />
-    </div>
-  );
-}
-
-function RoleHome({ role }: { role: string }) {
-  const { registrations } = useApp();
-  if (role === 'parent') return (
-    <div className="page">
-      <Hero kicker="Parent view · Adam Rahimi, 17" title="Is he" accent="getting better?" sub="Yes, and here is the proof. Every number below comes from verified games, coach evaluations and skill tests.">
-        <div className="grid g3" style={{ marginTop: 18, gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
-          {[['Rating', '+268', 'this year'], ['Skill tests', '4/5', 'personal bests'], ['Attendance', '94%', 'this term']].map(([k, v, s]) => (
-            <div key={k} className="stat"><div className="v chrome-text">{v}</div><div className="mono muted k">{k} · {s}</div></div>
-          ))}
-        </div>
-        <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/reports" className="btn btn-blade"><span className="shine" />December report</Link><Link to="/coaches" className="btn btn-ghost">Book a coach</Link></div>
-      </Hero>
-      <QuickGrid items={[
-        { to: '/reports', label: 'Progress report', sub: 'Monthly, like a report card', Icon: FileText },
-        { to: '/passport/p0', label: 'His Passport', sub: 'Verified record', Icon: Users },
-        { to: '/coaches', label: 'Verified coaches', sub: 'Pay in app, reviews', Icon: GraduationCap },
-        { to: '/events', label: 'Events', sub: 'Safe, sanctioned play', Icon: CalendarDays },
-      ]} />
-      <section className="section"><SectionHead title="Academies, ranked by proof" kicker="Average player improvement" />
-        <div className="card">{[...ACADEMIES].sort((a, b) => b.avgImprovement - a.avgImprovement).map((a, i) => (
-          <div key={a.id} className="list-row"><span className={`rank-num${i === 0 ? ' top' : ''}`}>{i + 1}</span><div className="grow"><div style={{ fontWeight: 600 }}>{a.name}</div><div className="muted" style={{ fontSize: '.8rem' }}>{a.emirate} · {a.players} players · AED {a.monthlyFee}/mo</div></div><span className="win-c tnum" style={{ fontWeight: 700 }}>+{a.avgImprovement}%</span></div>
-        ))}</div><div style={{ marginTop: 8 }}><DemoFlag /></div>
-      </section>
-    </div>
-  );
-  if (role === 'coach') return (
-    <div className="page">
-      <Hero kicker="Coach HQ · Coach Tarek Salem" title="No more" accent="WhatsApp chaos." sub="Bookings, payments held safely until the session is done, and evaluations that land on each player’s Passport.">
-        <div className="grid g3" style={{ marginTop: 18, gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
-          {[['This week', 'AED 2,850'], ['Sessions', '14'], ['Rating', '4.9']].map(([k, v]) => <div key={k} className="stat"><div className="v chrome-text">{v}</div><div className="mono muted k">{k}</div></div>)}
-        </div>
-        <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/coach-hq" className="btn btn-blade"><span className="shine" />Today’s schedule</Link><Link to="/coach-hq/evaluate" className="btn btn-ghost">Evaluate a player</Link></div>
-      </Hero>
-      <QuickGrid items={[{ to: '/groups', label: 'Host a group', sub: 'Recruit hoopers near you', Icon: Users }, { to: '/studio', label: 'Studio', sub: 'Post clips, promote', Icon: Flame }, { to: '/coach-hq', label: 'Schedule', sub: '3 sessions today', Icon: CalendarDays }, { to: '/coach-hq/evaluate', label: 'Evaluate', sub: 'Writes to Passport', Icon: FileText }, { to: '/courts', label: 'Rent a court', sub: 'For your sessions', Icon: Warehouse }, { to: '/coaches', label: 'Your listing', sub: 'How parents see you', Icon: GraduationCap }]} />
-    </div>
-  );
-  if (role === 'academy') return (
-    <div className="page">
-      <Hero kicker="Academy · Northside Hoops Academy" title="Prove your" accent="value." sub="Your roster, attendance, payments and evaluations in one place. Monthly reports go to every parent automatically.">
-        <div className="grid g3" style={{ marginTop: 18, gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
-          {[['Players', '184'], ['Avg improvement', '+11.4%'], ['Court revenue', 'AED 6.2k']].map(([k, v]) => <div key={k} className="stat"><div className="v chrome-text">{v}</div><div className="mono muted k">{k}</div></div>)}
-        </div>
-        <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/academy" className="btn btn-blade"><span className="shine" />Open dashboard</Link><Link to="/courts" className="btn btn-ghost">List empty hours</Link></div>
-      </Hero>
-      <QuickGrid items={[{ to: '/studio', label: 'Studio', sub: 'Post runs, promote, get trials', Icon: Flame }, { to: '/academies/a1', label: 'Your public profile', sub: 'What players see', Icon: Building }, { to: '/academy', label: 'Roster', sub: 'Attendance & payments', Icon: Users }, { to: '/reports', label: 'Parent reports', sub: 'Auto, monthly', Icon: FileText }, { to: '/courts', label: 'Court exchange', sub: 'Fill dead hours', Icon: Warehouse }, { to: '/radar', label: 'Talent radar', sub: 'Recruit outside your walls', Icon: Radar }]} />
-    </div>
-  );
-  if (role === 'scout') return (
-    <div className="page">
-      <Hero kicker="Scout · Club recruitment" title="Find the kid" accent="nobody filmed." sub="Search every verified player in the UAE by age, position, rating, emirate and trend. Every stat is AI-tracked or coach-verified.">
-        <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/radar" className="btn btn-blade"><span className="shine" />Open talent radar</Link><Link to="/rankings" className="btn btn-ghost">Rankings</Link></div>
-      </Hero>
-      <section className="section"><SectionHead title="Fastest risers" to="/radar" kicker="Last 90 days" />
-        <div className="card">{[...PLAYERS].filter((p) => p.age <= 18).sort((a, b) => (b.history[11] - b.history[8]) - (a.history[11] - a.history[8])).slice(0, 5).map((p) => (
-          <Link key={p.id} to={`/passport/${p.id}`} className="list-row"><Avatar name={p.name} size={40} /><div className="grow"><div style={{ fontWeight: 600 }}>{p.name}</div><div className="muted" style={{ fontSize: '.8rem' }}>{p.age} · {p.position} · {p.emirate}</div></div><span className="win-c tnum" style={{ fontWeight: 700 }}>+{p.history[11] - p.history[8]}</span></Link>
-        ))}</div>
-      </section>
-    </div>
-  );
-  // federation
-  const pending = registrations.filter((r) => r.status === 'pending').length;
-  return (
-    <div className="page">
-      <Hero kicker="Federation console · preview" title="The whole" accent="country, on one map." sub="Official registration, eligibility checks, sanctioning and national talent data, built on verified Passports. This is a proposal for how a federation could plug in; no federation has endorsed TBR.">
-        <div className="grid g3" style={{ marginTop: 18, gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
-          {[['Verified players', PLAYERS.length.toString()], ['Pending registrations', pending.toString()], ['Academies', ACADEMIES.length.toString()]].map(([k, v]) => <div key={k} className="stat"><div className="v chrome-text">{v}</div><div className="mono muted k">{k}</div></div>)}
-        </div>
-        <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/federation" className="btn btn-blade"><span className="shine" />Open console</Link><Link to="/radar" className="btn btn-ghost">National talent</Link></div>
-      </Hero>
-      <QuickGrid items={[{ to: '/federation', label: 'Registrations', sub: `${pending} waiting`, Icon: Landmark }, { to: '/radar', label: 'Talent data', sub: 'By emirate & age', Icon: Radar }, { to: '/events', label: 'Sanctioning', sub: 'Leagues & events', Icon: CalendarDays }, { to: '/academy', label: 'Academies', sub: 'Licensing view', Icon: Building }]} />
-    </div>
-  );
+function Tile({ to, Icon, title, text }: { to: string; Icon: typeof Swords; title: string; text: string }) {
+  return <Link to={to} className="card hover"><Icon size={22} aria-hidden="true" /><div style={{ fontWeight: 700, marginTop: 10 }}>{title}</div><div className="muted" style={{ fontSize: '.82rem', marginTop: 2 }}>{text}</div></Link>;
 }
 
 export default function Home() {
-  const role = useApp((s) => s.role);
-  return role === 'player' ? <PlayerHome /> : <RoleHome role={role} />;
+  const { role, profile, players, coach, userId } = useMe();
+  const academy = useMe(myActiveAcademy);
+  const me = useMyPlayer();
+  const first = profile?.displayName.split(' ')[0] ?? '';
+  const ids = players.map((p) => p.id);
+  const runs = useQuery('runs', listRuns);
+  const ch = useQuery(me ? `ch:${ids.join()}` : null, () => listChallenges(ids));
+  const pend = useQuery(me ? `pend:${ids.join()}` : null, () => listPendingGames(ids));
+  const bk = useQuery(coach ? `bookings:${userId}` : null, listBookings);
+  const tr = useQuery(academy ? `trials:${academy.id}` : null, listTrials);
+  const sl = useQuery(role === 'scout' ? 'shortlist' : null, listShortlist);
+  const nextRuns = (runs.data ?? []).filter((r) => r.startsInMin > -60).sort((a, b) => a.startsInMin - b.startsInMin).slice(0, 3);
+  const challenged = (ch.data ?? []).filter((c) => c.status === 'pending' && ids.includes(c.to.id)).length;
+  const toConfirm = (pend.data ?? []).filter((g) => g.needsMe).length;
+
+  return (
+    <div className="page">
+      <PageHead kicker={`${new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}`} title={first} accent="— let's work." />
+
+      {(role === 'player' || role === 'parent') && (me ? (
+        <Stagger>
+          <Rise>
+            <Link to={`/passport/${me.id}`} className="card notch row" style={{ gap: 18, alignItems: 'center', marginTop: 18 }}>
+              <RatingRing rating={me.rating1v1} size={118} />
+              <div className="col" style={{ gap: 6, flex: 1, minWidth: 0 }}>
+                <div className="mono kicker">{me.guardianId ? 'Your child' : 'Your Passport'}</div>
+                <div className="display ellipsis" style={{ fontSize: '1.4rem' }}>{me.name}</div>
+                <div className="row wrap-row" style={{ gap: 6 }}><TierTag rating={me.rating1v1} /><Provisional games={me.games} /></div>
+                <div className="muted tnum" style={{ fontSize: '.84rem' }}>{me.wins}–{me.games - me.wins} · {me.emirate ?? 'UAE'}</div>
+              </div>
+            </Link>
+          </Rise>
+          {(challenged > 0 || toConfirm > 0) && <Rise><Link to="/play" className="card hover row between" style={{ marginTop: 12, borderColor: 'var(--blade)' }}><span><strong>{[challenged ? `${challenged} challenge${challenged > 1 ? 's' : ''}` : '', toConfirm ? `${toConfirm} result${toConfirm > 1 ? 's' : ''} to confirm` : ''].filter(Boolean).join(' · ')}</strong><br /><span className="muted" style={{ fontSize: '.82rem' }}>Waiting on you</span></span><ArrowRight size={18} aria-hidden="true" /></Link></Rise>}
+          <Checklist steps={[
+            { done: true, label: 'Create your Passport', to: `/passport/${me.id}` },
+            { done: me.games > 0, label: 'Play and confirm your first 1v1', to: '/play' },
+            { done: !!me.academyId, label: 'Say where you train', to: `/passport/${me.id}` },
+            { done: (ch.data ?? []).length > 0, label: 'Challenge or accept a challenge', to: '/play' },
+          ]} />
+          <section className="section"><SectionHead title="Jump in" />
+            <div className="grid g2" style={{ gap: 12 }}>
+              <Tile to="/play" Icon={Swords} title="Play 1v1" text="Challenge for rating" />
+              <Tile to="/runs" Icon={MapPin} title="Find a run" text="Courts and pickup games" />
+              <Tile to="/coaches" Icon={GraduationCap} title="Get coached" text="Request a session" />
+              <Tile to="/academies" Icon={Building} title="Academies" text="Trials and friends" />
+            </div>
+          </section>
+        </Stagger>
+      ) : <div style={{ marginTop: 18 }}><Empty title="No Passport yet" text="Create one to start your record." action={<Link className="btn btn-blade" to="/">Reload</Link>} /></div>)}
+
+      {role === 'coach' && (
+        <Stagger>
+          <Rise><div className="grid g2" style={{ gap: 12, marginTop: 18 }}>
+            <Link to="/coach-hq" className="card stat hover"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{bk.loading ? '…' : (bk.data ?? []).filter((b) => b.coachId === coach?.id && b.status === 'requested').length}</div><div className="muted">Session requests</div></Link>
+            <Link to="/groups" className="card stat hover"><div className="display" style={{ fontSize: '1.8rem' }}>Groups</div><div className="muted">Run a clinic</div></Link>
+          </div></Rise>
+          <Checklist steps={[{ done: !!coach, label: 'Create your coach profile', to: '/coach-hq' }, { done: !!coach?.bio, label: 'Write a short bio', to: '/coach-hq' }, { done: false, label: 'Post your first clip', to: '/studio' }, { done: false, label: 'Start a group', to: '/groups' }]} />
+          <section className="section"><SectionHead title="Your tools" /><div className="grid g2" style={{ gap: 12 }}><Tile to="/coach-hq" Icon={CalendarDays} title="Schedule" text="Requests and clients" /><Tile to="/studio" Icon={Clapperboard} title="Studio" text="Post and promote" /></div></section>
+        </Stagger>
+      )}
+
+      {role === 'academy' && (
+        <Stagger>
+          {academy ? <>
+            <Rise><div className="grid g2" style={{ gap: 12, marginTop: 18 }}>
+              <Link to="/academy" className="card stat hover"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{tr.loading ? '…' : (tr.data ?? []).filter((t) => t.academyId === academy.id && t.status === 'pending').length}</div><div className="muted">Trial requests</div></Link>
+              <Link to={`/academies/${academy.id}`} className="card stat hover"><div className="display" style={{ fontSize: '1.4rem' }}>{academy.name}</div><div className="muted">View public page</div></Link>
+            </div></Rise>
+            <Checklist steps={[{ done: true, label: 'Create your academy page', to: '/academy' }, { done: academy.schedule.length > 0, label: 'Add your weekly schedule', to: '/academy' }, { done: false, label: 'Post your first video', to: '/studio' }, { done: false, label: 'List empty court hours', to: '/courts' }]} />
+            <section className="section"><SectionHead title="Your tools" /><div className="grid g2" style={{ gap: 12 }}><Tile to="/academy" Icon={Users} title="Roster" text="Players and attendance" /><Tile to="/studio" Icon={Clapperboard} title="Studio" text="Post and promote" /></div></section>
+          </> : <div style={{ marginTop: 18 }}><Empty title="Set up your academy" action={<Link className="btn btn-blade" to="/academy">Create academy page</Link>} /></div>}
+        </Stagger>
+      )}
+
+      {role === 'scout' && (
+        <Stagger>
+          <Rise><div className="grid g2" style={{ gap: 12, marginTop: 18 }}><Link to="/radar" className="card stat hover"><div className="display tnum" style={{ fontSize: '1.8rem' }}>{sl.data?.length ?? 0}</div><div className="muted">Shortlisted</div></Link><Link to="/rankings" className="card stat hover"><div className="display" style={{ fontSize: '1.8rem' }}>Ranks</div><div className="muted">See the ladder</div></Link></div></Rise>
+          <section className="section"><SectionHead title="Scout" /><div className="grid g2" style={{ gap: 12 }}><Tile to="/radar" Icon={RadarIcon} title="Talent radar" text="Search public Passports" /><Tile to="/events" Icon={Trophy} title="Events" text="Where players compete" /></div></section>
+        </Stagger>
+      )}
+
+      <section className="section">
+        <SectionHead title="Runs coming up" to="/runs" />
+        {runs.loading ? <Loading rows={1} /> : nextRuns.length ? <div className="card">{nextRuns.map((r) => <Link key={r.id} to="/runs" className="list-row"><div style={{ width: 54, textAlign: 'center' }}><div className="display">{r.format.split(' ')[0]}</div></div><div className="grow"><strong>{r.when}</strong><div className="muted" style={{ fontSize: '.78rem' }}>Host {r.host.split(' ')[0]} · {r.filled}/{r.spots}</div></div><ArrowRight size={16} className="muted" aria-hidden="true" /></Link>)}</div> : <Empty title="No runs scheduled yet" text="Host the first one and tell your friends." action={<Link className="btn btn-ghost" to="/runs">Open the map</Link>} />}
+      </section>
+    </div>
+  );
 }

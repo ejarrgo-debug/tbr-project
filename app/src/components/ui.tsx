@@ -205,8 +205,8 @@ export function SectionHead({ title, to, more = 'See all', kicker }: { title: st
 export function PageHead({ kicker, title, accent, sub, right }: { kicker: string; title: string; accent?: string; sub?: string; right?: ReactNode }) {
   return (
     <motion.header className="page-head" initial="hidden" animate="show" variants={stagger}>
-      <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <div>
+      <div className="row between" style={{ alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
           <motion.div variants={rise} className="mono kicker">{kicker}</motion.div>
           <motion.h1 variants={rise} className="display h1" style={{ marginTop: 10 }}>{title}{accent && <> <span className="serif blade-c" style={{ fontSize: '0.8em' }}>{accent}</span></>}</motion.h1>
         </div>
@@ -217,7 +217,6 @@ export function PageHead({ kicker, title, accent, sub, right }: { kicker: string
   );
 }
 
-export const DemoFlag = ({ text = 'Demo data' }: { text?: string }) => <span className="demo-flag">{text}</span>;
 
 export function Integration({ children }: { children: ReactNode }) {
   return <div className="integration"><Plug size={16} aria-hidden="true" /><div>{children}</div></div>;
@@ -242,4 +241,37 @@ export function Tilt({ children, className, max = 10 }: { children: ReactNode; c
       </motion.div>
     </motion.div>
   );
+}
+
+/* ---------- States: empty, loading, error ---------- */
+export function Empty({ Icon, title, text, action }: { Icon?: typeof Plug; title: string; text?: string; action?: ReactNode }) {
+  return (
+    <div className="empty card" style={{ borderStyle: 'dashed' }}>
+      {Icon && <Icon size={28} aria-hidden="true" style={{ margin: '0 auto 10px', color: 'var(--steel)' }} />}
+      <div style={{ color: '#fff', fontWeight: 700, marginBottom: 4 }}>{title}</div>
+      {text && <p style={{ maxWidth: 420, margin: '0 auto', fontSize: '.88rem' }}>{text}</p>}
+      {action && <div style={{ marginTop: 14, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>{action}</div>}
+    </div>
+  );
+}
+export function Loading({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="col" style={{ gap: 10 }}>
+      {Array.from({ length: rows }).map((_, i) => <div key={i} className="card skel" style={{ height: 72, animationDelay: `${i * 0.12}s` }} />)}
+    </div>
+  );
+}
+export function ErrorNote({ msg, retry }: { msg: string; retry?: () => void }) {
+  return (
+    <div className="card" role="alert" style={{ borderColor: 'var(--blade)' }}>
+      <strong className="blade-c">Something went wrong</strong>
+      <p className="muted" style={{ margin: '6px 0 10px', fontSize: '.88rem' }}>{msg}</p>
+      {retry && <button className="btn btn-ghost btn-sm" onClick={retry}>Try again</button>}
+    </div>
+  );
+}
+/** Shows "Provisional" until a player has enough confirmed games for the rating to mean something. */
+export function Provisional({ games }: { games: number }) {
+  if (games >= 5) return null;
+  return <span className="tag" title="Ratings settle after 5 confirmed games">Provisional · {games}/5 games</span>;
 }

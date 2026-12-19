@@ -1,125 +1,108 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { Film, Megaphone, Rocket, Upload } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ME, academy, coach, emirates } from '../data/mock';
-import { academyIdentity, coachIdentity, estimateReach, type Author, type Post, type Targeting } from '../data/social';
-import { checkout } from '../lib/integrations';
-import { useApp } from '../lib/store';
-import { DemoFlag, Integration, PageHead, Seg } from '../components/ui';
+import { Megaphone, Trash2, Upload } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Area, Chips, Pick, Text } from '../components/forms';
 import { PostCard, targetLabel } from '../components/social';
+import { Empty, Loading, PageHead, Seg } from '../components/ui';
+import { emirates } from '../data/content';
+import type { Post, Targeting } from '../data/types';
+import { audienceSize, createCampaign, createPost, endCampaign, friendly, listCampaigns, listPosts } from '../lib/api';
+import { myActiveAcademy, useMe, useMyPlayer } from '../lib/me';
+import { useQuery } from '../lib/query';
+import { useApp } from '../lib/store';
 
-type Tab = 'create' | 'boost' | 'results';
+type Tab = 'post' | 'mine' | 'promote';
+const KINDS = [{ v: 'highlight', l: 'Highlight' }, { v: 'run', l: 'Run' }, { v: 'clinic', l: 'Clinic' }, { v: 'announce', l: 'Announcement' }];
 
 export default function Studio() {
-  const { role, posts, addPost, boostPost, campaigns, trials, groups, toast } = useApp();
-  const nav = useNavigate();
-  const [tab, setTab] = useState<Tab>('create');
-  const author: Author = role === 'academy' ? { kind: 'academy', id: academyIdentity } : role === 'coach' ? { kind: 'coach', id: coachIdentity } : { kind: 'player', id: 'p0' };
-  const who = author.kind === 'academy' ? academy(author.id)!.name : author.kind === 'coach' ? coach(author.id)!.name : ME.name;
-  const canAd = author.kind !== 'player';
+  const { userId, role, coach } = useMe();
+  const academy = useMe(myActiveAcademy);
+  const me = useMyPlayer();
+  const toast = useApp((s) => s.toast);
+  const [tab, setTab] = useState<Tab>('post');
+  const author: 'academy' | 'coach' | 'player' | undefined = role === 'academy' && academy ? 'academy' : role === 'coach' && coach ? 'coach' : me ? 'player' : undefined;
+  const pq = useQuery(`posts:mine:${userId}`, async () => (await listPosts(userId, { limit: 100 })).filter((p) => p.mine));
+  const cq = useQuery('campaigns', listCampaigns);
+  const [promoting, setPromoting] = useState<Post | null>(null);
 
-  /* create */
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [url, setUrl] = useState<string>();
-  const [fileName, setFileName] = useState('');
-  const [title, setTitle] = useState('');
-  const [caption, setCaption] = useState('');
-  const [kind, setKind] = useState<Post['kind']>('run');
-  const myGroups = groups.filter((g) => g.coachId === coachIdentity || g.mine);
-  const [cta, setCta] = useState(author.kind === 'academy' ? 'trial' : author.kind === 'coach' ? 'group' : 'passport');
-  function mkCta(): Post['cta'] {
-    if (cta === 'trial' && author.kind === 'academy') return { label: 'Book free trial', to: `/academies/${author.id}` };
-    if (cta === 'group') return { label: 'Join group', to: `/groups?g=${myGroups[0]?.id ?? 'g1'}` };
-    if (cta === 'passport') return { label: 'View Passport', to: '/passport/p0' };
-    return undefined;
-  }
-  const preview: Post = { id: 'preview', by: author, kind, title: title || 'Your title', caption: caption || 'Say what this is and who it’s for.', hue: 350, length: '', likes: 0, ago: 'now', cta: mkCta(), videoUrl: url, mine: true, sample: true };
-
-  /* boost */
-  const mineBoostable = useMemo(() => posts.filter((p) => p.mine && p.by.id === author.id && !p.sponsored), [posts, author.id]);
-  const [pid, setPid] = useState('');
-  const [aud, setAud] = useState<Targeting>({ emirate: 'Dubai', maxAge: 18, minRating: 0 });
-  const [budget, setBudget] = useState(30);
-  const [days, setDays] = useState(7);
-  const [busy, setBusy] = useState(false);
-  const est = estimateReach(aud, budget, days);
-  const selected = pid || mineBoostable[0]?.id || '';
-
-  async function launch() {
-    setBusy(true);
-    const r = await checkout({ amountAed: budget * days, description: 'TBR promoted post', payee: 'TBR Ads', kind: 'run' });
-    boostPost({ postId: selected, by: author, audience: aud, budgetPerDay: budget, days, est: { reach: est.reach } });
-    setBusy(false); setTab('results'); toast(`Campaign live. Demo ref ${r.reference}`);
-  }
-
-  const myCampaigns = campaigns.filter((c) => c.by.id === author.id);
-  const myTrials = trials.filter((t) => t.academyId === academyIdentity);
-
+  if (!author) return <div className="page"><PageHead kicker="Studio" title="Post and" accent="promote." /><Empty title="Set up a profile first" text="Posts come from a player, a coach or an academy. Finish setting up your profile and you can post." action={<Link className="btn btn-blade" to="/">Go home</Link>} /></div>;
+  const as = author === 'academy' ? academy!.name : author === 'coach' ? coach!.name : me!.name;
   return (
     <div className="page">
-      <PageHead kicker={`Studio · ${who}`} title="Show your game." accent="Grow your crowd." sub={author.kind === 'academy' ? 'Post your runs, then promote them to players who match. Every trial request lands in your dashboard.' : author.kind === 'coach' ? 'Post a clip or a clinic, then promote it to hoopers near your court. Bookings land in Hoop groups.' : 'Post a highlight. Friends see it in the Scene and on your Passport.'} right={<DemoFlag />} />
-      <div style={{ overflowX: 'auto' }}><Seg value={tab} onChange={setTab} label="Studio" options={[{ v: 'create', l: 'Create post' }, ...(canAd ? [{ v: 'boost' as Tab, l: 'Promote' }, { v: 'results' as Tab, l: 'Results' }] : [])]} /></div>
-
-      {tab === 'create' && (
-        <div className="grid md-g2 section" style={{ gap: 20, alignItems: 'start' }}>
-          <div className="card">
-            <input ref={fileRef} type="file" accept="video/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { if (url) URL.revokeObjectURL(url); setUrl(URL.createObjectURL(f)); setFileName(f.name); } }} />
-            <button className="card hover" style={{ width: '100%', textAlign: 'center', borderStyle: 'dashed', padding: 24 }} onClick={() => fileRef.current?.click()}>
-              <Upload size={26} className="blade-c" aria-hidden="true" /><div style={{ fontWeight: 700, marginTop: 8 }}>{fileName || 'Choose a video'}</div><div className="muted" style={{ fontSize: '.8rem' }}>A run, a highlight or a clinic · up to 60s</div>
-            </button>
-            <div className="field" style={{ marginTop: 14 }}><label htmlFor="pt">Title</label><input id="pt" className="input" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} /></div>
-            <div className="field"><label htmlFor="pc">Caption</label><textarea id="pc" className="input" rows={3} value={caption} maxLength={200} onChange={(e) => setCaption(e.target.value)} /></div>
-            <div className="field"><span style={{ fontSize: '.8rem', fontWeight: 600, color: 'var(--chrome-2)' }}>Type</span><div className="chips">{(['run', 'highlight', 'clinic', 'announce'] as const).map((k) => <button key={k} className={`chip${kind === k ? ' on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{k === 'announce' ? 'announcement' : k}</button>)}</div></div>
-            <div className="field"><span style={{ fontSize: '.8rem', fontWeight: 600, color: 'var(--chrome-2)' }}>Button on the post</span>
-              <div className="chips">{(author.kind === 'academy' ? [['trial', 'Book free trial']] : author.kind === 'coach' ? [['group', 'Join group']] : [['passport', 'View Passport']]).concat([['none', 'None']]).map(([v, l]) => <button key={v} className={`chip${cta === v ? ' on' : ''}`} aria-pressed={cta === v} onClick={() => setCta(v)}>{l}</button>)}</div></div>
-            <button className="btn btn-blade" style={{ width: '100%' }} disabled={!title.trim()} onClick={() => { addPost({ by: author, kind, title: title.trim(), caption: caption.trim(), hue: 350, length: '', cta: mkCta(), videoUrl: url }); toast('Posted to the Scene'); nav('/scene'); }}><span className="shine" />Post to the Scene</button>
-            <div style={{ marginTop: 12 }}><Integration>Preview: your video stays on this device. Live version uploads to Supabase Storage with automatic compression, and moderation before it reaches the Scene.</Integration></div>
-          </div>
-          <div><div className="mono muted" style={{ marginBottom: 8 }}>Live preview</div><PostCard post={preview} /></div>
-        </div>
-      )}
-
-      {tab === 'boost' && (
-        <div className="grid md-g2 section" style={{ gap: 20, alignItems: 'start' }}>
-          <div className="card">
-            {mineBoostable.length === 0 ? (<div style={{ textAlign: 'center', padding: 20 }}><Film size={26} className="muted" aria-hidden="true" /><p style={{ margin: '10px 0' }}>Post a video first, then promote it.</p><button className="btn btn-blade" onClick={() => setTab('create')}><span className="shine" />Create a post</button></div>) : (<>
-              <div className="field"><label htmlFor="bp">Post to promote</label><select id="bp" className="input" value={selected} onChange={(e) => setPid(e.target.value)}>{mineBoostable.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
-              <div className="field"><label htmlFor="be">Who sees it · emirate</label><select id="be" className="input" value={aud.emirate} onChange={(e) => setAud({ ...aud, emirate: e.target.value as Targeting['emirate'] })}><option>All</option>{emirates.map((e) => <option key={e}>{e}</option>)}</select></div>
-              <div className="field"><label htmlFor="ba">Players up to age: <strong>{aud.maxAge}</strong></label><input id="ba" type="range" min={8} max={25} value={aud.maxAge} onChange={(e) => setAud({ ...aud, maxAge: +e.target.value })} style={{ width: '100%', accentColor: '#e3182c' }} /></div>
-              <div className="field"><label htmlFor="br">Minimum rating</label><select id="br" className="input" value={aud.minRating} onChange={(e) => setAud({ ...aud, minRating: +e.target.value })}>{[0, 1200, 1400, 1600].map((r) => <option key={r} value={r}>{r ? `${r}+` : 'Any level'}</option>)}</select></div>
-              <div className="grid g2" style={{ gap: 10 }}>
-                <div className="field"><label htmlFor="bb">AED per day</label><input id="bb" className="input" type="number" min={10} max={500} value={budget} onChange={(e) => setBudget(Math.max(10, +e.target.value))} /></div>
-                <div className="field"><label htmlFor="bd">Days</label><input id="bd" className="input" type="number" min={1} max={30} value={days} onChange={(e) => setDays(Math.min(30, Math.max(1, +e.target.value)))} /></div>
-              </div>
-            </>)}
-          </div>
-          <div className="card" style={{ background: 'radial-gradient(100% 120% at 100% 0%, rgba(227,24,44,.2), var(--pitch) 60%)' }}>
-            <div className="mono blade-c"><Megaphone size={13} style={{ display: 'inline', verticalAlign: -2 }} aria-hidden="true" /> Estimate</div>
-            <div className="display chrome-text" style={{ fontSize: '2.6rem', marginTop: 8 }}>~{est.reach.toLocaleString()}</div>
-            <div className="muted">players reached · {targetLabel(aud)}</div>
-            <div className="row between" style={{ margin: '14px 0', fontSize: '.9rem' }}><span>Total spend</span><strong>AED {budget * days}</strong></div>
-            {est.capped && <p className="muted" style={{ fontSize: '.8rem' }}>Your budget is more than this audience needs. Reach is capped at everyone who matches, seen about 3 times.</p>}
-            {est.audience < 40 && <p className="muted" style={{ fontSize: '.8rem' }}>Small audience. Widen the age or emirate to reach more players.</p>}
-            <p className="muted" style={{ fontSize: '.78rem', margin: '10px 0' }}>Players see “Sponsored” and a “why am I seeing this” note. You pay for reach only. No player data is shared with you.</p>
-            <button className="btn btn-blade" style={{ width: '100%' }} disabled={busy || !selected} onClick={launch}><span className="shine" /><Rocket size={16} aria-hidden="true" />{busy ? 'Starting…' : `Start campaign · AED ${budget * days}`}</button>
-            <p className="muted" style={{ fontSize: '.72rem', marginTop: 8 }}>Demo: no payment is taken. Estimates use a CPM of AED 15; live numbers will come from the ad server.</p>
+      <PageHead kicker="Studio" title="Post and" accent="promote." sub={`Posting as ${as}. Promotions are free while TBR is launching, and you only see how many people saw it, never who.`} />
+      <div className="section" style={{ overflowX: 'auto' }}><Seg value={tab} onChange={(t) => { setTab(t); if (t !== 'promote') setPromoting(null); }} label="Studio" options={[{ v: 'post', l: 'New post' }, { v: 'mine', l: `My posts${pq.data?.length ? ` · ${pq.data.length}` : ''}` }, { v: 'promote', l: 'Promotions' }]} /></div>
+      {tab === 'post' && <Compose author={author} onPosted={() => { toast('Posted to the Scene'); setTab('mine'); }} />}
+      {tab === 'mine' && (pq.loading ? <Loading /> : (pq.data ?? []).length ? <div className="grid md-g2" style={{ gap: 16, maxWidth: 900 }}>{(pq.data ?? []).map((p) => <div key={p.id}><PostCard post={p} /><button className="btn btn-ghost btn-block" style={{ marginTop: 8 }} onClick={() => { setPromoting(p); setTab('promote'); }}><Megaphone size={15} aria-hidden="true" />Promote this post</button></div>)}</div> : <Empty title="No posts yet" text="Your posts show up here." action={<button className="btn btn-blade" onClick={() => setTab('post')}>Make your first post</button>} />)}
+      {tab === 'promote' && (
+        <div className="grid md-g2" style={{ gap: 16, alignItems: 'start' }}>
+          <Promote posts={pq.data ?? []} initial={promoting} onDone={() => toast('Promotion is live')} uid={userId!} />
+          <div className="card"><h2 className="display h3" style={{ marginBottom: 10 }}>Your promotions</h2>
+            {cq.loading ? <Loading rows={1} /> : (cq.data ?? []).length ? (cq.data ?? []).map((c) => <div key={c.id} className="list-row"><div className="grow"><strong className="ellipsis" style={{ display: 'block' }}>{c.postTitle}</strong><span className="muted" style={{ fontSize: '.78rem' }}>{targetLabel(c.audience)} · {c.days} days</span></div><div style={{ textAlign: 'right' }}><div className="display tnum">{c.reach}</div><div className="mono muted" style={{ fontSize: '.58rem' }}>PEOPLE REACHED</div></div>{c.status === 'live' ? <button className="icon-btn" aria-label="End promotion" onClick={async () => { await endCampaign(c.id); toast('Promotion ended'); }}><Trash2 size={16} aria-hidden="true" /></button> : <span className="tag">{c.status}</span>}</div>) : <p className="muted">No promotions yet. Pick a post and choose who should see it.</p>}
           </div>
         </div>
-      )}
-
-      {tab === 'results' && (
-        <section className="section">
-          <div className="grid g3" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 12 }}>
-            {[['Campaigns', myCampaigns.length], ['Est. reach', myCampaigns.reduce((s, c) => s + c.est.reach, 0).toLocaleString()], ['Trial requests', author.kind === 'academy' ? myTrials.length : '—']].map(([k, v]) => <div key={k as string} className="stat card"><div className="v chrome-text">{v}</div><div className="mono muted k">{k}</div></div>)}
-          </div>
-          <div className="card" style={{ marginTop: 14 }}>
-            <AnimatePresence>{myCampaigns.length === 0 ? <p className="muted" key="e">No campaigns yet. Promote a post to start.</p> : myCampaigns.map((c) => { const p = posts.find((x) => x.id === c.postId); return (
-              <motion.div key={c.id} className="list-row" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><div className="grow"><strong>{p?.title}</strong><div className="muted" style={{ fontSize: '.8rem' }}>{targetLabel(c.audience)} · AED {c.budgetPerDay}/day × {c.days}</div></div><span className="tag gold">Estimated ~{c.est.reach.toLocaleString()}</span></motion.div>); })}</AnimatePresence>
-          </div>
-          {author.kind === 'academy' && <p style={{ marginTop: 14 }}><Link to="/academy" className="blade-c">See trial requests in your academy dashboard →</Link></p>}
-        </section>
       )}
     </div>
+  );
+}
+
+function Compose({ author, onPosted }: { author: 'academy' | 'coach' | 'player'; onPosted: () => void }) {
+  const { userId, coach } = useMe();
+  const academy = useMe(myActiveAcademy);
+  const me = useMyPlayer();
+  const [kind, setKind] = useState('highlight'); const [title, setTitle] = useState(''); const [cap, setCap] = useState(''); const [file, setFile] = useState<File | null>(null);
+  const [cta, setCta] = useState('none'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const preview = useRef<string | undefined>(undefined); const [, force] = useState(0);
+  useEffect(() => () => { if (preview.current) URL.revokeObjectURL(preview.current); }, []);
+  const ctas: Record<string, { label: string; to: string } | undefined> = {
+    none: undefined,
+    trial: author === 'academy' ? { label: 'Request a trial', to: `/academies/${academy?.id}` } : undefined,
+    book: author === 'coach' ? { label: 'Book a session', to: `/coaches/${coach?.id}` } : undefined,
+    groups: { label: 'See groups', to: '/groups' },
+    runs: { label: 'Find the run', to: '/runs' },
+    me: author === 'player' ? { label: 'View Passport', to: `/passport/${me?.id}` } : undefined,
+  };
+  const options = Object.entries(ctas).filter(([k, v]) => k === 'none' || v).map(([k]) => k);
+  const labels: Record<string, string> = { none: 'No button', trial: 'Request a trial', book: 'Book a session', groups: 'See groups', runs: 'Find the run', me: 'View Passport' };
+  return (
+    <form className="card col" style={{ gap: 14, maxWidth: 560 }} noValidate onSubmit={async (e) => {
+      e.preventDefault(); setErr('');
+      if (!title.trim()) return setErr('Give the post a title.');
+      if (file && !/^video\//.test(file.type)) return setErr('Pick a video file (mp4, mov or webm).');
+      setBusy(true);
+      try { await createPost({ uid: userId!, authorKind: author, academyId: author === 'academy' ? academy?.id : undefined, coachId: author === 'coach' ? coach?.id : undefined, playerId: author === 'player' ? me?.id : undefined, kind, title, caption: cap, file: file ?? undefined, cta: ctas[cta] }); setTitle(''); setCap(''); setFile(null); onPosted(); }
+      catch (x) { setErr(friendly((x as Error).message)); } setBusy(false);
+    }}>
+      <Chips label="What is it?" options={KINDS.map((k) => k.l)} value={[KINDS.find((k) => k.v === kind)!.l]} set={(v) => v.length && setKind(KINDS.find((k) => k.l === v[v.length - 1])!.v)} />
+      <Text id="st-t" label="Title" value={title} set={setTitle} maxLength={60} placeholder="Friday night run" required />
+      <Area id="st-c" label="Caption" value={cap} set={setCap} maxLength={200} />
+      <div className="field">
+        <label htmlFor="st-v">Video (optional, up to 50 MB)</label>
+        <label className="btn btn-ghost btn-block" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden="true" />{file ? file.name : 'Choose a video'}<input id="st-v" type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; if (preview.current) URL.revokeObjectURL(preview.current); preview.current = f ? URL.createObjectURL(f) : undefined; setFile(f); force((n) => n + 1); }} /></label>
+        {preview.current && <video src={preview.current} controls playsInline style={{ width: '100%', maxHeight: 320, background: '#000', marginTop: 8 }} aria-label="Video preview" />}
+      </div>
+      <Pick id="st-b" label="Button on the post" value={cta} set={setCta} options={options} hint={labels[cta]} />
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn btn-blade btn-block" disabled={busy} type="submit"><span className="shine" />{busy ? (file ? 'Uploading…' : 'Posting…') : 'Post to the Scene'}</button>
+    </form>
+  );
+}
+
+function Promote({ posts, initial, uid, onDone }: { posts: Post[]; initial: Post | null; uid: string; onDone: () => void }) {
+  const [postId, setPostId] = useState(initial?.id ?? posts[0]?.id ?? '');
+  const [t, setT] = useState<Targeting>({ emirate: 'All', maxAge: 60, minRating: 0 }); const [budget, setBudget] = useState('0'); const [days, setDays] = useState('7'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const size = useQuery(`aud:${t.emirate}:${t.maxAge}:${t.minRating}`, () => audienceSize(t));
+  if (!posts.length) return <Empty title="Post something first" text="You promote one of your own posts." />;
+  return (
+    <form className="card col" style={{ gap: 12 }} onSubmit={async (e) => { e.preventDefault(); setErr(''); if (!postId) return setErr('Pick a post.'); const d = Number(days); if (!d || d < 1 || d > 30) return setErr('Run it for 1–30 days.'); setBusy(true); try { await createCampaign({ uid, postId, audience: t, budgetPerDay: Number(budget) || 0, days: d }); onDone(); } catch (x) { setErr(friendly((x as Error).message)); } setBusy(false); }}>
+      <h2 className="display h3">Promote a post</h2>
+      <div className="field"><label htmlFor="pr-p">Post</label><select id="pr-p" className="input" value={postId} onChange={(e) => setPostId(e.target.value)}>{posts.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
+      <Pick id="pr-e" label="Emirate" value={t.emirate} set={(v) => setT({ ...t, emirate: v as Targeting['emirate'] })} options={['All', ...emirates]} />
+      <Pick id="pr-a" label="Players up to age" value={String(t.maxAge)} set={(v) => setT({ ...t, maxAge: Number(v) })} options={['12', '14', '16', '18', '25', '60']} />
+      <Pick id="pr-r" label="Minimum rating" value={String(t.minRating)} set={(v) => setT({ ...t, minRating: Number(v) })} options={['0', '1200', '1400', '1600']} hint="0 means any level." />
+      <div className="grid g2" style={{ gap: 12 }}><Text id="pr-d" label="Days" value={days} set={setDays} inputMode="numeric" /><Text id="pr-b" label="Budget per day (AED)" value={budget} set={setBudget} inputMode="numeric" hint="Free during launch." /></div>
+      <p className="muted" style={{ fontSize: '.88rem' }}>About <strong style={{ color: '#fff' }}>{size.data ?? '…'}</strong> player{size.data === 1 ? ' matches' : 's match'}: {targetLabel(t)}.</p>
+      {err && <p className="err" role="alert">{err}</p>}
+      <button className="btn btn-blade btn-block" disabled={busy} type="submit"><Megaphone size={16} aria-hidden="true" />Start promotion</button>
+    </form>
   );
 }

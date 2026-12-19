@@ -1,105 +1,71 @@
-import { motion } from 'motion/react';
-import { Plus, Snowflake, Warehouse } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { ACADEMIES, SLOTS, emirates } from '../data/mock';
-import type { CourtSlot, Emirate } from '../data/types';
-import { checkout, isLive } from '../lib/integrations';
+import { CalendarClock, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Text } from '../components/forms';
+import { Empty, ErrorNote, Loading, PageHead, Sheet } from '../components/ui';
+import { addSlot, deleteSlot, friendly, listAcademies, listBookings, listSlots, requestCourtSlot, whenLabel } from '../lib/api';
+import { useMe, useMyPlayer, myActiveAcademy } from '../lib/me';
+import { useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
-import { CountUp, DemoFlag, Integration, PageHead, Seg, Sheet } from '../components/ui';
+import type { CourtSlot } from '../data/types';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const TIMES = ['06:00', '09:00', '13:00', '15:00', '22:00'];
+const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
+/** Court exchange: academies list empty hours, others request them. The academy confirms; payment happens on site. */
 export default function Courts() {
-  const { bookedSlots, book, toast, role } = useApp();
-  const [view, setView] = useState<'book' | 'list'>(role === 'academy' ? 'list' : 'book');
-  const [em, setEm] = useState<Emirate | 'All'>('Dubai');
-  const [sel, setSel] = useState<CourtSlot | null>(null);
-  const [busy, setBusy] = useState(false);
-  const slots = useMemo(() => SLOTS.filter((s) => em === 'All' || s.emirate === em), [em]);
-  const mine = SLOTS.filter((s) => s.academyId === 'a1');
-  const util = Math.round((mine.filter((s) => bookedSlots.includes(s.id)).length / Math.max(1, mine.length)) * 100);
+  const { role, userId } = useMe();
+  const academy = useMe(myActiveAcademy);
+  const me = useMyPlayer();
+  const toast = useApp((s) => s.toast);
+  const sq = useQuery('slots', listSlots), aq = useQuery('academies', listAcademies), bq = useQuery(`bookings:${userId}`, listBookings);
+  const [open, setOpen] = useState(false);
+  const academies = aq.data ?? [];
+  const mineBookings = (bq.data ?? []).filter((b) => b.kind === 'court' && b.buyerId === userId);
+  const requested = new Set(mineBookings.filter((b) => b.status === 'requested' || b.status === 'confirmed').map((b) => b.slotId));
+  const isOwner = role === 'academy' && !!academy;
 
   return (
     <div className="page">
-      <PageHead kicker="Court exchange" title="Indoor hours," accent="unlocked." sub="Academies rent out the hours their halls sit empty. Players, coaches and teams book them by the hour, with AC, without phone calls." right={<DemoFlag />} />
-      <div style={{ marginTop: 14 }}><Seg value={view} onChange={setView} label="Court exchange" options={[{ v: 'book', l: 'Book a court' }, { v: 'list', l: 'My hall (academy)' }]} /></div>
-
-      {view === 'book' ? (<>
-        <div className="chips" style={{ marginTop: 12 }}>{(['All', ...emirates] as const).map((e) => <button key={e} className={`chip${em === e ? ' on' : ''}`} aria-pressed={em === e} onClick={() => setEm(e)}>{e}</button>)}</div>
-        <div className="card section" style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 640, borderCollapse: 'separate', borderSpacing: 6 }}>
-            <thead><tr><th />{DAYS.map((d) => <th key={d} className="mono muted" style={{ fontWeight: 500 }}>{d}</th>)}</tr></thead>
-            <tbody>
-              {TIMES.map((t) => (
-                <tr key={t}>
-                  <td className="mono muted" style={{ whiteSpace: 'nowrap', paddingRight: 6 }}>{t}</td>
-                  {DAYS.map((d) => {
-                    const here = slots.filter((s) => s.day === d && s.time === t);
-                    const open = here.filter((s) => !bookedSlots.includes(s.id));
-                    const cheapest = open.sort((a, b) => a.price - b.price)[0];
-                    return (
-                      <td key={d}>
-                        {cheapest ? (
-                          <motion.button whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.95 }} onClick={() => setSel(cheapest)} aria-label={`${d} ${t}, ${open.length} halls open from AED ${cheapest.price}`}
-                            style={{ width: '100%', minHeight: 52, borderRadius: 4, background: 'linear-gradient(160deg, rgba(227,24,44,.22), var(--pitch-2))', border: '1px solid rgba(227,24,44,.35)', fontSize: '.75rem', lineHeight: 1.25 }}>
-                            <strong className="tnum">AED {cheapest.price}</strong><br /><span className="muted">{open.length} open</span>
-                          </motion.button>
-                        ) : <div style={{ minHeight: 52, borderRadius: 4, background: 'var(--pitch-2)', opacity: 0.4 }} aria-label={`${d} ${t}, none open`} />}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </>) : (
-        <div className="grid lg-split section" style={{ gap: 16 }}>
+      <PageHead kicker="Court exchange" title="Empty hours." accent="Full courts." sub="Academies list hours they aren't using. Players and coaches request them. The academy confirms, and you pay on site." right={isOwner ? <button className="btn btn-blade btn-sm" onClick={() => setOpen(true)}><Plus size={15} aria-hidden="true" />List hours</button> : undefined} />
+      <div style={{ marginTop: 16 }}>
+        {sq.loading ? <Loading /> : sq.error && !sq.data ? <ErrorNote msg={sq.error} retry={sq.reload} /> : (sq.data ?? []).length === 0 ? (
+          <Empty Icon={CalendarClock} title="No hours listed yet" text={isOwner ? 'List the first open court slot. Coaches and players nearby will see it.' : 'When an academy lists open court hours, they show up here for you to request.'} action={isOwner ? <button className="btn btn-blade" onClick={() => setOpen(true)}>List hours</button> : role === 'academy' ? <Link className="btn btn-ghost" to="/">Set up your academy first</Link> : undefined} />
+        ) : (
           <div className="card">
-            <div className="card-title"><strong className="row" style={{ gap: 8 }}><Warehouse size={18} aria-hidden="true" />{ACADEMIES[0].name} Hall</strong><button className="btn btn-blade btn-sm" onClick={() => toast('New hours published to the exchange')}><Plus size={15} aria-hidden="true" />Add hours</button></div>
-            {mine.slice(0, 10).map((s) => {
-              const b = bookedSlots.includes(s.id);
+            {(sq.data ?? []).map((s) => {
+              const ac = academies.find((a) => a.id === s.academyId);
+              const mine = academy?.id === s.academyId;
               return (
                 <div key={s.id} className="list-row">
-                  <div style={{ width: 70 }}><div style={{ fontWeight: 700 }}>{s.day}</div><div className="mono muted">{s.time}</div></div>
-                  <div className="grow muted" style={{ fontSize: '.85rem' }}>{s.durationH}h · <Snowflake size={11} style={{ display: 'inline', verticalAlign: -1 }} aria-hidden="true" /> AC</div>
-                  <span className="tnum">AED {s.price}</span>
-                  <span className={`tag ${b ? 'win' : ''}`}>{b ? 'Booked' : 'Listed'}</span>
+                  <div className="grow"><div style={{ fontWeight: 600 }}>{s.venue || ac?.name}</div><div className="muted" style={{ fontSize: '.8rem' }}>{ac?.name} · {whenLabel(s.startsAt)} · {s.durationH}h</div></div>
+                  <div className="display tnum" style={{ fontSize: '1.1rem' }}>{s.price ? `AED ${s.price}` : 'Free'}</div>
+                  {mine ? <button className="icon-btn" aria-label="Remove slot" onClick={async () => { await deleteSlot(s.id); toast('Slot removed'); }}><Trash2 size={17} aria-hidden="true" /></button>
+                    : <button className="btn btn-blade btn-sm" disabled={s.booked || requested.has(s.id) || !userId} onClick={async () => { try { await requestCourtSlot({ uid: userId!, slotId: s.id, playerId: me?.id, label: `${s.venue || ac?.name} · ${whenLabel(s.startsAt)}`, amount: s.price, startsAt: s.startsAt, note: '' }); toast('Request sent. The academy will confirm.'); } catch (e) { toast((e as Error).message); } }}>{s.booked ? 'Booked' : requested.has(s.id) ? 'Requested' : 'Request'}</button>}
                 </div>
               );
             })}
           </div>
-          <div className="card">
-            <strong>Dead hours, now revenue</strong>
-            <div className="display chrome-text" style={{ fontSize: '3rem', marginTop: 10 }}><CountUp to={6240} prefix="AED " /></div>
-            <div className="mono muted">Earned from the exchange this month</div>
-            <div className="hr" />
-            <div className="row between"><span className="muted">Listed hours booked</span><strong>{util}%</strong></div>
-            <div className="bar-track" style={{ marginTop: 8 }}><motion.div className="bar-fill blade" initial={{ scaleX: 0 }} animate={{ scaleX: util / 100 }} transition={{ duration: 1 }} /></div>
-            <p className="muted" style={{ fontSize: '.8rem', marginTop: 12 }}>You set the price and the rules (members first, age limits, coach-only). Payment lands before the booking starts.</p>
-          </div>
-        </div>
-      )}
-
-      <Sheet open={!!sel} onClose={() => setSel(null)} label="Book court">
-        {sel && (
-          <div>
-            <div className="mono kicker">Court booking</div>
-            <h2 className="display h2" style={{ margin: '10px 0 4px' }}>{sel.venue}</h2>
-            <div className="muted">{sel.emirate} · {sel.day} {sel.time} · {sel.durationH}h · Indoor, AC</div>
-            <div className="card" style={{ marginTop: 16 }}>
-              <div className="list-row"><span className="grow">Court hire, {sel.durationH}h</span><span className="tnum">AED {sel.price}</span></div>
-              <div className="list-row"><strong className="grow">Total</strong><strong className="tnum">AED {sel.price}</strong></div>
-            </div>
-            {!isLive.payments && <div style={{ marginTop: 12 }}><Integration>Demo checkout, nothing is charged.</Integration></div>}
-            <button className="btn btn-blade btn-block" style={{ marginTop: 16 }} disabled={busy} onClick={async () => {
-              setBusy(true); await checkout({ amountAed: sel.price, description: sel.venue, payee: sel.academyId, kind: 'court' }); setBusy(false);
-              book({ kind: 'court', title: sel.id, when: `${sel.day} ${sel.time}`, amount: sel.price }); toast(`Court booked: ${sel.day} ${sel.time}`); setSel(null);
-            }}><span className="shine" />{busy ? 'Processing…' : `Book for AED ${sel.price}`}</button>
-          </div>
         )}
-      </Sheet>
+      </div>
+      {isOwner && <SlotSheet open={open} onClose={() => setOpen(false)} academyId={academy!.id} venue={academy!.name} />}
     </div>
   );
 }
+
+function SlotSheet({ open, onClose, academyId, venue }: { open: boolean; onClose: () => void; academyId: string; venue: string }) {
+  const toast = useApp((s) => s.toast);
+  const [f, setF] = useState({ venue, at: localInput(new Date(Date.now() + 24 * 3600e3)), hours: '1', price: '' }); const [err, setErr] = useState('');
+  return (
+    <Sheet open={open} onClose={onClose} label="List court hours">
+      <h2 className="display h2" style={{ marginBottom: 14 }}>List court hours</h2>
+      <form className="col" style={{ gap: 12 }} onSubmit={async (e) => { e.preventDefault(); const w = new Date(f.at); if (isNaN(+w) || +w < Date.now()) return setErr('Pick a time in the future.'); const h = Number(f.hours); if (!h || h < 0.5 || h > 8) return setErr('Duration must be 0.5–8 hours.'); try { await addSlot({ academyId, venue: f.venue, startsAt: w.toISOString(), durationH: h, price: Number(f.price) || 0 }); toast('Hours listed'); onClose(); } catch (x) { setErr(friendly((x as Error).message)); } }}>
+        <Text id="sl-v" label="Venue / court" value={f.venue} set={(v) => setF({ ...f, venue: v })} required />
+        <Text id="sl-t" label="Starts" type="datetime-local" value={f.at} set={(v) => setF({ ...f, at: v })} />
+        <div className="grid g2" style={{ gap: 12 }}><Text id="sl-h" label="Hours" value={f.hours} set={(v) => setF({ ...f, hours: v })} inputMode="decimal" /><Text id="sl-p" label="Price (AED)" value={f.price} set={(v) => setF({ ...f, price: v })} inputMode="numeric" placeholder="Free" /></div>
+        {err && <p className="err" role="alert">{err}</p>}
+        <button className="btn btn-blade btn-block" type="submit">List it</button>
+      </form>
+    </Sheet>
+  );
+}
+export type { CourtSlot };

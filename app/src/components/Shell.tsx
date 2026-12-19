@@ -7,7 +7,10 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import type { Role } from '../data/types';
 import { useApp } from '../lib/store';
-import { Sheet } from './ui';
+import { ago, loadInbox, updateProfile } from '../lib/api';
+import { useMe, useMyPlayer } from '../lib/me';
+import { useQuery } from '../lib/query';
+import { Loading, Sheet } from './ui';
 import { AccountButton } from './Account';
 
 type Item = { to: string; label: string; Icon: typeof House; end?: boolean };
@@ -21,46 +24,34 @@ export const ROLES: { id: Role; label: string; blurb: string; Icon: typeof House
   { id: 'federation', label: 'Federation', blurb: 'Registration, eligibility, national data.', Icon: Landmark },
 ];
 
-const TABS: Record<Role, Item[]> = {
-  player: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/scene', label: 'Scene', Icon: Flame }, { to: '/play', label: 'Play', Icon: Swords },
-    { to: '/runs', label: 'Runs', Icon: MapPin }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
-  ],
-  parent: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/reports', label: 'Reports', Icon: FileText }, { to: '/coaches', label: 'Coaches', Icon: GraduationCap },
-    { to: '/academies', label: 'Academies', Icon: Building }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
-  ],
-  coach: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/coach-hq', label: 'Schedule', Icon: CalendarDays }, { to: '/groups', label: 'Groups', Icon: Users },
-    { to: '/coach-hq/evaluate', label: 'Evaluate', Icon: ClipboardCheck }, { to: '/studio', label: 'Studio', Icon: Clapperboard },
-  ],
-  academy: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/academy', label: 'Roster', Icon: Building }, { to: '/studio', label: 'Studio', Icon: Clapperboard },
-    { to: '/courts', label: 'Courts', Icon: Warehouse }, { to: '/reports', label: 'Reports', Icon: FileText },
-  ],
-  scout: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/rankings', label: 'Ranks', Icon: Crown }, { to: '/radar', label: 'Radar', Icon: RadarIcon },
-    { to: '/academies', label: 'Academies', Icon: Building }, { to: '/events', label: 'Events', Icon: Trophy },
-  ],
-  federation: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/radar', label: 'Talent', Icon: RadarIcon }, { to: '/federation', label: 'Console', Icon: Landmark },
-    { to: '/events', label: 'Sanction', Icon: Trophy }, { to: '/rankings', label: 'Ranks', Icon: Crown },
-  ],
+const tabs = (role: Role, me: string): Item[] => {
+  const home: Item = { to: '/', label: 'Home', Icon: House, end: true };
+  const pass: Item = { to: me ? `/passport/${me}` : '/passport', label: 'Passport', Icon: UserRound };
+  const T: Record<Role, Item[]> = {
+    player: [home, { to: '/scene', label: 'Scene', Icon: Flame }, { to: '/play', label: 'Play', Icon: Swords }, { to: '/runs', label: 'Runs', Icon: MapPin }, pass],
+    parent: [home, { to: '/reports', label: 'Progress', Icon: FileText }, { to: '/coaches', label: 'Coaches', Icon: GraduationCap }, { to: '/academies', label: 'Academies', Icon: Building }, pass],
+    coach: [home, { to: '/coach-hq', label: 'Schedule', Icon: CalendarDays }, { to: '/groups', label: 'Groups', Icon: Users }, { to: '/coach-hq/evaluate', label: 'Evaluate', Icon: ClipboardCheck }, { to: '/studio', label: 'Studio', Icon: Clapperboard }],
+    academy: [home, { to: '/academy', label: 'Roster', Icon: Building }, { to: '/studio', label: 'Studio', Icon: Clapperboard }, { to: '/courts', label: 'Courts', Icon: Warehouse }, { to: '/events', label: 'Events', Icon: Trophy }],
+    scout: [home, { to: '/rankings', label: 'Ranks', Icon: Crown }, { to: '/radar', label: 'Radar', Icon: RadarIcon }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/events', label: 'Events', Icon: Trophy }],
+    federation: [home],
+  };
+  return T[role];
 };
 
-const SIDE: { group: string; items: Item[] }[] = [
-  { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 Challenges', Icon: Swords }, { to: '/runs', label: 'Pickup runs & courts', Icon: MapPin }, { to: '/rankings', label: 'TBR Rankings', Icon: Crown }, { to: '/passport/p0', label: 'My Passport', Icon: UserRound }] },
-  { group: 'Community', items: [{ to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post & promote', Icon: Clapperboard }] },
-  { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText }, { to: '/train', label: 'Training plan', Icon: Activity }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays }] },
-  { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building }, { to: '/courts', label: 'Court exchange', Icon: Warehouse }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon }] },
-  { group: 'Govern & compete', items: [{ to: '/federation', label: 'Federation console', Icon: Landmark }, { to: '/events', label: 'TBR events', Icon: Trophy }] },
+type SideItem = Item & { roles?: Role[] };
+const side = (me: string): { group: string; items: SideItem[] }[] => [
+  { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 challenges', Icon: Swords, roles: ['player', 'parent'] }, { to: '/runs', label: 'Pickup runs and courts', Icon: MapPin }, { to: '/rankings', label: 'TBR rankings', Icon: Crown }, { to: me ? `/passport/${me}` : '/passport', label: 'My Passport', Icon: UserRound, roles: ['player', 'parent'] }] },
+  { group: 'Community', items: [{ to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
+  { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText, roles: ['player', 'parent'] }, { to: '/train', label: 'Training plan', Icon: Activity, roles: ['player', 'parent'] }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays, roles: ['coach'] }] },
+  { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building, roles: ['academy'] }, { to: '/courts', label: 'Court exchange', Icon: Warehouse, roles: ['academy', 'player', 'parent'] }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon, roles: ['scout', 'academy', 'coach'] }, { to: '/events', label: 'Events', Icon: Trophy }] },
 ];
 
-function Side() {
+function Side({ role, me }: { role: Role; me: string }) {
+  const groups = side(me).map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) })).filter((g) => g.items.length);
   return (
     <nav className="sidebar" aria-label="Main">
       <Link to="/" className="logo" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
-      {SIDE.map((g) => (
+      {groups.map((g) => (
         <div key={g.group}>
           <div className="mono side-label">{g.group}</div>
           {g.items.map((it) => (
@@ -74,13 +65,13 @@ function Side() {
         </div>
       ))}
       <div style={{ flex: 1 }} />
-      <p className="muted" style={{ fontSize: '.72rem', padding: '16px 12px 0', lineHeight: 1.5 }}>Preview build. All people, clubs, courts and results are demo data.</p>
+      <p className="muted" style={{ fontSize: '.72rem', padding: '16px 12px 0', lineHeight: 1.5 }}>Early access. Everything here is real: the people, courts and results are the community's own.</p>
     </nav>
   );
 }
 
-function Bottom({ role }: { role: Role }) {
-  const items = TABS[role];
+function Bottom({ role, me }: { role: Role; me: string }) {
+  const items = tabs(role, me);
   return (
     <nav className="bottomnav" aria-label="Main">
       {items.map((it, i) => (
@@ -113,18 +104,22 @@ function Toasts() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { role, setRole, notifications, readAll } = useApp();
+  const { role, setRole, profile, userId, players, coach, academies } = useMe();
+  const myPlayer = useMyPlayer();
   const [roleOpen, setRoleOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
-  const unread = notifications.filter((n) => n.unread).length;
+  const myIds = players.map((p) => p.id);
+  const inbox = useQuery(`inbox:${userId}:${myIds.join(',')}:${academies.map((a) => a.id).join(',')}:${coach?.id ?? ''}`, () => loadInbox(userId!, myIds, academies.map((a) => a.id), coach?.id), { every: 60000 });
+  const items = inbox.data ?? [];
   const roleMeta = ROLES.find((r) => r.id === role)!;
+  const mine = ROLES.filter((r) => profile?.roles.includes(r.id));
 
   return (
     <div className="shell">
       <a href="#main" className="sr-only">Skip to content</a>
-      <Side />
+      <Side role={role} me={myPlayer?.id ?? ''} />
       <div className="main">
         <header className="topbar">
           <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
@@ -132,21 +127,21 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="role-pill" onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
             <span className="swatch" aria-hidden="true" />{roleMeta.label}
           </button>
-          <button className="icon-btn" aria-label={`Notifications, ${unread} unread`} onClick={() => setBellOpen(true)}>
-            <Bell size={20} aria-hidden="true" />{unread > 0 && <span className="dot" />}
+          <button className="icon-btn" aria-label={`Notifications, ${items.length} waiting`} onClick={() => setBellOpen(true)}>
+            <Bell size={20} aria-hidden="true" />{items.length > 0 && <span className="dot" />}
           </button>
           <AccountButton />
         </header>
         <main id="main" key={loc.pathname.split('/')[1]}>{children}</main>
       </div>
-      <Bottom role={role} />
+      <Bottom role={role} me={myPlayer?.id ?? ''} />
       <Toasts />
 
       <Sheet open={roleOpen} onClose={() => setRoleOpen(false)} label="Switch role">
         <div className="mono kicker">One app. Everyone in the game.</div>
         <h2 className="display h2" style={{ margin: '10px 0 16px' }}>View TBR as</h2>
         <div className="col" style={{ gap: 8 }}>
-          {ROLES.map((r) => (
+          {mine.map((r) => (
             <motion.button key={r.id} whileTap={{ scale: 0.98 }} className="card hover row" style={{ textAlign: 'left', borderColor: r.id === role ? 'var(--blade)' : undefined }}
               onClick={() => { setRole(r.id); setRoleOpen(false); nav('/'); }}>
               <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', background: r.id === role ? 'var(--blade)' : 'var(--pitch-3)', flex: 'none', clipPath: 'polygon(14% 0,100% 0,86% 100%,0 100%)' }}><r.Icon size={20} aria-hidden="true" /></span>
@@ -155,21 +150,26 @@ export function Shell({ children }: { children: ReactNode }) {
             </motion.button>
           ))}
         </div>
+        <p className="muted" style={{ fontSize: '.8rem', marginTop: 14 }}>Need another role? <button className="link-more" style={{ display: 'inline' }} onClick={() => { setRoleOpen(false); void updateProfile(userId!, { onboarded: false }).then(() => useMe.getState().reload()); }}>Add it here</button>.</p>
       </Sheet>
 
-      <Sheet open={bellOpen} onClose={() => { setBellOpen(false); readAll(); }} label="Notifications">
-        <div className="row between"><h2 className="display h2">Inbox</h2><button className="link-more" onClick={readAll}>Mark all read</button></div>
-        <ul style={{ marginTop: 10 }}>
-          {notifications.map((n) => (
-            <li key={n.id}>
-              <button className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { setBellOpen(false); readAll(); if (n.to) nav(n.to); }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: n.unread ? 'var(--blade)' : 'transparent', flex: 'none' }} aria-hidden="true" />
-                <span className="grow">{n.text}<br /><span className="mono muted">{n.ago} ago</span></span>
-                <ChevronRight size={16} className="muted" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+      <Sheet open={bellOpen} onClose={() => setBellOpen(false)} label="Notifications">
+        <h2 className="display h2">Waiting on you</h2>
+        {inbox.loading ? <div style={{ marginTop: 10 }}><Loading rows={2} /></div> : items.length === 0 ? (
+          <p className="muted" style={{ marginTop: 10 }}>You're all caught up. Challenges, results to confirm, trial requests and bookings show up here.</p>
+        ) : (
+          <ul style={{ marginTop: 10 }}>
+            {items.map((n) => (
+              <li key={n.id}>
+                <button className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { setBellOpen(false); nav(n.to); }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--blade)', flex: 'none' }} aria-hidden="true" />
+                  <span className="grow">{n.text}{n.at && <><br /><span className="mono muted">{ago(n.at)} ago</span></>}</span>
+                  <ChevronRight size={16} className="muted" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </Sheet>
     </div>
   );

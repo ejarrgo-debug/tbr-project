@@ -1,35 +1,42 @@
-# Making TBR live
+# TBR app: setup
 
-Everything below is free to start. Each step switches one part of the app from demo data to real.
-Put the keys in a file called `.env` in this folder (copy `.env.example`), then restart `npm run dev`.
+The app is real-data only. There is no demo content: every player, court, run, post and result is created by users and stored in Supabase.
 
-## 1. Map: nothing to do
+## 1. Database (Supabase)
 
-The court map uses **MapLibre + OpenFreeMap** (OpenStreetMap data): free, no account, no API key, no usage limits, commercial use allowed with the map credit that's already shown in the corner. It covers the whole UAE. To change the look, set `VITE_MAP_STYLE` to another style URL (e.g. `https://tiles.openfreemap.org/styles/liberty` for light).
+Open Supabase > SQL Editor.
 
-## 2. Supabase (accounts + database), about 15 minutes
+- **New project:** paste `supabase/setup.sql` and Run. It is safe to run more than once.
+- **Project that already ran the older setup:** paste `supabase/migrations/002_real_mode.sql` and Run. It also removes the old made-up demo courts.
 
-1. Sign up at supabase.com, create a project (region: closest to the UAE, e.g. Mumbai or Frankfurt).
-2. SQL Editor > New query > paste all of `supabase/setup.sql` (schema, community tables and demo courts in one file) > Run, once.
-4. Project Settings > API: copy **Project URL** and the **anon public** key into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-5. Authentication > URL Configuration: Site URL = your live domain (or `http://localhost:5173` for now), and add the same under Redirect URLs.
-6. Optional "Continue with Google": Authentication > Providers > Google, using an OAuth client from the same Google Cloud project.
+Then, in Authentication:
 
-What goes live with this step: sign in (email link, Google), courts and runs from the database. Players, coaches, academies and rankings stay on demo data until real people sign up; that wiring is the next build step.
+- **Sign In / Providers > Email:** turn **Confirm email** off while testing, so password sign-up works straight away. Turn it on again before launch and set up a proper email sender (Authentication > SMTP), because the built-in email is limited to a few messages an hour.
+- **URL Configuration:** set Site URL to your live address (for example the Vercel URL) and add it to Redirect URLs.
+- **Google sign-in (optional):** enable it under Providers, then set `VITE_GOOGLE_AUTH=1`.
 
-## 3. Hosting (Vercel), about 10 minutes
+## 2. Environment
 
-1. Put this `app` folder in a GitHub repository (private is fine).
-2. vercel.com > Add New Project > import the repo. Framework: Vite. `vercel.json` is already set up.
-3. Settings > Environment Variables: add the same `VITE_...` values as your `.env`.
-4. Deploy. Add the Vercel URL (and later your own domain) to the Supabase redirect URLs.
+Copy `.env.example` to `.env` and fill:
 
-## Never put in `.env` or the browser
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (the publishable key). Never put the secret / service_role key in the app.
 
-Supabase **service_role** key, payment **secret** keys. Those only ever go in server functions.
+On Vercel, add the same two variables in Project Settings > Environment Variables.
 
-## After this
+## 3. Run
 
-- Real courts: add them in Supabase > Table Editor > courts (name, area, emirate, exact lat/lng).
-- Payments: a UAE-licensed gateway with a business account (needs a trade licence).
-- AI referee: a vision model service; the app already speaks its event format (`src/lib/integrations.ts`).
+```bash
+npm install
+npm run dev
+```
+
+Build for production with `npm run build`.
+
+## Notes
+
+- **Map:** free OpenFreeMap tiles (OpenStreetMap data), no key. Users add real courts by dropping a pin.
+- **Ratings:** 1v1 results are submitted by one player and confirmed by the other. Only confirmed results move ratings (Elo). Players under 5 games show as Provisional.
+- **Privacy:** a player's exact birth date is never readable by other users, only the year. Children's Passports are created by a parent or guardian and start private.
+- **Payments:** not built yet. Sessions and court hours are requests the coach or academy confirms; players pay on site. Promotions are free during launch.
+- **Federation:** the `federation` role can only be granted by TBR staff in the database.

@@ -1,0 +1,94 @@
+---
+/**
+ * Championship bracket. Renders the structure of a single-elimination draw
+ * (8, 16 or 32 slots) with standard seeding. Slots read "TBD" until real
+ * names are passed in `entrants` (index = seed - 1), so no result is invented.
+ * Connectors are drawn by script and light up in night mode.
+ */
+import type { Lang } from '../i18n/ui';
+interface Props { size?: 8 | 16 | 32; lang?: Lang; entrants?: string[]; title?: string; note?: string }
+const { size = 16, lang = 'en', entrants = [], title, note } = Astro.props;
+const T = {
+  en: { seed: 'Seed', tbd: 'TBD', champ: 'Champion', rounds: { 32: 'Round of 32', 16: 'Round of 16', 8: 'Quarter-finals', 4: 'Semi-finals', 2: 'Final' } as Record<number, string>, title: 'The bracket', note: 'Bracket preview. Slots fill at the draw; final format confirmed at announcement.' },
+  ar: { seed: 'المصنف', tbd: 'يُحدد لاحقًا', champ: 'البطل', rounds: { 32: 'دور الـ32', 16: 'دور الـ16', 8: 'ربع النهائي', 4: 'نصف النهائي', 2: 'النهائي' } as Record<number, string>, title: 'جدول المواجهات', note: 'معاينة للجدول. تُملأ الخانات عند القرعة، ويُؤكد النظام النهائي عند الإعلان.' },
+}[lang];
+
+// standard seeding order, e.g. 16 → 1,16,8,9,5,12,4,13,3,14,6,11,7,10,2,15
+function order(n: number): number[] {
+  let o = [1, 2];
+  while (o.length < n) { const m = o.length * 2 + 1; o = o.flatMap((s) => [s, m - s]); }
+  return o;
+}
+const seeds = order(size);
+const rounds: { name: string; matches: { a?: number; b?: number }[] }[] = [];
+for (let n = size; n >= 2; n /= 2) {
+  const matches = Array.from({ length: n / 2 }, (_, i) => (n === size ? { a: seeds[i * 2], b: seeds[i * 2 + 1] } : {}));
+  rounds.push({ name: T.rounds[n] ?? `${n}`, matches });
+}
+const name = (seed?: number) => (seed && entrants[seed - 1]) || T.tbd;
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section class="bk" id="bracket" data-bracket aria-labelledby="bk-title">
+  <div class="bk__head">
+    <h2 class="display h3" id="bk-title">{title ?? T.title}</h2>
+    <p class="mono muted">{note ?? T.note}</p>
+  </div>
+  <div class="bk__scroll" data-cursor={lang === 'ar' ? 'اسحب' : 'Drag'}>
+    <div class="bk__grid" style={`--rounds:${rounds.length + 1}`} data-bracket-grid>
+      <svg class="bk__lines" aria-hidden="true" data-bracket-lines></svg>
+      {rounds.map((r, ri) => (
+        <div class="bk__round">
+          <p class="bk__rname mono">{r.name}</p>
+          <ol role="list" class="bk__col">
+            {r.matches.map((m, mi) => (
+              <li class="bk__match" data-r={ri} data-m={mi}>
+                <span class="bk__mno mono">M{pad(rounds.slice(0, ri).reduce((s, x) => s + x.matches.length, 0) + mi + 1)}</span>
+                {[m.a, m.b].map((s) => (
+                  <span class="bk__slot">
+                    <span class="bk__seed mono">{s ? pad(s) : '··'}</span>
+                    <span class="bk__name">{s ? name(s) : T.tbd}</span>
+                  </span>
+                ))}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      <div class="bk__round bk__round--champ">
+        <p class="bk__rname mono">{T.champ}</p>
+        <div class="bk__col"><div class="bk__match bk__champ" data-r={rounds.length} data-m="0">
+          <svg viewBox="0 0 64 40" class="bk__crown" aria-hidden="true"><path d="M4 36 L10 8 L22 22 L32 2 L42 22 L54 8 L60 36 Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" /></svg>
+          <span class="bk__name">{T.tbd}</span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bk { display: grid; gap: 2rem; }
+  .bk__head { display: grid; gap: 0.6rem; max-width: 60ch; }
+  .bk__scroll { overflow-x: auto; padding-bottom: 1rem; scrollbar-width: thin; scrollbar-color: var(--blade) transparent; }
+  .bk__grid { position: relative; display: grid; grid-template-columns: repeat(calc(var(--rounds) - 1), minmax(160px, 1fr)) minmax(110px, 0.7fr); gap: clamp(1.1rem, 2.4vw, 3.5rem); min-width: calc(var(--rounds) * 180px); }
+  .bk__lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .bk__round { display: grid; grid-template-rows: auto 1fr; gap: 1rem; position: relative; z-index: 1; }
+  .bk__rname { color: var(--blade-hot); border-bottom: 1px solid var(--rule); padding-bottom: 0.6rem; }
+  .bk__col { display: flex; flex-direction: column; justify-content: space-around; gap: 0.9rem; height: 100%; }
+  .bk__match { position: relative; display: grid; background: var(--pitch); border: 1px solid var(--rule-2); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); transition: border-color 0.3s, background 0.3s; }
+  .bk__match:hover { border-color: var(--chrome-2); background: var(--pitch-2); }
+  .bk__mno { position: absolute; inset-inline-end: 0.5rem; top: 0.35rem; font-size: 0.55rem; color: var(--steel-2); }
+  .bk__slot { display: flex; align-items: center; gap: 0.7rem; min-height: 40px; padding: 0.35rem 0.8rem; }
+  .bk__slot + .bk__slot { border-top: 1px solid var(--rule); }
+  .bk__seed { color: var(--steel); min-width: 1.6em; }
+  .bk__name { font-family: var(--display); font-style: italic; font-weight: 750; text-transform: uppercase; font-stretch: 110%; font-size: 0.85rem; color: var(--chrome-2); }
+  [dir='rtl'] .bk__name { font-family: var(--ar-display); font-style: normal; text-transform: none; }
+  .bk__champ { justify-items: center; gap: 0.5rem; padding: 1.4rem 1rem; border-color: var(--blade); background: linear-gradient(180deg, rgba(227, 24, 44, 0.16), var(--pitch)); }
+  .bk__crown { width: 54px; color: var(--chrome); }
+  .bk__lines :global(path) { fill: none; stroke: var(--rule-2); stroke-width: 1.5; }
+  .bk__lines :global(path.is-hot) { stroke: var(--blade); }
+  :global(html.night) .bk__lines :global(path) { stroke: rgba(255, 59, 75, 0.55); filter: drop-shadow(0 0 4px rgba(255, 59, 75, 0.8)); }
+  :global(html.night) .bk__match { border-color: rgba(255, 59, 75, 0.35); }
+  :global(html.night) .bk__match.is-live { border-color: var(--blade-hot); box-shadow: 0 0 0 1px var(--blade-hot), 0 0 30px rgba(227, 24, 44, 0.5); animation: bk-live 1.4s ease-in-out infinite; }
+  :global(html.night) .bk__champ { box-shadow: 0 0 60px rgba(227, 24, 44, 0.35); }
+  @keyframes bk-live { 50% { box-shadow: 0 0 0 1px var(--blade-hot), 0 0 10px rgba(227, 24, 44, 0.2); } }
+</style>

@@ -1,0 +1,195 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Plate from '../components/Plate.astro';
+import Mark from '../components/Mark.astro';
+import Verdict from '../components/Verdict.astro';
+import { langFromUrl } from '../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const T = {
+  en: {
+    title: 'About',
+    desc: 'What Trial By Rim is, why it was created, and our mission to establish competitive 1v1 basketball as a recognized sport, starting in the UAE.',
+    kicker: 'About TBR', index: '01 · Est. UAE', h: 'Trial', ho: 'by rim.',
+    lead: "A basketball organization founded in the UAE to develop, organize and grow competitive 1v1 basketball, and to give the game's most personal format the stage it has always deserved.",
+    nameK: "What's in a name",
+    name: [
+      { word: 'Trial', ph: '/ˈtraɪ.əl/ · noun', text: 'Every match is a test with a verdict. You do not play a TBR game, you stand trial: your skill, your nerve and your preparation, examined in public.' },
+      { word: 'By', ph: '/baɪ/ · preposition', text: 'Judged by one thing alone. Not followers, not highlight edits, not reputation. Only what happens between two players on one court.' },
+      { word: 'Rim', ph: '/rɪm/ · noun', text: 'The one judge that never lies. The ball goes through or it does not. The rim is the final word, and it gives the same answer to everyone.' },
+    ],
+    plate: 'Close-up · ball on the rim · single top light',
+    whyK: 'Why TBR exists', whyT: 'Everyone has played 1v1.', whyTB: 'No one organized it.',
+    why: [
+      'Before every team, every system and every coach, there is one player trying to score on another. It is how the game is learned, how respect is earned and how arguments are settled, on every court in the world.',
+      'Yet 1v1 has never had an organization of its own. No official events, no consistent rules, no record of who beat whom. The best 1v1 players have had nowhere to prove it, and fans have had no way to follow them.',
+    ],
+    quote: 'TBR was created to take the most honest format in basketball and build it into a sport.',
+    why2: 'We started in the UAE: a fast-growing basketball community, world-class venues and a proven appetite for major sporting events. The right place to build something new, and the right launchpad to take it global.',
+    mvAria: 'Mission and vision',
+    misK: 'Our mission', mis: 'To develop, organize and grow competitive 1v1 basketball.', misD: 'Official competitions, a platform for athletes to build careers and reputations, and a culture around the format: its events, rivalries, media and community.',
+    visK: 'Our vision', vis: 'A world where 1v1 is a recognized sport of its own.', visD: 'With its own championships, its own athletes and its own history, starting in the UAE and growing across the region and the world.',
+    difK: 'What makes TBR different', difT: 'Four rules', difTS: 'we built it on.',
+    different: [
+      { title: 'Built only for 1v1', text: 'TBR is not a side event or a dunk-contest add-on. Every rule, venue and broadcast decision is made for the 1v1 format and nothing else.' },
+      { title: 'Official and verified', text: 'Competitive records live in the dedicated TBR App, with verified matches and histories. A reputation is something you earn, and anyone can check it.' },
+      { title: 'Athlete first', text: 'Players are the sport. TBR invests in their stories, their rivalries and their profile, so the people who compete become the people fans follow.' },
+      { title: 'UAE born, world bound', text: 'TBR starts in the United Arab Emirates with a long-term plan to take the format across the region and to international championships.' },
+    ],
+    codeK: 'The TBR code', code: ['Respect the court.', 'Earn every point.', 'Accept the verdict.', 'Leave a legacy.'],
+    vT: 'Prove', vO: 'your game.', vX: 'The organization is built. The courts are waiting. The only thing missing is you.',
+  },
+  ar: {
+    title: 'من نحن',
+    desc: 'ما هي Trial By Rim، ولماذا أُسست، ومهمتنا في ترسيخ كرة السلة التنافسية واحد ضد واحد كرياضة معترف بها، بدءًا من الإمارات.',
+    kicker: 'عن TBR', index: '01 · تأسست في الإمارات', h: 'المحاكمة', ho: 'عند الحلقة.',
+    lead: 'منظمة لكرة السلة تأسست في الإمارات لتطوير وتنظيم وتنمية كرة السلة التنافسية واحد ضد واحد، ولمنح أكثر أشكال اللعبة خصوصية المنصة التي استحقتها دائمًا.',
+    nameK: 'ماذا يعني الاسم',
+    name: [
+      { word: 'Trial', ph: 'محاكمة · اسم', text: 'كل مباراة اختبار ينتهي بحكم. لا تلعب مباراة في TBR، بل تمثل أمام محاكمة: مهارتك وأعصابك واستعدادك، تحت أنظار الجميع.' },
+      { word: 'By', ph: 'بواسطة · حرف جر', text: 'يُحكم عليك بشيء واحد فقط. لا المتابعون، ولا مقاطع الإبرازات، ولا السمعة. فقط ما يحدث بين لاعبين على ملعب واحد.' },
+      { word: 'Rim', ph: 'الحلقة · اسم', text: 'القاضي الوحيد الذي لا يكذب. إما أن تدخل الكرة أو لا. الحلقة هي الكلمة الأخيرة، وتعطي الجميع الجواب نفسه.' },
+    ],
+    plate: 'لقطة قريبة · الكرة على الحلقة · إضاءة علوية واحدة',
+    whyK: 'لماذا وُجدت TBR', whyT: 'الجميع لعب واحد ضد واحد.', whyTB: 'لكن لم ينظمها أحد.',
+    why: [
+      'قبل كل فريق وكل خطة وكل مدرب، هناك لاعب يحاول التسجيل على لاعب آخر. هكذا تُتعلم اللعبة، وهكذا يُكسب الاحترام وتُحسم الخلافات، في كل ملعب حول العالم.',
+      'ومع ذلك لم تملك مواجهة واحد ضد واحد منظمة خاصة بها. لا بطولات رسمية، ولا قواعد موحدة، ولا سجل لمن تغلّب على من. أفضل لاعبيها لم يجدوا مكانًا يثبتون فيه أنفسهم، ولم تجد الجماهير طريقة لمتابعتهم.',
+    ],
+    quote: 'أُسست TBR لتأخذ أصدق أشكال كرة السلة وتبني منه رياضة.',
+    why2: 'بدأنا من الإمارات: مجتمع كرة سلة ينمو بسرعة، ومنشآت عالمية المستوى، وشغف مثبت بالأحداث الرياضية الكبرى. المكان المناسب لبناء شيء جديد، ومنصة الانطلاق المناسبة نحو العالم.',
+    mvAria: 'المهمة والرؤية',
+    misK: 'مهمتنا', mis: 'تطوير وتنظيم وتنمية كرة السلة التنافسية واحد ضد واحد.', misD: 'منافسات رسمية، ومنصة للاعبين لبناء مسيرتهم وسمعتهم، وثقافة حول اللعبة: بطولاتها وتنافساتها وإعلامها ومجتمعها.',
+    visK: 'رؤيتنا', vis: 'عالم تكون فيه واحد ضد واحد رياضة معترفًا بها.', visD: 'ببطولاتها الخاصة ولاعبيها الخاصين وتاريخها الخاص، بدءًا من الإمارات ثم عبر المنطقة والعالم.',
+    difK: 'ما الذي يميّز TBR', difT: 'أربع قواعد', difTS: 'بنيناها عليها.',
+    different: [
+      { title: 'مصممة لواحد ضد واحد فقط', text: 'TBR ليست فعالية جانبية ولا إضافة لمسابقة تغطيس. كل قاعدة وكل ملعب وكل قرار بث صُمم لهذا الشكل وحده.' },
+      { title: 'رسمية وموثّقة', text: 'السجلات التنافسية محفوظة في تطبيق TBR المخصص، بمباريات وتواريخ موثّقة. السمعة شيء تكسبه، ويمكن لأي أحد التحقق منه.' },
+      { title: 'اللاعب أولًا', text: 'اللاعبون هم الرياضة. تستثمر TBR في قصصهم وتنافساتهم وحضورهم، ليصبح من ينافسون هم من تتابعهم الجماهير.' },
+      { title: 'وُلدت في الإمارات، وجهتها العالم', text: 'تنطلق TBR من الإمارات العربية المتحدة بخطة طويلة المدى لنقل اللعبة عبر المنطقة وإلى البطولات الدولية.' },
+    ],
+    codeK: 'ميثاق TBR', code: ['احترم الملعب.', 'استحق كل نقطة.', 'تقبّل الحكم.', 'اترك إرثًا.'],
+    vT: 'أثبت', vO: 'لعبك.', vX: 'المنظمة جاهزة. الملاعب بانتظارك. الشيء الوحيد الناقص هو أنت.',
+  },
+}[lang];
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="rim" lead={T.lead} />
+
+  <!-- THE NAME, as a dictionary entry -->
+  <section class="section" aria-labelledby="name-title">
+    <div class="wrap">
+      <p class="kicker" id="name-title">{T.nameK}</p>
+      <ol class="dict" role="list">
+        {T.name.map((n) => (
+          <li class="dict__row">
+            <span class="display dict__word ltr" lang="en" data-stretch="50,150">{n.word}</span>
+            <div class="dict__def" data-reveal>
+              <p class="serif dict__ph">{n.ph}</p>
+              <p class="lead">{n.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ORIGIN -->
+  <section class="section origin-sec" aria-labelledby="why-title">
+    <div class="wrap origin">
+      <div class="origin__media"><div class="origin__sticky"><Plate motif="rim" ratio="4/5" caption={T.plate} /></div></div>
+      <div class="origin__text">
+        <p class="kicker">{T.whyK}</p>
+        <h2 class="display h2" id="why-title" data-split>{T.whyT} <span class="blade-text">{T.whyTB}</span></h2>
+        <div class="prose" data-reveal>
+          {T.why.map((p) => <p>{p}</p>)}
+          <blockquote>{T.quote}</blockquote>
+          <p>{T.why2}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MISSION / VISION -->
+  <section class="mv" aria-label={T.mvAria}>
+    <article class="mv__card on-bone">
+      <p class="kicker">{T.misK}</p>
+      <p class="display mv__big" data-split>{T.mis}</p>
+      <p class="muted">{T.misD}</p>
+    </article>
+    <article class="mv__card mv__card--blade">
+      <p class="kicker">{T.visK}</p>
+      <p class="display mv__big" data-split>{T.vis}</p>
+      <p>{T.visD}</p>
+      <div class="mv__mark" aria-hidden="true"><Mark kind="crest" width={500} /></div>
+    </article>
+  </section>
+
+  <!-- WHAT MAKES TBR DIFFERENT -->
+  <section class="section">
+    <div class="wrap">
+      <div class="diff__head">
+        <p class="kicker">{T.difK}</p>
+        <h2 class="display h2" data-split>{T.difT} <span class="serif">{T.difTS}</span></h2>
+      </div>
+      <ol class="diff" role="list">
+        {T.different.map((d, i) => (
+          <li class="diff__row" data-reveal style={`--d:${i * 80}`} data-spotlight>
+            <span class="display diff__n">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="display diff__t">{d.title}</h3>
+            <p class="muted">{d.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- THE CODE -->
+  <section class="section on-bone code">
+    <div class="wrap">
+      <p class="kicker">{T.codeK}</p>
+      <ol class="code__list" role="list">
+        {T.code.map((c, i) => <li class="display" data-stretch="55,135"><span class="mono">{String(i + 1).padStart(2, '0')}</span>{c}</li>)}
+      </ol>
+    </div>
+  </section>
+
+  <Verdict title={T.vT} outline={T.vO} text={T.vX} />
+</BaseLayout>
+
+<style>
+  .dict { margin-top: 3rem; }
+  .dict__row { display: grid; gap: 1.5rem; padding-block: clamp(1.5rem, 3vw, 3rem); border-top: 1px solid var(--rule-2); align-items: center; }
+  @media (min-width: 1000px) { .dict__row { grid-template-columns: 1.3fr 1fr; } }
+  .dict__word { font-size: clamp(5rem, 1rem + 15vw, 17rem); line-height: 0.8; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dict__row:nth-child(2) .dict__word { -webkit-text-fill-color: transparent; -webkit-text-stroke: 2px var(--blade); background: none; }
+  .dict__def { display: grid; gap: 0.8rem; }
+  .dict__ph { color: var(--steel); font-size: var(--t-lg); }
+
+  .origin { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .origin { grid-template-columns: 1fr 1.1fr; gap: 6rem; } .origin__sticky { position: sticky; top: calc(var(--header-h) + 2rem); } }
+  .origin__text { display: grid; gap: 2rem; align-content: start; }
+
+  .mv { display: grid; }
+  @media (min-width: 1000px) { .mv { grid-template-columns: 1fr 1fr; } }
+  .mv__card { position: relative; overflow: hidden; display: grid; gap: 1.6rem; align-content: start; padding: clamp(3rem, 7vw, 8rem) var(--gutter); min-height: 70svh; }
+  .mv__card--blade { background: var(--blade); color: #fff; }
+  .mv__card--blade .kicker { color: #fff; }
+  .mv__card--blade .kicker::before { background: #fff; }
+  .mv__big { font-size: clamp(2rem, 1.2rem + 2.8vw, 4.4rem); line-height: 0.92; max-width: 16ch; }
+  .mv__mark { position: absolute; right: -10%; bottom: -12%; width: 70%; opacity: 0.18; mix-blend-mode: multiply; filter: grayscale(1) contrast(2); }
+
+  .diff__head { margin-bottom: 3rem; display: grid; gap: 1.2rem; }
+  .diff__row { position: relative; display: grid; gap: 0.8rem 2rem; padding: 2rem 0; border-top: 1px solid var(--rule-2); overflow: hidden; }
+  .diff__row::before { content: ''; position: absolute; inset: 0; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(227, 24, 44, 0.14), transparent 70%); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  .diff__row:hover::before { opacity: 1; }
+  @media (min-width: 900px) { .diff__row { grid-template-columns: 8rem 1fr 1.2fr; align-items: baseline; } }
+  .diff__n { font-size: 3rem; color: var(--blade); font-stretch: 60%; }
+  .diff__t { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.8rem); line-height: 0.95; }
+
+  .code__list { margin-top: 2.5rem; display: grid; }
+  .code__list li { display: flex; align-items: baseline; gap: 1.2rem; font-size: clamp(2.2rem, 0.6rem + 6.4vw, 8rem); line-height: 1; padding-block: 0.15em; border-bottom: 2px solid var(--ink); }
+  .code__list li:nth-child(even) { color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+  .code__list .mono { color: var(--blade); -webkit-text-stroke: 0; }
+</style>

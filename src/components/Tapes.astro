@@ -1,0 +1,39 @@
+---
+/** Two crossed tapes — chrome and blade — that run faster when you scroll. */
+import Mark from './Mark.astro';
+import { langFromUrl } from '../i18n/ui';
+interface Props { a?: string[]; b?: string[] }
+const lang = langFromUrl(Astro.url);
+const D = { en: { a: ['Prove your game', 'Build your legacy'], b: ['One court', 'Two players', 'One winner'] }, ar: { a: ['أثبت لعبك', 'ابنِ إرثك'], b: ['ملعب واحد', 'لاعبان', 'فائز واحد'] } }[lang];
+const { a = D.a, b = D.b } = Astro.props;
+const rep = (arr: string[]) => Array.from({ length: 4 }, () => arr).flat();
+---
+<div class="tapes" aria-hidden="true">
+  <div class="tape tape--chrome" data-marquee="1" data-speed="70">
+    <div class="tape__track" data-marquee-track>
+      {[0, 1].map(() => (
+        <div class="tape__set">{rep(a).map((t) => <><span>{t}</span><Mark kind="crest" width={120} class="tape__crest" /></>)}</div>
+      ))}
+    </div>
+  </div>
+  <div class="tape tape--blade" data-marquee="-1" data-speed="55">
+    <div class="tape__track" data-marquee-track>
+      {[0, 1].map(() => (
+        <div class="tape__set">{rep(b).map((t) => <><span>{t}</span><i class="tape__slash"></i></>)}</div>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .tapes { position: relative; height: clamp(170px, 22vw, 300px); overflow: hidden; display: grid; align-items: center; }
+  .tape { grid-area: 1 / 1; width: 110%; margin-left: -5%; overflow: hidden; padding-block: 0.9rem; }
+  .tape--chrome { background: var(--chrome-flat); color: var(--void); transform: rotate(-3.5deg); z-index: 2; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+  .tape--blade { background: var(--blade); color: #fff; transform: rotate(3deg); }
+  .tape__track { display: flex; width: max-content; will-change: transform; }
+  .tape__set { display: flex; align-items: center; gap: 2.2rem; padding-right: 2.2rem; }
+  .tape span { font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 130%; text-transform: uppercase; font-size: clamp(1.6rem, 1rem + 2.6vw, 3.4rem); line-height: 1; white-space: nowrap; }
+  .tape--blade span { font-stretch: 70%; -webkit-text-stroke: 1px #fff; color: transparent; }
+  .tape__crest { width: clamp(46px, 5vw, 72px); filter: brightness(0.15) contrast(1.4); }
+  .tape__slash { width: 12px; height: 1.6em; background: #fff; transform: skewX(var(--angle)); }
+</style>

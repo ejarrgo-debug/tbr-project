@@ -1,0 +1,70 @@
+---
+/** An event, presented as an official TBR case file. */
+import type { CollectionEntry } from 'astro:content';
+import Plate from './Plate.astro';
+import Icon from './Icon.astro';
+import { statusText, eventWhen, tierText } from '../lib/format';
+import { langFromUrl, l } from '../i18n/ui';
+import { slugOf } from '../lib/content';
+interface Props { event: CollectionEntry<'events'>; n: number; class?: string }
+const { event, n, class: cls = '' } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const T = {
+  en: { decided: 'Decided', scheduled: 'Scheduled', tba: 'Date TBA', open: 'Open the file', docket: 'Docket Nº', art: 'Event key art', sample: 'Sample', when: 'When', where: 'Where' },
+  ar: { decided: 'حُسمت', scheduled: 'مجدولة', tba: 'الموعد لاحقًا', open: 'افتح الملف', docket: 'الملف رقم', art: 'صورة البطولة', sample: 'نموذج', when: 'متى', where: 'أين' },
+}[lang];
+const e = event.data;
+const motif = (['duel', 'court', 'rim', 'crowd'] as const)[n % 4];
+const stamp = e.status === 'past' ? T.decided : e.date ? T.scheduled : T.tba;
+---
+<article class:list={['file on-bone', cls]} data-file data-cat={`${e.status} ${e.tier.toLowerCase().replace(/\s+/g, '-')}`}>
+  <a href={l(`/events/${slugOf(event)}/`, lang)} class="file__link" data-cursor={T.open}>
+    <header class="file__head mono">
+      <span>{T.docket} <span class="ltr">{String(n + 1).padStart(3, '0')}</span></span>
+      <span>{tierText(e.tier, lang)}</span>
+    </header>
+    <div class="file__plate">
+      <Plate src={e.cover} motif={motif} ratio="16/10" caption={T.art} />
+      <span class="file__stamp" data-stamp>{stamp}</span>
+    </div>
+    <div class="file__body">
+      <div class="file__tags">
+        <span class:list={['tag', { 'tag--blade': e.status !== 'past', 'tag--live': e.status === 'live' }]}>{statusText(e.status, lang)}</span>
+        {e.sample && <span class="tag tag--sample">{T.sample}</span>}
+      </div>
+      <h3 class="display file__title">{e.title}</h3>
+      <dl class="file__facts">
+        <div><dt class="mono">{T.when}</dt><dd>{eventWhen(e, lang)}</dd></div>
+        <div><dt class="mono">{T.where}</dt><dd>{e.venue ? `${e.venue}, ` : ''}{e.city}</dd></div>
+      </dl>
+      <p class="file__sum">{e.summary}</p>
+      <span class="file__open mono">{T.open} <Icon name="arrow" /></span>
+    </div>
+  </a>
+</article>
+
+<style>
+  .file { position: relative; flex: none; width: min(86vw, 460px); clip-path: var(--notch); transition: transform 0.6s var(--ease-out); }
+  .file::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0 31px, rgba(13, 13, 16, 0.05) 31px 32px); }
+  .file__link { display: flex; flex-direction: column; height: 100%; padding: 1.1rem; }
+  .file__head { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.8rem; border-bottom: 1.5px solid var(--ink); color: var(--ink); }
+  .file__plate { position: relative; margin-top: 1rem; }
+  .file__plate :global(.plate__art) { transition: transform 1.2s var(--ease-out); }
+  .file:hover .file__plate :global(.plate__art) { transform: scale(1.06); }
+  .file__stamp {
+    position: absolute; right: 8%; bottom: -14%; z-index: 2; padding: 0.4rem 0.9rem; border: 3px solid var(--blade); color: var(--blade);
+    font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 120%; text-transform: uppercase; font-size: 1.15rem;
+    transform: rotate(-9deg); background: rgba(238, 234, 226, 0.88); mix-blend-mode: multiply; letter-spacing: 0.04em;
+  }
+  .file__body { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 1.5rem; flex: 1; }
+  .file__tags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .file__title { font-size: clamp(1.8rem, 1.3rem + 1.4vw, 2.6rem); font-stretch: 95%; line-height: 0.9; transition: font-stretch 0.6s var(--ease-out); }
+  .file:hover .file__title { font-stretch: 118%; }
+  .file__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; border-block: 1px solid rgba(13, 13, 16, 0.15); padding-block: 0.8rem; }
+  .file__facts dt { color: var(--ink-2); font-size: 0.64rem; }
+  .file__facts dd { font-weight: 600; font-size: var(--t-sm); margin-top: 0.15rem; }
+  .file__sum { font-size: var(--t-sm); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .file__open { margin-top: auto; display: inline-flex; align-items: center; gap: 0.5rem; color: var(--blade); }
+  .file__open .icon { width: 16px; height: 16px; transition: transform 0.4s var(--ease-out); }
+  .file:hover .file__open .icon { transform: translateX(6px); }
+</style>

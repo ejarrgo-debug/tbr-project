@@ -1,0 +1,92 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Plate from '../../components/Plate.astro';
+import Icon from '../../components/Icon.astro';
+import Seat from '../../components/Seat.astro';
+import Walkout from '../../components/Walkout.astro';
+import { appProfileUrl } from '../../config/site';
+import { athletePaths, slugOf } from '../../lib/content';
+import { langFromUrl, l } from '../../i18n/ui';
+
+export const getStaticPaths = () => athletePaths('en');
+interface Props { athlete: CollectionEntry<'athletes'>; n: number; others: CollectionEntry<'athletes'>[] }
+const { athlete, n, others } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const a = athlete.data;
+const { Content } = await render(athlete);
+const profile = appProfileUrl(a.appId);
+const jsonLd = { '@context': 'https://schema.org', '@type': 'Person', name: a.name, homeLocation: a.city, memberOf: { '@type': 'SportsOrganization', name: 'TBR — Trial By Rim' } };
+const T = {
+  en: { portrait: 'Hero portrait · hard side light · 3:4', wall: 'The wall', seat: 'Founding class · Seat', sample: 'Sample profile', style: 'Style', home: 'Home court', app: 'Official app profile', appSoon: 'App profile · coming soon', story: 'Player story', more: 'More from the founding class', replay: 'Replay walkout' },
+  ar: { portrait: 'بورتريه رئيسي · إضاءة جانبية حادة · 3:4', wall: 'الجدار', seat: 'دفعة التأسيس · المقعد', sample: 'ملف نموذجي', style: 'الأسلوب', home: 'الملعب الأم', app: 'الملف الرسمي في التطبيق', appSoon: 'ملف التطبيق · قريبًا', story: 'قصة اللاعب', more: 'المزيد من دفعة التأسيس', replay: 'أعد مشهد الدخول' },
+}[lang];
+const q = (t: string) => (lang === 'ar' ? `«${t}»` : `“${t}”`);
+const seatNo = String(n).padStart(2, '0');
+---
+<BaseLayout title={a.name} description={a.summary} type="article" jsonLd={a.sample ? undefined : jsonLd} noindex={a.sample}>
+  <Walkout name={a.name} nickname={a.nickname} city={a.city} style={a.style} seat={n} id={slugOf(athlete)} lang={lang} sample={a.sample} />
+  <section class="ath">
+    <span class="display ath__num" aria-hidden="true">{seatNo}</span>
+    <div class="wrap ath__grid">
+      <div class="ath__photo" data-tilt><Plate src={a.photo} alt={a.name} motif="portrait" ratio="3/4" caption={T.portrait} eager /></div>
+      <div class="ath__text">
+        <a href={l('/athletes/', lang)} class="link-arrow"><Icon name="arrow-left" /> {T.wall}</a>
+        <div class="ath__tags"><span class="tag tag--blade">{T.seat} {seatNo}</span>{a.sample && <span class="tag tag--sample">{T.sample}</span>}</div>
+        <h1 class="display ath__name"><span class="line-mask"><span data-hero-line class="chrome-text">{a.name}</span></span></h1>
+        {a.nickname && <p class="serif ath__nick">{q(a.nickname)}</p>}
+        <p class="lead muted">{a.summary}</p>
+        <dl class="ath__facts">
+          <div><dt class="mono muted">{T.style}</dt><dd>{a.style}</dd></div>
+          <div><dt class="mono muted">{T.home}</dt><dd>{a.city}</dd></div>
+        </dl>
+        <div class="btn-row">
+          {profile ? <a href={profile} class="btn" target="_blank" rel="noopener">{T.app} <Icon name="arrow-up-right" /></a>
+            : <span class="btn btn--ghost" aria-disabled="true"><Icon name="phone" /> {T.appSoon}</span>}
+          {a.instagram && <a href={a.instagram} class="btn btn--ghost" target="_blank" rel="noopener"><Icon name="instagram" /> Instagram</a>}
+          <button type="button" class="btn btn--ghost ath__replay" data-walkout-replay={slugOf(athlete)}><Icon name="play" /> {T.replay}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {a.quote && (
+    <section class="quote-sec">
+      <div class="wrap"><blockquote class="display quote" data-stretch="70,120">{q(a.quote)}</blockquote></div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap story">
+      <p class="kicker">{T.story}</p>
+      <article class="prose"><Content /></article>
+    </div>
+  </section>
+
+  {others.length > 0 && (
+    <section class="section">
+      <div class="wrap"><div class="shead"><p class="kicker">{T.more}</p></div>
+        <div class="others">{others.map((o, i) => <Seat athlete={o} n={i + 1} />)}</div>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .ath { position: relative; padding: calc(var(--header-h) + 4rem) 0 5rem; overflow: hidden; }
+  .ath__num { position: absolute; right: -2vw; top: 6rem; font-size: clamp(12rem, 8rem + 20vw, 34rem); font-stretch: 55%; line-height: 0.8; color: transparent; -webkit-text-stroke: 1.5px rgba(233, 233, 238, 0.12); pointer-events: none; }
+  .ath__grid { position: relative; display: grid; gap: 3rem; align-items: center; }
+  @media (min-width: 1000px) { .ath__grid { grid-template-columns: 0.9fr 1.1fr; gap: 5rem; } }
+  .ath__photo :global(.plate) { clip-path: var(--notch); }
+  .ath__text { display: grid; gap: 1.4rem; }
+  .ath__tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ath__name { font-size: clamp(3rem, 1rem + 7vw, 9rem); }
+  .ath__nick { font-size: var(--t-xl); color: var(--chrome-2); }
+  .ath__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-block: 1px solid var(--rule-2); padding-block: 1rem; }
+  .ath__facts dd { font-weight: 600; margin-top: 0.2rem; }
+  .quote-sec { background: var(--blade); color: #fff; padding-block: clamp(4rem, 8vw, 8rem); }
+  .quote { font-size: clamp(2rem, 1rem + 4vw, 5.5rem); line-height: 0.95; max-width: 20ch; }
+  .story { display: grid; gap: 2rem; justify-items: start; }
+  @media (min-width: 1000px) { .story { grid-template-columns: 1fr 2fr; } }
+  .others { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 3rem 2rem; }
+</style>

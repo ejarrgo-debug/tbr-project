@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import MediaTile from '../../components/MediaTile.astro';
+import Plate from '../../components/Plate.astro';
+import NewsRow from '../../components/NewsRow.astro';
+import Icon from '../../components/Icon.astro';
+import Verdict from '../../components/Verdict.astro';
+import { media, series as seriesEn, typeText } from '../../data/media';
+import { localized } from '../../lib/content';
+import { langFromUrl, l } from '../../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const series = seriesEn.map((s) => (lang === 'ar' && s.ar ? { ...s, ...s.ar } : s));
+const featured = media.find((m) => m.featured) ?? media[0];
+const library = media.filter((m) => m !== featured);
+const types = [...new Set(library.map((m) => m.type))];
+const news = (await localized('news', lang)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime()).slice(0, 3);
+const motifs = ['court', 'duel', 'rim', 'crowd', 'ball'] as const;
+const T = {
+  en: {
+    title: 'Media', desc: 'TBR Media: match highlights, interviews, documentaries, behind-the-scenes footage, event photography and rivalry stories.',
+    kicker: 'TBR Media', index: '04 · Highlights · Interviews · Films', h: 'Watch', ho: 'the trial.',
+    lead: 'The official home of TBR video, photography and storytelling. Every match, every rivalry, every moment that decides a verdict.',
+    featured: 'Featured film', crK: 'The control room', crT: 'TBR', crTS: 'originals.', crL: 'Recurring series that turn competition into stories worth following. Pick a channel.',
+    ch: 'CH', idle: 'No signal · select a channel', hud: 'TBR · Control room',
+    libK: 'Library', libT: 'Every', libO: 'possession.', filterAria: 'Filter media by type', all: 'All',
+    phK: 'Event photography', phT: 'Shot like', phTS: 'a final.', phL: 'High contrast and close: hard light, deep shadow, and the tension between two players. Galleries from every official event appear here.',
+    shots: ['Wide · full court from the rafters', 'Action · face-up, defender low, 1/1000s', 'Detail · ball leaving fingertips', 'Atmosphere · courtside reaction'],
+    anK: 'Announcements', anT: 'Newsroom', allNews: 'All announcements',
+    vT: 'Press', vO: '& media.', vX: 'Covering TBR? Media accreditation, interviews and brand assets are one email away.', vB: 'Media enquiries',
+  },
+  ar: {
+    title: 'الإعلام', desc: 'إعلام TBR: ملخصات المباريات، والمقابلات، والأفلام الوثائقية، ولقطات خلف الكواليس، وصور البطولات، وقصص التنافس.',
+    kicker: 'إعلام TBR', index: '04 · ملخصات · مقابلات · أفلام', h: 'شاهد', ho: 'المواجهة.',
+    lead: 'البيت الرسمي لفيديو TBR وصورها وقصصها. كل مباراة، وكل تنافس، وكل لحظة تحسم الحكم.',
+    featured: 'الفيلم المميز', crK: 'غرفة التحكم', crT: 'إنتاجات', crTS: 'TBR الأصلية.', crL: 'سلاسل متكررة تحوّل المنافسة إلى قصص تستحق المتابعة. اختر قناة.',
+    ch: 'قناة', idle: 'لا إشارة · اختر قناة', hud: 'TBR · غرفة التحكم',
+    libK: 'المكتبة', libT: 'كل', libO: 'هجمة.', filterAria: 'تصفية المحتوى حسب النوع', all: 'الكل',
+    phK: 'تصوير البطولات', phT: 'لقطات بروح', phTS: 'النهائي.', phL: 'تباين عالٍ ولقطات قريبة: إضاءة حادة، وظلال عميقة، والتوتر بين لاعبين. تظهر هنا معارض الصور من كل بطولة رسمية.',
+    shots: ['لقطة واسعة · الملعب كاملًا من الأعلى', 'حركة · مواجهة مباشرة والمدافع منخفض، 1/1000 ثانية', 'تفاصيل · الكرة تغادر الأصابع', 'أجواء · ردة فعل بجانب الملعب'],
+    anK: 'الإعلانات', anT: 'غرفة الأخبار', allNews: 'كل الإعلانات',
+    vT: 'الصحافة', vO: 'والإعلام.', vX: 'تغطّي TBR؟ الاعتماد الإعلامي والمقابلات وملفات الهوية على بعد رسالة واحدة.', vB: 'استفسارات الإعلام',
+  },
+}[lang];
+const photos = [
+  { motif: 'court', span: 'tall' },
+  { motif: 'duel', span: 'wide' },
+  { motif: 'rim', span: '' },
+  { motif: 'crowd', span: '' },
+] as const;
+const channelCss = series.map((_, i) => `.control:has(.ch[data-i="${i}"]:is(:hover, :focus-visible)) .monitor__ch[data-i="${i}"] { opacity: 1; }`).join('\n');
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="crowd" lead={T.lead} />
+
+  <section class="section feature-sec" aria-label={T.featured}>
+    <div class="wrap" data-reveal><MediaTile item={featured} size="feature" /></div>
+  </section>
+
+  <!-- CONTROL ROOM: original series -->
+  <section class="section control" aria-labelledby="series-title">
+    <div class="wrap control__grid">
+      <div>
+        <div class="shead">
+          <p class="kicker">{T.crK}</p>
+          <h2 class="display h2" id="series-title" data-split>{T.crT} <span class="serif">{T.crTS}</span></h2>
+          <p class="muted">{T.crL}</p>
+        </div>
+        <ol class="channels" role="list">
+          {series.map((s, i) => (
+            <li class="ch" data-i={i} tabindex="0">
+              <span class="mono ch__n">{T.ch} {String(i + 1).padStart(2, '0')}</span>
+              <span class="display ch__name">{s.name}</span>
+              <span class="ch__meta"><span class="mono blade-text">{typeText(s.type, lang)}</span><span class="muted">{s.tagline}</span></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div class="monitor" aria-hidden="true">
+        <div class="monitor__screen">
+          {series.map((s, i) => (
+            <div class="monitor__ch" data-i={i}>
+              <Plate motif={motifs[i % motifs.length]} ratio="auto" heat={i % 2 === 0} />
+              <p class="display monitor__title">{s.name}</p>
+            </div>
+          ))}
+          <div class="monitor__idle"><span class="mono">{T.idle}</span></div>
+          <span class="monitor__scan"></span>
+          <p class="mono monitor__hud"><span class="monitor__rec"></span>{T.hud}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section class="section" aria-labelledby="lib-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.libK}</p>
+        <h2 class="display h2" id="lib-title">{T.libT} <span class="outline-text chrome">{T.libO}</span></h2>
+        <div class="filters" data-filter-group="#lib" role="group" aria-label={T.filterAria}>
+          <button type="button" data-filter="all" aria-pressed="true">{T.all}</button>
+          {types.map((t) => <button type="button" data-filter={slug(t)} aria-pressed="false">{typeText(t, lang)}</button>)}
+        </div>
+      </div>
+      <div class="lib" id="lib">
+        {library.map((m, i) => <div data-cat={slug(m.type)} data-reveal style={`--d:${(i % 3) * 80}`}><MediaTile item={m} /></div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- PHOTOGRAPHY -->
+  <section class="section on-bone" aria-labelledby="photo-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.phK}</p>
+        <h2 class="display h2" id="photo-title" data-split>{T.phT} <span class="serif">{T.phTS}</span></h2>
+        <p class="muted">{T.phL}</p>
+      </div>
+      <div class="photos">
+        {photos.map((p, i) => <div class:list={['photos__item', p.span && `photos__item--${p.span}`]} data-reveal style={`--d:${i * 80}`}><Plate motif={p.motif} ratio="auto" caption={T.shots[i]} index={i + 1} /></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="ann-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.anK}</p>
+        <h2 class="display h2" id="ann-title">{T.anT}</h2>
+        <a href={l('/news/', lang)} class="link-arrow">{T.allNews} <Icon name="arrow" /></a>
+      </div>
+      <div class="nrows--dark">{news.map((n) => <NewsRow post={n} />)}</div>
+    </div>
+  </section>
+
+  <Fragment set:html={`<style>${channelCss}</style>`} />
+  <Verdict title={T.vT} outline={T.vO} text={T.vX} primary={{ href: '/contact/', label: T.vB }} />
+</BaseLayout>
+
+<style>
+  .feature-sec { padding-top: 0; }
+  .control { background: var(--pitch); }
+  .control__grid { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .control__grid { grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; } .monitor { position: sticky; top: calc(var(--header-h) + 2rem); } }
+  .channels { border-bottom: 1px solid var(--rule-2); }
+  .ch { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.3rem 1rem; padding: 1.3rem 0; border-top: 1px solid var(--rule-2); cursor: default; transition: padding 0.4s var(--ease-out); outline: none; }
+  .ch__n { color: var(--steel); padding-top: 0.6em; }
+  .ch__name { font-size: clamp(1.8rem, 1.2rem + 2vw, 3.4rem); font-stretch: 80%; transition: font-stretch 0.6s var(--ease-out), color 0.3s; }
+  .ch__meta { grid-column: 2; display: grid; gap: 0.2rem; font-size: var(--t-sm); max-height: 0; overflow: hidden; opacity: 0; transition: max-height 0.5s var(--ease-out), opacity 0.4s; }
+  .ch:hover, .ch:focus-visible { padding-left: 1rem; }
+  .ch:hover .ch__name, .ch:focus-visible .ch__name { font-stretch: 140%; color: var(--blade); }
+  .ch:hover .ch__meta, .ch:focus-visible .ch__meta { max-height: 8rem; opacity: 1; }
+  .ch:focus-visible { box-shadow: inset 3px 0 0 var(--blade-hot); }
+  .monitor__screen { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: #000; clip-path: var(--notch); box-shadow: 0 0 0 1px var(--rule-2); }
+  .monitor__ch, .monitor__idle { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; }
+  .monitor__ch :global(.plate) { height: 100%; }
+  .monitor__idle { opacity: 1; display: grid; place-items: center; color: var(--steel); background: repeating-radial-gradient(circle at 30% 40%, #111 0 2px, #050505 2px 4px); animation: static 0.25s steps(3) infinite; }
+  @keyframes static { 50% { background-position: 3px 2px; } }
+  .monitor__title { position: absolute; left: 1.5rem; bottom: 1.2rem; font-size: clamp(2rem, 1.5rem + 2vw, 4rem); }
+  .monitor__scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 3px); }
+  .monitor__hud { position: absolute; left: 1.2rem; top: 1rem; display: flex; align-items: center; gap: 0.5rem; color: var(--chrome); }
+  .monitor__rec { width: 8px; height: 8px; border-radius: 50%; background: var(--blade-hot); animation: pulse 1.2s infinite; }
+  .control:has(.ch:is(:hover, :focus-visible)) .monitor__idle { opacity: 0; }
+  .lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 3rem 2rem; }
+  .photos { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); grid-auto-rows: clamp(160px, 20vw, 300px); }
+  .photos__item :global(.plate) { height: 100%; }
+  .photos__item--tall { grid-row: span 2; }
+  @media (min-width: 900px) { .photos { grid-template-columns: repeat(3, 1fr); } .photos__item--wide { grid-column: span 2; } }
+</style>

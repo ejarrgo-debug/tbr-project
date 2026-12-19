@@ -1,0 +1,502 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Mark from '../components/Mark.astro';
+import Icon from '../components/Icon.astro';
+import Tapes from '../components/Tapes.astro';
+import Dossier from '../components/Dossier.astro';
+import Seat from '../components/Seat.astro';
+import MediaTile from '../components/MediaTile.astro';
+import NewsRow from '../components/NewsRow.astro';
+import Verdict from '../components/Verdict.astro';
+import Plate from '../components/Plate.astro';
+import Game from '../components/Game.astro';
+import Countdown from '../components/Countdown.astro';
+import { media } from '../data/media';
+import { localized, slugOf } from '../lib/content';
+import { langFromUrl, l } from '../i18n/ui';
+import { nextEvent } from '../config/site';
+
+const lang = langFromUrl(Astro.url);
+const events = (await localized('events', lang)).filter((e) => e.data.status !== 'past').sort((a, b) => Number(b.data.featured) - Number(a.data.featured));
+const athletes = (await localized('athletes', lang)).sort((a, b) => a.data.order - b.data.order);
+const news = (await localized('news', lang)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
+const seats = Array.from({ length: 4 }, (_, i) => athletes[i]);
+const feature = media.find((m) => m.featured) ?? media[0];
+const rest = media.filter((m) => m !== feature).slice(0, 3);
+// The countdown runs to the next dated event, or the date set in .env; otherwise it waits (TBA).
+const next = events.find((e) => e.data.date && e.data.date.getTime() > Date.now()) ?? events.find((e) => slugOf(e) === nextEvent.slug) ?? events[0];
+const nextDate = next?.data.date ?? (nextEvent.date || undefined);
+
+const T = {
+  en: {
+    kicker: 'Competitive 1v1 basketball · Founded in the UAE',
+    l1: 'One court.', l2: 'Two players.', l3a: 'One', l3b: 'winner.',
+    sub: 'A new era of basketball competition', subS: 'starts here.',
+    discover: 'Discover TBR', join: 'Join TBR', sideA: 'Player A', sideB: 'Player B', scroll: 'Scroll to step on court',
+    caseK: '§ 01 — The case for 1v1', caseT: "Basketball's purest test finally has", caseTS: 'a home.',
+    caseL: 'No teammates. No system. No one to hide behind. 1v1 is where every player has tested themselves, on every court in the world. It never had an organization of its own.',
+    caseM: 'TBR — Trial By Rim was founded in the UAE to develop, organize and grow competitive 1v1 basketball: official events, real stakes and a stage for the players, the rivalries and the culture.',
+    story: 'Read our story', article: 'Article',
+    articles: [
+      { n: 'I', t: 'Compete', d: 'Official TBR events with clear rules, real officiating and stakes that matter, from open trials to championship nights.' },
+      { n: 'II', t: 'Prove', d: 'Every official result is recorded and verified in the TBR App, so a reputation is earned on the court, not claimed online.' },
+      { n: 'III', t: 'Build', d: 'Athletes, rivalries and stories worth following. TBR gives players a stage, and gives the format a culture.' },
+    ],
+    ringAria: 'Manifesto', ring: 'PROVE YOUR GAME · BUILD YOUR LEGACY · TRIAL BY RIM · ',
+    ringWords: 'One court. Two players. A rim that keeps the score honest. No teammates to carry you. No system to hide in. Only your game, and the proof.',
+    visK: '§ 02 — The vision', visT1: 'From the UAE', visTS: 'to the', visT2: 'world.',
+    visL: "Think of the organizational ambition of the world's biggest combat and racing leagues, applied to the most personal format in basketball.",
+    phases: [
+      { p: 'Phase I', t: 'Establish', w: 'United Arab Emirates', d: 'Found the organization, launch official competitions and build the first community of TBR athletes.' },
+      { p: 'Phase II', t: 'Expand', w: 'The region', d: 'Take the TBR format across the Gulf and the wider region, with a connected circuit and cross-border rivalries.' },
+      { p: 'Phase III', t: 'Globalize', w: 'The world', d: 'International championships that establish 1v1 basketball as a recognized competitive format of its own.' },
+    ],
+    nightK: 'Championship nights', nightT: 'When the clock hits zero,', nightTS: 'the lights change.',
+    nightL: 'On event nights the whole site switches to its live look: floodlights, embers, the crowd and the bracket. Flip the switch to see it now.',
+    nightB: 'Switch on the floodlights',
+    docK: '§ 03 — The docket', docT: 'Every match', docTO: 'is a trial.', docL: 'Open trials, city circuits and championship nights. Each one is on the record.', allEvents: 'All events', all1: 'All', all2: 'events',
+    clsK: '§ 04 — The founding class', clsT: 'The first names', clsTS: 'on the wall.', clsL: 'The first players to carry the TBR name. Their stories start here. The rest of the seats are earned on the court.', meet: 'Meet the athletes',
+    brK: '§ 05 — TBR Originals', brW: 'Watch', brO: 'the trial.', upNext: 'Up next on TBR', hub: 'Media hub',
+    dsK: '§ 06 — Official dispatch', dsT: 'From the', dsTS: 'organization.', allNews: 'All announcements',
+    ptK: '§ 07 — Partnerships', ptT: 'Be part of a new sport', ptTS: 'from day one.',
+    ptL: 'TBR is opening its first partnerships with brands, academies, facilities and media organizations who want to build the future of 1v1 with us.',
+    ptTypes: ['Sponsors & brands', 'Basketball academies', 'Sports facilities', 'Media organizations'],
+    ptB1: 'Partner with TBR', ptB2: 'Send an enquiry', yourBrand: 'YOUR BRAND', led: 'Your brand here', courtside: 'Courtside',
+  },
+  ar: {
+    kicker: 'كرة السلة التنافسية واحد ضد واحد · تأسست في الإمارات',
+    l1: 'ملعب واحد.', l2: 'لاعبان.', l3a: 'فائز', l3b: 'واحد.',
+    sub: 'عصر جديد من منافسات كرة السلة', subS: 'يبدأ هنا.',
+    discover: 'اكتشف TBR', join: 'انضم إلى TBR', sideA: 'اللاعب A', sideB: 'اللاعب B', scroll: 'مرّر لتدخل الملعب',
+    caseK: '§ 01 — لماذا واحد ضد واحد', caseT: 'أنقى اختبار في كرة السلة وجد أخيرًا', caseTS: 'بيتًا له.',
+    caseL: 'لا زملاء. لا خطة لعب. لا أحد تختبئ خلفه. في مواجهة واحد ضد واحد اختبر كل لاعب نفسه، في كل ملعب حول العالم. لكنها لم تملك يومًا منظمة خاصة بها.',
+    caseM: 'تأسست TBR — Trial By Rim في الإمارات لتطوير وتنظيم وتنمية كرة السلة التنافسية واحد ضد واحد: بطولات رسمية، ورهانات حقيقية، ومنصة للاعبين والتنافسات والثقافة.',
+    story: 'اقرأ قصتنا', article: 'المادة',
+    articles: [
+      { n: 'I', t: 'نافس', d: 'بطولات TBR رسمية بقواعد واضحة وتحكيم حقيقي ورهانات لها وزن، من التجارب المفتوحة إلى ليالي البطولات.' },
+      { n: 'II', t: 'أثبت', d: 'كل نتيجة رسمية تُسجَّل وتُوثَّق في تطبيق TBR، لتُكسب السمعة على الملعب لا على الإنترنت.' },
+      { n: 'III', t: 'ابنِ', d: 'لاعبون وتنافسات وقصص تستحق المتابعة. تمنح TBR اللاعبين منصة، وتمنح اللعبة ثقافتها.' },
+    ],
+    ringAria: 'البيان', ring: 'أثبت لعبك · ابنِ إرثك · TRIAL BY RIM · ',
+    ringWords: 'ملعب واحد. لاعبان. حلقة تحفظ النتيجة بصدق. لا زملاء يحملونك. لا خطة تختبئ فيها. فقط لعبك، والدليل.',
+    visK: '§ 02 — الرؤية', visT1: 'من الإمارات', visTS: 'إلى', visT2: 'العالم.',
+    visL: 'تخيّل الطموح التنظيمي لأكبر بطولات القتال والسباقات في العالم، مطبّقًا على أكثر أشكال كرة السلة خصوصية.',
+    phases: [
+      { p: 'المرحلة الأولى', t: 'التأسيس', w: 'الإمارات العربية المتحدة', d: 'تأسيس المنظمة، وإطلاق المنافسات الرسمية، وبناء أول مجتمع من لاعبي TBR.' },
+      { p: 'المرحلة الثانية', t: 'التوسع', w: 'المنطقة', d: 'نقل نظام TBR عبر الخليج والمنطقة، بجولات مترابطة وتنافسات عابرة للحدود.' },
+      { p: 'المرحلة الثالثة', t: 'العالمية', w: 'العالم', d: 'بطولات دولية ترسّخ كرة السلة واحد ضد واحد كشكل تنافسي معترف به.' },
+    ],
+    nightK: 'ليالي البطولات', nightT: 'حين تصل الساعة إلى الصفر،', nightTS: 'تتغير الأضواء.',
+    nightL: 'في ليالي البطولات يتحول الموقع بالكامل إلى وضعه المباشر: أضواء كاشفة، شرر، جمهور، وجدول المواجهات. اضغط المفتاح لتراه الآن.',
+    nightB: 'أشعل الأضواء الكاشفة',
+    docK: '§ 03 — ملفات البطولات', docT: 'كل مباراة', docTO: 'محاكمة.', docL: 'تجارب مفتوحة، وجولات المدن، وليالي البطولات. كل واحدة منها مسجّلة.', allEvents: 'كل البطولات', all1: 'كل', all2: 'البطولات',
+    clsK: '§ 04 — دفعة التأسيس', clsT: 'أول الأسماء', clsTS: 'على الجدار.', clsL: 'أول اللاعبين الذين يحملون اسم TBR. قصصهم تبدأ هنا. وبقية المقاعد تُكسب على الملعب.', meet: 'تعرّف على اللاعبين',
+    brK: '§ 05 — إنتاجات TBR', brW: 'شاهد', brO: 'المواجهة.', upNext: 'التالي على TBR', hub: 'المركز الإعلامي',
+    dsK: '§ 06 — البيانات الرسمية', dsT: 'من', dsTS: 'المنظمة.', allNews: 'كل الإعلانات',
+    ptK: '§ 07 — الشراكات', ptT: 'كن جزءًا من رياضة جديدة', ptTS: 'منذ يومها الأول.',
+    ptL: 'تفتح TBR أولى شراكاتها مع العلامات التجارية والأكاديميات والمنشآت والمؤسسات الإعلامية الراغبة في بناء مستقبل واحد ضد واحد معنا.',
+    ptTypes: ['الرعاة والعلامات التجارية', 'أكاديميات كرة السلة', 'المنشآت الرياضية', 'المؤسسات الإعلامية'],
+    ptB1: 'كن شريكًا لـ TBR', ptB2: 'أرسل استفسارًا', yourBrand: 'علامتك هنا', led: 'علامتك التجارية هنا', courtside: 'بجانب الملعب',
+  },
+}[lang];
+const ringText = T.ring;
+---
+<BaseLayout>
+  <!-- ============ HERO: THE SPLIT ============ -->
+  <section class="hero" data-hero aria-labelledby="hero-title">
+    <canvas class="hero__court" data-court aria-hidden="true"></canvas>
+    <div class="hero__flood" aria-hidden="true"></div>
+    <canvas class="hero__gl" data-logo3d aria-hidden="true"></canvas>
+    <div class="hero__logo" data-hero-logo data-sheen="pointer" aria-hidden="true">
+      <Mark kind="logo" width={1100} eager sheen />
+    </div>
+
+    <div class="hero__inner" data-hero-inner>
+      <p class="hero__kicker mono" data-hero-fade><span class="hero__dot"></span>{T.kicker}</p>
+
+      <h1 class="hero__title display" id="hero-title">
+        <!-- Layer B: the defender's side (outline) -->
+        <span class="hero__layer hero__layer--b" aria-hidden="true">
+          <span class="line-mask"><span data-hero-line>{T.l1}</span></span>
+          <span class="line-mask"><span data-hero-line class="hero__wide">{T.l2}</span></span>
+          <span class="line-mask"><span data-hero-line>{T.l3a} <em>{T.l3b}</em></span></span>
+        </span>
+        <!-- Layer A: the challenger's side (solid chrome), clipped by the blade -->
+        <span class="hero__layer hero__layer--a" data-layer-a>
+          <span class="line-mask"><span data-hero-line>{T.l1}</span></span>
+          <span class="line-mask"><span data-hero-line class="hero__wide">{T.l2}</span></span>
+          <span class="line-mask"><span data-hero-line>{T.l3a} <em>{T.l3b}</em></span></span>
+        </span>
+      </h1>
+
+      <div class="hero__foot">
+        <p class="hero__sub" data-hero-fade>{T.sub} <span class="serif">{T.subS}</span></p>
+        <div class="btn-row" data-hero-fade>
+          <a href="#case" class="btn" data-magnetic>{T.discover} <Icon name="arrow" /></a>
+          <a href={l('/join/', lang)} class="btn btn--blade" data-magnetic>{T.join}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__blade" data-blade aria-hidden="true"><i></i></div>
+    <div class="hero__sides mono" aria-hidden="true">
+      <span class="hero__side hero__side--a">{T.sideA} · <b data-side-a>56</b></span>
+      <span class="hero__side hero__side--b"><b data-side-b>44</b> · {T.sideB}</span>
+    </div>
+    <div class="hero__scroll mono" aria-hidden="true"><span></span>{T.scroll}</div>
+  </section>
+
+  <Tapes />
+
+  <!-- ============ THE CASE: WHAT IS TBR ============ -->
+  <section class="section case" id="case">
+    <div class="wrap case__grid">
+      <div class="case__side">
+        <p class="kicker">{T.caseK}</p>
+        <p class="case__num display" aria-hidden="true">1<span class="blade-text">/</span>1</p>
+      </div>
+      <div class="case__main">
+        <h2 class="display h2 case__title" data-split>
+          {T.caseT} <span class="serif">{T.caseTS}</span>
+        </h2>
+        <div class="case__copy" data-reveal>
+          <p class="lead">{T.caseL}</p>
+          <p class="muted">{T.caseM}</p>
+          <a href={l('/about/', lang)} class="link-arrow">{T.story} <Icon name="arrow" /></a>
+        </div>
+      </div>
+    </div>
+
+    <ol class="wrap articles" role="list">
+      {T.articles.map((a, i) => (
+        <li class="article" data-reveal style={`--d:${i * 120}`} data-spotlight>
+          <p class="mono article__n">{T.article} {a.n}</p>
+          <h3 class="display article__t">{a.t}</h3>
+          <p class="muted">{a.d}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <!-- ============ THE RIM: MANIFESTO (pinned) ============ -->
+  <section class="ring" data-ring aria-label={T.ringAria}>
+    <div class="ring__stage">
+      <svg class="ring__svg" viewBox="0 0 1000 1000" aria-hidden="true">
+        <defs><path id="ring-path" d="M500,500 m-430,0 a430,430 0 1,1 860,0 a430,430 0 1,1 -860,0" /></defs>
+        <circle cx="500" cy="500" r="380" fill="none" stroke="rgba(233,233,238,.08)" stroke-width="1" />
+        <circle cx="500" cy="500" r="380" fill="none" stroke="#e3182c" stroke-width="4" data-ring-stroke transform="rotate(-90 500 500)" />
+        <g data-ring-orbit>
+          <text class="ring__orbit"><textPath href="#ring-path">{ringText.repeat(2)}</textPath></text>
+        </g>
+      </svg>
+      <div class="ring__ball" data-ring-ball aria-hidden="true"><Mark kind="crest" width={500} /></div>
+      <p class="ring__words display" data-ring-words>
+        {T.ringWords}
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ VISION: FROM THE UAE TO THE WORLD (case file paper) ============ -->
+  <section class="section on-bone vision">
+    <div class="wrap">
+      <div class="vision__head">
+        <p class="kicker">{T.visK}</p>
+        <h2 class="display h1 vision__title" data-stretch="62,128">{T.visT1} <span class="serif">{T.visTS}</span> {T.visT2}</h2>
+        <p class="lead" data-reveal>{T.visL}</p>
+      </div>
+      <div class="route" aria-hidden="true">
+        <svg viewBox="0 0 1600 300" preserveAspectRatio="none">
+          <path d="M60 230 C 380 230, 420 70, 780 120 S 1260 260, 1540 60" fill="none" stroke="#0d0d10" stroke-width="2" stroke-dasharray="2 10" stroke-linecap="round" />
+          <path d="M60 230 C 380 230, 420 70, 780 120 S 1260 260, 1540 60" fill="none" stroke="#e3182c" stroke-width="3" data-draw />
+          <circle cx="60" cy="230" r="10" fill="#e3182c" /><circle cx="780" cy="120" r="7" fill="#0d0d10" /><circle cx="1540" cy="60" r="7" fill="#0d0d10" />
+        </svg>
+      </div>
+      <ol class="phases" role="list">
+        {T.phases.map((ph, i) => (
+          <li class="phase" data-reveal style={`--d:${i * 140}`}>
+            <p class="mono muted">{ph.p} · {ph.w}</p>
+            <h3 class="display phase__t">{ph.t}</h3>
+            <p class="muted">{ph.d}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ THE TRIAL: PLAYABLE 1v1 ============ -->
+  <Game lang={lang} />
+
+  <!-- ============ CHAMPIONSHIP NIGHTS: COUNTDOWN ============ -->
+  <section class="section nights">
+    <div class="wrap nights__grid">
+      <div class="nights__copy">
+        <p class="kicker">{T.nightK}</p>
+        <h2 class="display h2" data-split>{T.nightT} <span class="serif">{T.nightTS}</span></h2>
+        <p class="lead muted" data-reveal>{T.nightL}</p>
+        <button type="button" class="btn btn--blade nights__btn" data-night-toggle aria-pressed="false" data-magnetic><span class="flood" aria-hidden="true"><i></i><i></i><i></i></span>{T.nightB}</button>
+      </div>
+      <div data-reveal><Countdown target={nextDate} lang={lang} title={next?.data.title} href={next ? l(`/events/${slugOf(next)}/`, lang) : undefined} /></div>
+    </div>
+  </section>
+
+  <!-- ============ THE DOCKET: EVENTS (horizontal) ============ -->
+  <section class="docket" data-hscroll aria-labelledby="docket-title">
+    <div class="docket__track" data-hscroll-track>
+      <div class="docket__intro">
+        <p class="kicker">{T.docK}</p>
+        <h2 class="display h1" id="docket-title">{T.docT} <span class="outline-text chrome">{T.docTO}</span></h2>
+        <p class="lead muted">{T.docL}</p>
+        <a href={l('/events/', lang)} class="link-arrow">{T.allEvents} <Icon name="arrow" /></a>
+      </div>
+      {events.map((e, i) => <Dossier event={e} n={i} />)}
+      <a href={l('/events/', lang)} class="docket__more" data-cursor={T.allEvents}>
+        <span class="display">{T.all1}<br />{T.all2}</span>
+        <Icon name="arrow" />
+      </a>
+    </div>
+    <div class="docket__bar" aria-hidden="true"><i data-hscroll-bar></i></div>
+  </section>
+
+  <!-- ============ FOUNDING CLASS: ATHLETES ============ -->
+  <section class="section class" data-spotlight>
+    <div class="class__light" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="class__head">
+        <div>
+          <p class="kicker">{T.clsK}</p>
+          <h2 class="display h2" data-split>{T.clsT} <span class="serif">{T.clsTS}</span></h2>
+        </div>
+        <div class="class__aside">
+          <p class="muted">{T.clsL}</p>
+          <a href={l('/athletes/', lang)} class="link-arrow">{T.meet} <Icon name="arrow" /></a>
+        </div>
+      </div>
+      <div class="seats">
+        {seats.map((a, i) => <Seat athlete={a} n={i + 1} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BROADCAST: MEDIA ============ -->
+  <section class="section broadcast">
+    <div class="wrap">
+      <div class="broadcast__head">
+        <p class="kicker">{T.brK}</p>
+        <h2 class="display h1 broadcast__title"><span data-stretch="55,120" class="broadcast__watch">{T.brW}</span> <span class="outline-text chrome">{T.brO}</span></h2>
+      </div>
+      <div class="broadcast__grid">
+        <div data-reveal><MediaTile item={feature} size="feature" /></div>
+        <div class="broadcast__list">
+          <p class="mono muted broadcast__label"><span class="broadcast__live"></span>{T.upNext}</p>
+          {rest.map((m, i) => <div data-reveal style={`--d:${i * 100}`}><MediaTile item={m} size="row" /></div>)}
+          <a href={l('/media/', lang)} class="link-arrow">{T.hub} <Icon name="arrow" /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DISPATCH: NEWS ============ -->
+  <section class="section on-bone dispatch">
+    <div class="wrap">
+      <div class="dispatch__head">
+        <p class="kicker">{T.dsK}</p>
+        <h2 class="display h2" data-split>{T.dsT} <span class="serif">{T.dsTS}</span></h2>
+        <a href={l('/news/', lang)} class="link-arrow">{T.allNews} <Icon name="arrow" /></a>
+      </div>
+      <div class="dispatch__rows">{news.map((n) => <NewsRow post={n} />)}</div>
+    </div>
+  </section>
+
+  <!-- ============ PARTNERS: YOUR NAME HERE ============ -->
+  <section class="section partner">
+    <div class="wrap partner__grid">
+      <div class="partner__jersey" data-tilt aria-hidden="true">
+        <svg viewBox="0 0 400 480" class="jersey">
+          <defs>
+            <linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1c22" /><stop offset="1" stop-color="#08080b" /></linearGradient>
+          </defs>
+          <path d="M135 16 Q200 96 265 16 L300 20 Q300 112 352 146 L352 464 L48 464 L48 146 Q100 112 100 20 Z" fill="url(#jg)" stroke="rgba(233,233,238,.35)" stroke-width="2" />
+          <path d="M135 16 Q200 96 265 16" fill="none" stroke="#e3182c" stroke-width="7" />
+          <path d="M100 20 Q100 112 48 146 M300 20 Q300 112 352 146" fill="none" stroke="#e9e9ee" stroke-opacity=".5" stroke-width="4" />
+          <path d="M250 60 L150 460" stroke="#e3182c" stroke-width="5" opacity=".9" />
+          <rect x="120" y="300" width="160" height="56" fill="none" stroke="#e9e9ee" stroke-width="1.5" stroke-dasharray="5 5" />
+          <text x="200" y="335" text-anchor="middle" fill="#e9e9ee" font-family="JetBrains Mono, monospace" font-size="13" letter-spacing={lang === 'ar' ? 0 : 3}>{T.yourBrand}</text>
+        </svg>
+        <div class="partner__jersey-crest"><Mark kind="logo" width={300} /></div>
+      </div>
+      <div class="partner__copy">
+        <p class="kicker">{T.ptK}</p>
+        <h2 class="display h2" data-split>{T.ptT} <span class="serif">{T.ptTS}</span></h2>
+        <p class="lead muted" data-reveal>{T.ptL}</p>
+        <ul class="partner__types" role="list" data-reveal>
+          {T.ptTypes.map((t) => <li><Icon name="plus" />{t}</li>)}
+        </ul>
+        <div class="btn-row" data-reveal>
+          <a href={l('/partnerships/', lang)} class="btn" data-magnetic>{T.ptB1} <Icon name="arrow" /></a>
+          <a href={l('/partnerships/', lang) + '#enquire'} class="btn btn--ghost">{T.ptB2}</a>
+        </div>
+      </div>
+    </div>
+    <div class="led" data-marquee="1" data-speed="90" aria-hidden="true">
+      <div class="led__track" data-marquee-track>
+        {[0, 1].map(() => <div class="led__set">{Array.from({ length: 6 }, () => <span>{T.led} <i>◆</i> {T.courtside} <i>◆</i></span>)}</div>)}
+      </div>
+    </div>
+  </section>
+
+  <Verdict />
+</BaseLayout>
+
+<style>
+  /* ---------- HERO ---------- */
+  .hero { position: relative; min-height: 100svh; overflow: hidden; isolation: isolate; display: grid; }
+  .hero__court { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: 0.9; }
+  .hero__flood { position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
+      radial-gradient(ellipse 30% 60% at 50% -5%, rgba(255, 253, 246, 0.14), transparent 70%),
+      linear-gradient(0deg, var(--void) 0%, transparent 35%),
+      radial-gradient(130% 90% at 50% 50%, transparent 50%, rgba(0, 0, 0, 0.75) 100%); }
+  .nights { overflow: hidden; }
+  .nights__grid { display: grid; gap: 3rem; align-items: center; }
+  @media (min-width: 1000px) { .nights__grid { grid-template-columns: 0.9fr 1.1fr; gap: 5rem; } }
+  .nights__copy { display: grid; gap: 1.4rem; justify-items: start; }
+  .nights__btn { gap: 0.9rem; }
+  .nights__btn .flood i { border-color: currentColor; }
+  :global(html.night) .nights__btn .flood i { background: #fffdf6; box-shadow: 0 0 8px #fffdf6; }
+  .hero__gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 1.2s var(--ease-out); }
+  .hero.has-3d .hero__gl { opacity: 1; }
+  .hero.has-3d .hero__logo { visibility: hidden; }
+  .hero__logo { position: absolute; right: -4vw; top: 50%; width: min(64vw, 1000px); transform: translateY(-56%); z-index: -1; opacity: 0.8; filter: drop-shadow(0 40px 80px rgba(0, 0, 0, 0.8)) brightness(0.85); }
+  .hero__inner { position: relative; display: grid; grid-template-rows: auto 1fr auto; padding: calc(var(--header-h) + 2.5rem) var(--gutter) 5.5rem; gap: 2rem; }
+  .hero__kicker { display: flex; align-items: center; gap: 0.7rem; color: var(--chrome-2); }
+  .hero__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blade-hot); box-shadow: 0 0 12px var(--blade); animation: pulse 1.6s infinite; }
+  .hero__title { position: relative; align-self: center; display: grid; font-size: clamp(3rem, 0.2rem + 7.9vw, 12.5rem); line-height: 0.84; white-space: nowrap; }
+  .hero__layer { grid-area: 1 / 1; display: grid; }
+  .hero__layer em { font-style: italic; }
+  .hero__layer--a span[data-hero-line] { background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 30px rgba(0, 0, 0, 0.6)); }
+  .hero__layer--a em { -webkit-text-fill-color: var(--blade); }
+  .hero__layer--b { color: transparent; -webkit-text-stroke: 1.5px rgba(233, 233, 238, 0.55); }
+  .hero__layer--b em { -webkit-text-stroke-color: var(--blade); }
+  .hero__wide { font-stretch: 140%; }
+  .line-mask > span { padding-right: 0.06em; }
+  /* Arabic: logo moves to the other side, taller lines for the script */
+  :global([dir='rtl']) .hero__logo { right: auto; left: -4vw; }
+  :global([dir='rtl']) .hero__title { font-size: clamp(2.6rem, 0.4rem + 6.2vw, 9.6rem); line-height: 1.2; }
+  :global([dir='rtl']) .hero__wide { font-stretch: 100%; }
+  :global([dir='rtl']) .hero .line-mask > span { padding-right: 0; padding-left: 0.06em; }
+  .hero__foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; }
+  .hero__sub { font-size: var(--t-lg); max-width: 24ch; line-height: 1.3; }
+  .hero__sub .serif { font-size: 1.15em; color: var(--chrome-2); }
+  .hero__blade { position: absolute; left: 0; top: -15%; height: 130%; width: 0; z-index: 3; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+  .hero__blade i { position: absolute; inset: 0 auto 0 -2px; width: 4px; background: linear-gradient(180deg, transparent, var(--blade) 12%, var(--blade-hot) 50%, var(--blade) 88%, transparent); box-shadow: 0 0 30px 6px rgba(227, 24, 44, 0.55), 0 0 4px #fff; }
+  .hero__sides { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 1.6rem; display: flex; justify-content: space-between; color: var(--steel); pointer-events: none; }
+  .hero__sides b { color: var(--chrome); font-weight: 500; }
+  .hero__side--b b { color: var(--blade-hot); }
+  .hero__scroll { position: absolute; left: 50%; bottom: 1.6rem; transform: translateX(-50%); display: none; align-items: center; gap: 0.8rem; color: var(--steel); }
+  .hero__scroll span { width: 40px; height: 1px; background: var(--rule-2); position: relative; overflow: hidden; }
+  .hero__scroll span::after { content: ''; position: absolute; inset: 0; background: var(--blade-hot); animation: cue 2s var(--ease-in-out) infinite; }
+  @keyframes cue { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @media (min-width: 900px) { .hero__scroll { display: flex; } }
+  @media (max-width: 720px) {
+    .hero__logo { width: 120vw; right: -40vw; top: 34%; opacity: 0.5; }
+    :global([dir='rtl']) .hero__logo { right: auto; left: -40vw; }
+    :global([dir='rtl']) .hero__title { font-size: 11vw; }
+    .hero__title { font-size: 12.4vw; font-stretch: 78%; }
+    .hero__wide { font-stretch: 78%; }
+  }
+
+  /* ---------- CASE ---------- */
+  .case__grid { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .case__grid { grid-template-columns: 0.8fr 1.4fr; } }
+  .case__num { font-size: clamp(7rem, 4rem + 14vw, 20rem); font-stretch: 150%; line-height: 0.8; margin-top: 2rem; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .case__num .blade-text { -webkit-text-fill-color: var(--blade); }
+  .case__title { max-width: 14ch; }
+  .case__copy { display: grid; gap: 1.4rem; margin-top: 2.5rem; max-width: 56ch; }
+  .articles { display: grid; gap: 1px; margin-top: clamp(4rem, 8vw, 8rem); background: var(--rule); }
+  @media (min-width: 900px) { .articles { grid-template-columns: repeat(3, 1fr); } }
+  .article { position: relative; padding: 2.2rem 1.8rem 2.6rem; background: var(--void); display: grid; gap: 1rem; overflow: hidden; }
+  .article::before { content: ''; position: absolute; inset: 0; background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(227, 24, 44, 0.18), transparent 70%); opacity: 0; transition: opacity 0.4s; }
+  .article:hover::before { opacity: 1; }
+  .article__n { color: var(--blade-hot); }
+  .article__t { font-size: clamp(2.4rem, 1.6rem + 2.4vw, 4.2rem); font-stretch: 70%; transition: font-stretch 0.7s var(--ease-out); }
+  .article:hover .article__t { font-stretch: 140%; }
+
+  /* ---------- RING ---------- */
+  .ring { position: relative; height: 100svh; overflow: hidden; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 50%, #111116, var(--void)); }
+  .ring__stage { position: relative; width: min(94vw, 94svh, 980px); aspect-ratio: 1; display: grid; place-items: center; }
+  .ring__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .ring__orbit { font-family: var(--mono); font-size: 22px; letter-spacing: 9px; fill: var(--steel); }
+  .ring__ball { position: absolute; width: 30%; top: 4%; left: 35%; opacity: 0.9; }
+  .ring__words { position: relative; width: 64%; text-align: center; font-size: clamp(1.4rem, 0.8rem + 2.4vw, 3.2rem); line-height: 1; font-stretch: 88%; }
+
+  /* ---------- VISION ---------- */
+  .vision__head { display: grid; gap: 1.8rem; }
+  .vision__title { font-size: clamp(3rem, 0.6rem + 9vw, 11.5rem); }
+  .vision__title .serif { font-size: 0.8em; }
+  .route { margin-block: 3rem 1rem; }
+  .route svg { width: 100%; height: clamp(90px, 14vw, 220px); }
+  .phases { display: grid; gap: 2.5rem; }
+  @media (min-width: 900px) { .phases { grid-template-columns: repeat(3, 1fr); } }
+  .phase { display: grid; gap: 0.9rem; border-top: 2px solid var(--ink); padding-top: 1.4rem; }
+  .phase__t { font-size: clamp(2rem, 1.4rem + 2vw, 3.6rem); }
+
+  /* ---------- DOCKET ---------- */
+  .docket { position: relative; overflow: hidden; background: var(--void); }
+  .docket__track { display: flex; gap: clamp(1.25rem, 2.5vw, 2.5rem); align-items: stretch; padding: var(--section) var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .docket__track::-webkit-scrollbar { display: none; }
+  .docket__track > :global(*) { scroll-snap-align: start; }
+  .docket__intro { flex: none; width: min(86vw, 560px); display: flex; flex-direction: column; justify-content: center; gap: 1.6rem; padding-right: 2rem; }
+  .docket__intro h2 { font-size: clamp(3rem, 1rem + 6vw, 7.5rem); }
+  .docket__more { flex: none; width: min(60vw, 300px); display: flex; flex-direction: column; justify-content: space-between; padding: 1.6rem; border: 1px solid var(--rule-2); clip-path: var(--notch); transition: background 0.4s, color 0.4s; }
+  .docket__more .display { font-size: clamp(2.4rem, 2rem + 2vw, 4rem); }
+  .docket__more .icon { width: 44px; height: 44px; }
+  .docket__more:hover { background: var(--blade); }
+  .docket__bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 2.5rem; height: 2px; background: var(--rule); display: none; }
+  .docket__bar i { position: absolute; inset: 0; background: var(--blade); transform-origin: left; transform: scaleX(0); }
+  @media (min-width: 900px) {
+    .docket { height: 100svh; }
+    .docket__track { overflow: visible; height: 100%; align-items: center; padding-block: calc(var(--header-h) + 2rem) 4rem; width: max-content; }
+    .docket__bar { display: block; }
+  }
+
+  /* ---------- CLASS ---------- */
+  .class { overflow: hidden; }
+  .class__light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 253, 246, 0.07), transparent 70%); }
+  .class__head { display: grid; gap: 2rem; align-items: end; margin-bottom: clamp(3.5rem, 6vw, 6rem); }
+  @media (min-width: 1000px) { .class__head { grid-template-columns: 1.4fr 1fr; } }
+  .class__aside { display: grid; gap: 1rem; max-width: 44ch; }
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: clamp(2.5rem, 3vw, 2.5rem) clamp(1.2rem, 2vw, 2rem); }
+
+  /* ---------- BROADCAST ---------- */
+  .broadcast { background: linear-gradient(180deg, var(--void), var(--pitch) 50%, var(--void)); }
+  .broadcast__head { margin-bottom: clamp(3rem, 5vw, 5rem); display: grid; gap: 1.5rem; }
+  .broadcast__title { font-size: clamp(3rem, 0.8rem + 8vw, 10rem); }
+  .broadcast__watch { display: inline-block; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .broadcast__grid { display: grid; gap: 3rem; }
+  @media (min-width: 1100px) { .broadcast__grid { grid-template-columns: 1.6fr 1fr; } }
+  .broadcast__list { display: grid; gap: 1.6rem; align-content: start; }
+  .broadcast__label { display: flex; align-items: center; gap: 0.6rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+  .broadcast__live { width: 7px; height: 7px; border-radius: 50%; background: var(--blade-hot); animation: pulse 1.2s infinite; }
+
+  /* ---------- DISPATCH ---------- */
+  .dispatch__head { display: grid; gap: 1.5rem; margin-bottom: 3rem; }
+  @media (min-width: 900px) { .dispatch__head { grid-template-columns: 1fr auto; align-items: end; } .dispatch__head .kicker { grid-column: 1 / -1; } }
+  .dispatch__rows { border-bottom: 1px solid rgba(13, 13, 16, 0.2); }
+
+  /* ---------- PARTNER ---------- */
+  .partner { overflow: hidden; padding-bottom: 0; }
+  .partner__grid { display: grid; gap: 4rem; align-items: center; }
+  @media (min-width: 1000px) { .partner__grid { grid-template-columns: 1fr 1.1fr; } }
+  .partner__jersey { position: relative; width: min(100%, 460px); margin-inline: auto; }
+  .jersey { width: 100%; filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.7)); }
+  .partner__jersey-crest { position: absolute; left: 36%; top: 26%; width: 28%; }
+  .partner__copy { display: grid; gap: 1.8rem; }
+  .partner__types { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1.5rem; }
+  .partner__types li { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; font-size: var(--t-sm); }
+  .partner__types .icon { width: 16px; height: 16px; color: var(--blade-hot); }
+  .led { margin-top: var(--section); background: #000; border-block: 1px solid #222; padding-block: 1rem; overflow: hidden; }
+  .led__track { display: flex; width: max-content; }
+  .led__set { display: flex; }
+  .led span { display: inline-flex; gap: 1.5rem; padding-right: 1.5rem; font-family: var(--display); font-weight: 900; font-stretch: 150%; text-transform: uppercase; font-size: clamp(1.4rem, 1rem + 1.6vw, 2.4rem); white-space: nowrap; color: #ff3b4b;
+    text-shadow: 0 0 12px rgba(255, 59, 75, 0.8); background-image: radial-gradient(circle, transparent 1px, #000 1.4px); background-size: 4px 4px; -webkit-background-clip: text; }
+  .led i { font-style: normal; color: var(--chrome); text-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
+</style>

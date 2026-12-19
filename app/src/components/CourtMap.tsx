@@ -1,0 +1,90 @@
+import * as maplibregl from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+maplibregl.setWorkerUrl(workerUrl);
+import { LocateFixed } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { Court } from '../data/types';
+import { env } from '../lib/integrations';
+
+/**
+ * Real, free map of UAE courts: MapLibre GL + OpenFreeMap tiles (OpenStreetMap data).
+ * No account, no API key, no usage limits. Change the look with VITE_MAP_STYLE.
+ * Calls onFail if the tiles can't load (offline, or a sandbox that blocks them),
+ * so the screen can fall back to the stylized map.
+ */
+export function RealCourtMap({ courts, selected, onSelect, onFail }: { courts: Court[]; selected: string | null; onSelect: (id: string) => void; onFail: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const markers = useRef<Map<string, { m: maplibregl.Marker; el: HTMLButtonElement }>>(new Map());
+  const [busy, setBusy] = useState(false);
+  const failRef = useRef(onFail);
+  failRef.current = onFail;
+  const selectRef = useRef(onSelect);
+  selectRef.current = onSelect;
+
+  useEffect(() => {
+    if (!box.current) return;
+    let loaded = false;
+    let m: maplibregl.Map;
+    try {
+      m = new maplibregl.Map({
+        container: box.current, style: env.mapStyle, center: [55.1, 24.9], zoom: 6.6,
+        attributionControl: { compact: true }, cooperativeGestures: false, dragRotate: false, pitchWithRotate: false,
+      });
+    } catch { failRef.current(); return; }
+    map.current = m;
+    m.touchZoomRotate.disableRotation();
+    m.on('load', () => { loaded = true; });
+    m.on('error', () => { if (!loaded) failRef.current(); });
+    const t = setTimeout(() => { if (!loaded) failRef.current(); }, 9000);
+    return () => { clearTimeout(t); m.remove(); map.current = null; markers.current.clear(); };
+  }, []);
+
+  // markers
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const seen = new Set<string>();
+    for (const c of courts) {
+      seen.add(c.id);
+      let rec = markers.current.get(c.id);
+      if (!rec) {
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'court-pin';
+        el.setAttribute('aria-label', `${c.name}, ${c.area}${c.liveRun ? ', run live now' : ''}`);
+        el.addEventListener('click', (e) => { e.stopPropagation(); selectRef.current(c.id); });
+        rec = { m: new maplibregl.Marker({ element: el }).setLngLat([c.lng, c.lat]).addTo(m), el };
+        markers.current.set(c.id, rec);
+      }
+      rec.el.dataset.kind = c.kingId === 'p0' ? 'mine' : c.liveRun ? 'live' : 'court';
+      rec.el.dataset.on = String(c.id === selected);
+      rec.el.setAttribute('aria-pressed', String(c.id === selected));
+    }
+    for (const [id, rec] of markers.current) if (!seen.has(id)) { rec.m.remove(); markers.current.delete(id); }
+  }, [courts, selected]);
+
+  // fly to the selected court
+  useEffect(() => {
+    const m = map.current, c = courts.find((x) => x.id === selected);
+    if (!m || !c) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    m.flyTo({ center: [c.lng, c.lat], zoom: Math.max(m.getZoom(), 11.5), speed: 1.4, essential: !reduce, animate: !reduce });
+  }, [selected, courts]);
+
+  return (
+    <div style={{ position: 'relative', height: 'clamp(320px, 52vh, 520px)' }}>
+      <div ref={box} style={{ position: 'absolute', inset: 0 }} role="region" aria-label="Map of courts across the UAE" />
+      <button className="btn btn-ghost btn-sm" style={{ position: 'absolute', right: 12, top: 12, zIndex: 2 }} disabled={busy}
+        onClick={() => {
+          if (!navigator.geolocation || !map.current) return;
+          setBusy(true);
+          navigator.geolocation.getCurrentPosition((p) => { map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13 }); setBusy(false); }, () => setBusy(false), { timeout: 8000 });
+        }}>
+        <LocateFixed size={15} aria-hidden="true" />{busy ? 'Locating…' : 'Near me'}
+      </button>
+    </div>
+  );
+}

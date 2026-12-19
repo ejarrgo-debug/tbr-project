@@ -1,0 +1,45 @@
+---
+/** The closing scene: as you arrive, the floodlights come on, bank by bank. */
+import Mark from './Mark.astro';
+import AppButton from './AppButton.astro';
+import { langFromUrl, l } from '../i18n/ui';
+interface Props { title?: string; outline?: string; text?: string; primary?: { href: string; label: string } }
+const lang = langFromUrl(Astro.url);
+const D = {
+  en: { kicker: 'Final possession', title: 'The court', outline: 'is waiting.', text: 'Players, fans, organizers and partners: the first chapter of competitive 1v1 is being written now. Step into the light.', primary: { href: '/join/', label: 'Join TBR' } },
+  ar: { kicker: 'الهجمة الأخيرة', title: 'الملعب', outline: 'بانتظارك.', text: 'لاعبون وجماهير ومنظمون وشركاء: الفصل الأول من كرة السلة التنافسية واحد ضد واحد يُكتب الآن. ادخل إلى الضوء.', primary: { href: '/join/', label: 'انضم إلى TBR' } },
+}[lang];
+const { title = D.title, outline = D.outline, text = D.text, primary = D.primary } = Astro.props;
+---
+<section class="verdict" data-lights>
+  <div class="verdict__rig" aria-hidden="true">
+    {[0, 1, 2, 3, 4, 5].map(() => <i data-bank></i>)}
+  </div>
+  <div class="verdict__beam" aria-hidden="true"></div>
+  <div class="verdict__crest" aria-hidden="true"><Mark kind="crest" width={900} /></div>
+  <div class="wrap verdict__inner">
+    <p class="kicker">{D.kicker}</p>
+    <h2 class="display mega verdict__title">
+      <span class="chrome-text">{title}</span>
+      <span class="outline-text chrome">{outline}</span>
+    </h2>
+    <p class="lead verdict__text">{text}</p>
+    <div class="btn-row">
+      <a href={l(primary.href, lang)} class="btn btn--blade" data-magnetic>{primary.label}</a>
+      <AppButton variant="btn--ghost" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .verdict { --lit: 0; position: relative; min-height: 100svh; display: grid; align-items: center; overflow: hidden; padding-block: 10rem 6rem; text-align: center; isolation: isolate; }
+  .verdict__rig { position: absolute; top: 5rem; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(8px, 2vw, 24px); z-index: 1; }
+  .verdict__rig i { width: clamp(28px, 5vw, 70px); height: 12px; border-radius: 2px; background: #1a1a1f; transition: background 0.15s, box-shadow 0.3s; }
+  .verdict__rig i:global(.on) { background: #fffdf6; box-shadow: 0 0 22px 6px rgba(255, 253, 246, 0.55), 0 0 120px 30px rgba(255, 253, 246, 0.12); }
+  .verdict__beam { position: absolute; inset: 5rem -20% 0; z-index: -1; opacity: var(--lit); background: radial-gradient(ellipse 40% 75% at 50% 0%, rgba(255, 253, 246, 0.2), rgba(255, 253, 246, 0.03) 60%, transparent 80%); }
+  .verdict__crest { position: absolute; left: 50%; bottom: -12%; width: min(110vw, 1300px); transform: translateX(-50%); opacity: calc(0.03 + var(--lit) * 0.07); z-index: -1; }
+  .verdict__inner { display: grid; justify-items: center; gap: 2rem; }
+  .verdict__title { display: grid; font-size: clamp(3.2rem, 0.5rem + 11vw, 13rem); filter: brightness(calc(0.35 + var(--lit) * 0.65)); }
+  .verdict__text { max-width: 44ch; color: var(--chrome-2); }
+  .verdict .btn-row { justify-content: center; }
+</style>

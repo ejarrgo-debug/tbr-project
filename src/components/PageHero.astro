@@ -1,0 +1,44 @@
+---
+/**
+ * Inner-page opener. The title is cut by the blade: left of the slash is
+ * solid chrome, right of it is outline. `index` is the page's case number.
+ */
+import Plate from './Plate.astro';
+interface Props { kicker: string; index: string; title: string; outline?: string; lead?: string; motif?: 'court' | 'rim' | 'duel' | 'crowd' | 'ball' }
+const { kicker, index, title, outline, lead, motif = 'court' } = Astro.props;
+---
+<section class="phero">
+  <div class="phero__bg" aria-hidden="true">
+    <div class="phero__plate" data-parallax="0.12"><Plate motif={motif} ratio="auto" /></div>
+    <div class="phero__fade"></div>
+  </div>
+  <div class="phero__blade" aria-hidden="true"></div>
+  <div class="wrap phero__inner">
+    <div class="phero__top">
+      <p class="kicker">{kicker}</p>
+      <p class="mono muted">§ {index}</p>
+    </div>
+    <h1 class="display h1 phero__title">
+      <span class="line-mask"><span data-hero-line class="phero__line">{title}</span></span>
+      {outline && <span class="line-mask"><span data-hero-line class="phero__line outline-text chrome">{outline}</span></span>}
+    </h1>
+    {lead && <p class="lead phero__lead" data-reveal style="--d:300">{lead}</p>}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .phero { position: relative; min-height: min(92svh, 980px); display: grid; align-items: end; padding: calc(var(--header-h) + 6rem) 0 clamp(3rem, 6vw, 6rem); overflow: hidden; isolation: isolate; }
+  .phero__bg { position: absolute; inset: 0; z-index: -2; }
+  .phero__plate { position: absolute; inset: -12% 0; opacity: 0.55; }
+  .phero__plate :global(.plate) { height: 100%; }
+  .phero__plate :global(.plate__frame) { display: none; }
+  .phero__fade { position: absolute; inset: 0; background: linear-gradient(0deg, var(--void) 8%, rgba(5, 5, 7, 0.4) 60%, rgba(5, 5, 7, 0.75)); }
+  .phero__blade { position: absolute; top: -10%; bottom: -10%; right: 22%; width: 4px; background: var(--blade); box-shadow: 0 0 40px 6px rgba(227, 24, 44, 0.5); transform: rotate(17deg); z-index: -1; animation: blade-in 1.4s var(--ease-out) both 0.2s; transform-origin: 50% 100%; }
+  @keyframes blade-in { from { transform: rotate(17deg) scaleY(0); } }
+  .phero__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+  .phero__title { display: grid; font-size: clamp(3rem, 0.8rem + 8.5vw, 11rem); }
+  .phero__line { padding-right: 0.08em; }
+  .phero__title .line-mask:first-child .phero__line { background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .phero__lead { margin-top: 2.2rem; color: var(--chrome-2); max-width: 44ch; }
+</style>

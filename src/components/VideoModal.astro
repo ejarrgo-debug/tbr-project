@@ -1,0 +1,24 @@
+---
+/** One shared video player dialog. Any [data-video] element opens it (wired in scripts/app.ts). */
+import Icon from './Icon.astro';
+---
+<dialog class="vmodal" data-video-modal aria-label="Video player">
+  <div class="vmodal__bar">
+    <p class="mono"><span class="vmodal__rec"></span><span data-video-title></span></p>
+    <button class="vmodal__close" data-video-close aria-label="Close video"><Icon name="close" /></button>
+  </div>
+  <div class="vmodal__stage" data-video-stage></div>
+</dialog>
+
+<style>
+  .vmodal { width: min(1280px, 94vw); max-width: none; max-height: none; padding: 0; border: 0; background: var(--void); color: var(--chrome); }
+  .vmodal::backdrop { background: rgba(5, 5, 7, 0.94); }
+  .vmodal[open] { animation: vm-in 0.6s var(--ease-out); }
+  @keyframes vm-in { from { opacity: 0; clip-path: inset(48% 0 48% 0); } to { clip-path: inset(0); } }
+  .vmodal__bar { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.5rem 0.5rem 1rem; gap: 1rem; border-bottom: 1px solid var(--rule); }
+  .vmodal__bar p { display: flex; align-items: center; gap: 0.6rem; }
+  .vmodal__rec { width: 8px; height: 8px; border-radius: 50%; background: var(--blade-hot); animation: pulse 1.2s infinite; }
+  .vmodal__close { width: 48px; height: 48px; display: grid; place-items: center; }
+  .vmodal__stage { aspect-ratio: 16 / 9; background: #000; }
+  .vmodal__stage :global(iframe), .vmodal__stage :global(video) { width: 100%; height: 100%; border: 0; display: block; }
+</style>

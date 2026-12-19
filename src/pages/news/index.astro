@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import NewsRow from '../../components/NewsRow.astro';
+import { localized } from '../../lib/content';
+import { langFromUrl } from '../../i18n/ui';
+const lang = langFromUrl(Astro.url);
+const posts = (await localized('news', lang)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+const T = {
+  en: { title: 'News & Announcements', desc: 'Official announcements and news from TBR — Trial By Rim.', kicker: 'Newsroom', index: '08 · Official dispatch', h: 'The', ho: 'dispatch.', lead: 'Official announcements from TBR — Trial By Rim.' },
+  ar: { title: 'الأخبار والإعلانات', desc: 'الإعلانات والأخبار الرسمية من TBR — Trial By Rim.', kicker: 'غرفة الأخبار', index: '08 · البيانات الرسمية', h: '', ho: 'النشرة.', lead: 'الإعلانات الرسمية من TBR — Trial By Rim.' },
+}[lang];
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="court" lead={T.lead} />
+  <section class="section on-bone">
+    <div class="wrap"><div class="rows">{posts.map((p) => <NewsRow post={p} />)}</div></div>
+  </section>
+</BaseLayout>
+<style>
+  .rows { border-bottom: 1px solid rgba(13, 13, 16, 0.2); }
+</style>

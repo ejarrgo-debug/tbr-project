@@ -1,0 +1,82 @@
+---
+import Mark from './Mark.astro';
+import Icon from './Icon.astro';
+import { socials, site, forms, app } from '../config/site';
+import { langFromUrl, t, l } from '../i18n/ui';
+const year = new Date().getFullYear();
+const lang = langFromUrl(Astro.url);
+const nav = t(lang).nav.map((n) => ({ ...n, href: l(n.href, lang) }));
+const T = {
+  en: { kicker: 'The Dispatch', title: 'Hear it first.', titleS: 'before the court does.', subject: 'Newsletter signup', success: 'You are on the list. Watch your inbox.', email: 'Email address', ph: 'Your email', sub: 'Subscribe', explore: 'Explore', involved: 'Get involved', join: 'Join TBR', partner: 'Partner with us', news: 'Announcements', brand: 'Brand & press kit', app: 'TBR App', appSoon: 'TBR App · soon', follow: 'Follow', founded: 'Founded in the UAE · Built for the world', top: 'Back to tip-off ↑' },
+  ar: { kicker: 'النشرة', title: 'اسمعها أولًا.', titleS: 'قبل أن يسمعها الملعب.', subject: 'اشتراك في النشرة', success: 'أنت على القائمة. راقب بريدك.', email: 'البريد الإلكتروني', ph: 'بريدك الإلكتروني', sub: 'اشترك', explore: 'استكشف', involved: 'شارك معنا', join: 'انضم إلى TBR', partner: 'كن شريكًا', news: 'الإعلانات', brand: 'الهوية والملف الصحفي', app: 'تطبيق TBR', appSoon: 'تطبيق TBR · قريبًا', follow: 'تابعنا', founded: 'تأسست في الإمارات · صُنعت للعالم', top: 'العودة إلى البداية ↑' },
+}[lang];
+---
+<footer class="ftr">
+  <div class="wrap ftr__top">
+    <div class="ftr__dispatch">
+      <p class="kicker">{T.kicker}</p>
+      <h2 class="display h3 ftr__title">{T.title}<br /><span class="serif">{T.titleS}</span></h2>
+      <form class="ftr__form" data-tbr-form data-endpoint={forms.newsletter} data-mailto={site.email.general} data-subject={T.subject} data-success={T.success}>
+        <label for="ftr-email" class="sr-only">{T.email}</label>
+        <input id="ftr-email" class="input" type="email" name="email" required placeholder={T.ph} autocomplete="email" dir="ltr" />
+        <input class="hp" type="text" name="_hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button type="submit" class="btn btn--blade btn--sm">{T.sub}</button>
+        <span class="field-error" data-error-for="email" aria-live="polite"></span>
+        <p class="form-status" data-status hidden tabindex="-1" role="status"></p>
+      </form>
+    </div>
+
+    <nav class="ftr__cols" aria-label="Footer">
+      <div>
+        <p class="mono muted">{T.explore}</p>
+        <ul role="list">{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ul>
+      </div>
+      <div>
+        <p class="mono muted">{T.involved}</p>
+        <ul role="list">
+          <li><a href={l('/join/', lang)}>{T.join}</a></li>
+          <li><a href={l('/partnerships/', lang) + '#enquire'}>{T.partner}</a></li>
+          <li><a href={l('/news/', lang)}>{T.news}</a></li>
+          <li><a href={l('/brand/', lang)}>{T.brand}</a></li>
+          <li>{app.webUrl ? <a href={app.webUrl} target="_blank" rel="noopener">{T.app}</a> : <span class="muted">{T.appSoon}</span>}</li>
+        </ul>
+      </div>
+      <div>
+        <p class="mono muted">{T.follow}</p>
+        <ul role="list">
+          {socials.map((s) => <li><a href={s.url} target="_blank" rel="noopener" class="ftr__soc"><Icon name={s.id} /> {s.label}</a></li>)}
+        </ul>
+      </div>
+    </nav>
+  </div>
+
+  <div class="ftr__giant" aria-hidden="true" data-footer-giant>
+    <Mark kind="letters" width={1600} />
+  </div>
+
+  <div class="wrap ftr__base mono">
+    <p>© {year} TBR — Trial By Rim</p>
+    <p class="ftr__mid">{T.founded}</p>
+    <a href="#top" data-scroll-top>{T.top}</a>
+  </div>
+</footer>
+
+<style>
+  .ftr { position: relative; background: var(--void); border-top: 1px solid var(--rule); overflow: hidden; }
+  .ftr__top { display: grid; gap: 4rem; padding-top: clamp(4rem, 8vw, 8rem); }
+  @media (min-width: 1000px) { .ftr__top { grid-template-columns: 1.1fr 1fr; } }
+  .ftr__title { margin-top: 1.25rem; }
+  .ftr__title .serif { font-size: 0.75em; color: var(--steel); }
+  .ftr__form { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: end; margin-top: 2rem; max-width: 520px; }
+  .ftr__form .field-error, .ftr__form .form-status { grid-column: 1 / -1; margin-top: 0.5rem; }
+  .ftr__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 2rem; }
+  .ftr__cols ul { margin-top: 1rem; display: grid; gap: 0.15rem; }
+  .ftr__cols a, .ftr__cols span { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; font-size: var(--t-sm); color: var(--chrome-2); transition: color 0.2s, transform 0.3s var(--ease-out); }
+  .ftr__cols a:hover { color: var(--chrome); transform: translateX(4px); }
+  .ftr__soc .icon { width: 16px; height: 16px; }
+  .ftr__giant { width: 112%; margin: clamp(3rem, 6vw, 6rem) -6% 0; transform-origin: 50% 100%; margin-bottom: -6%; opacity: 0.9; }
+  .ftr__base { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block: 1.5rem 2rem; color: var(--steel); border-top: 1px solid var(--rule); background: var(--void); }
+  .ftr__base a { color: var(--chrome); }
+  .ftr__mid { display: none; }
+  @media (min-width: 800px) { .ftr__mid { display: block; } }
+</style>

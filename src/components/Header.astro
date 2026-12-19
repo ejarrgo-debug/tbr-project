@@ -1,0 +1,200 @@
+---
+import Mark from './Mark.astro';
+import Icon from './Icon.astro';
+import { socials } from '../config/site';
+import { langFromUrl, t, l, switchPath } from '../i18n/ui';
+const lang = langFromUrl(Astro.url);
+const T = t(lang);
+const nav = T.nav.map((n) => ({ ...n, href: l(n.href, lang) }));
+const path = Astro.url.pathname;
+const home = l('/', lang);
+const isActive = (href: string) => (href === home ? path === home : path.startsWith(href));
+const other = lang === 'en' ? 'ar' : 'en';
+---
+<header class="hdr" data-header>
+  <div class="hdr__inner">
+    <a href={home} class="hdr__logo" aria-label={T.home} data-cursor="Home">
+      <Mark kind="logo" width={180} eager />
+    </a>
+
+    <nav class="hdr__nav" aria-label="Main">
+      <ul role="list">
+        {nav.slice(1).map((item, i) => (
+          <li>
+            <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+              <span class="hdr__num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span class="hdr__label" data-text={item.label}>{item.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="hdr__right">
+      <p class="hdr__clock mono" aria-hidden="true"><span class="hdr__live"></span>{T.uae} <span data-clock>--:--</span></p>
+      <div class="hdr__tools">
+        <button class="hdr__tog" type="button" data-sound-toggle aria-pressed="false" aria-label={T.sound} data-cursor={T.sound}>
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="hdr__tog-txt mono">{T.sound}</span>
+        </button>
+        <button class="hdr__tog" type="button" data-night-toggle aria-pressed="false" aria-label={T.nightLabel} data-cursor={T.night}>
+          <span class="flood" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="hdr__tog-txt mono">{T.night}</span>
+        </button>
+        <a class="hdr__lang" href={switchPath(Astro.url, other)} hreflang={other} lang={other} aria-label={T.otherLabel} data-lang-switch>{T.other}</a>
+      </div>
+      <a href={l('/join/', lang)} class="btn btn--blade btn--sm hdr__join" data-magnetic>{T.join}</a>
+      <button class="hdr__menu" aria-expanded="false" aria-controls="menu" data-menu-btn data-label-open={T.menu} data-label-close={T.close}>
+        <span class="hdr__menu-txt mono" data-menu-txt>{T.menu}</span>
+        <span class="hdr__menu-bars" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="menu" id="menu" data-menu hidden>
+  <div class="menu__bg" aria-hidden="true">
+    <div class="menu__blade"></div>
+    <Mark kind="crest" width={900} class="menu__crest" />
+  </div>
+  <nav class="menu__inner" aria-label="Site">
+    <ol role="list" class="menu__list" data-menu-list>
+      {nav.map((item, i) => (
+        <li style={`--i:${i}`}>
+          <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined} data-menu-link>
+            <span class="menu__num mono">{String(i).padStart(2, '0')}</span>
+            <span class="menu__word">{item.label}</span>
+          </a>
+        </li>
+      ))}
+      <li style={`--i:${nav.length}`}>
+        <a href={l('/join/', lang)} class="menu__join" aria-current={isActive(l('/join/', lang)) ? 'page' : undefined} data-menu-link>
+          <span class="menu__num mono">{lang === 'ar' ? '←' : '→'}</span>
+          <span class="menu__word">{T.join}</span>
+        </a>
+      </li>
+    </ol>
+    <div class="menu__foot">
+      <p class="serif menu__slogan">{T.slogan}</p>
+      <div class="menu__tools">
+        <button class="hdr__tog" type="button" data-sound-toggle aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="mono">{T.sound}</span></button>
+        <button class="hdr__tog" type="button" data-night-toggle aria-pressed="false"><span class="flood" aria-hidden="true"><i></i><i></i><i></i></span><span class="mono">{T.night}</span></button>
+        <a class="hdr__lang" href={switchPath(Astro.url, other)} hreflang={other} lang={other}>{T.other}</a>
+      </div>
+      <ul role="list" class="menu__social">
+        {socials.map((s) => (
+          <li><a href={s.url} target="_blank" rel="noopener" aria-label={s.label}><Icon name={s.id} /></a></li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+</div>
+
+<style>
+  .hdr { position: fixed; inset: 0 0 auto; z-index: 60; height: var(--header-h); transition: transform 0.6s var(--ease-out); }
+  .hdr::before {
+    content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 5, 7, 0.85), rgba(5, 5, 7, 0)); opacity: 0;
+    transition: opacity 0.4s; pointer-events: none;
+  }
+  .hdr.is-scrolled::before { opacity: 1; }
+  .hdr.is-hidden { transform: translateY(-110%); }
+  .hdr__inner { position: relative; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding-inline: var(--gutter); }
+  .hdr__logo { width: 72px; flex: none; position: relative; z-index: 2; }
+
+  .hdr__nav { display: none; }
+  .hdr__nav ul { display: flex; gap: clamp(0.9rem, 1.6vw, 2rem); }
+  .hdr__nav a { display: flex; align-items: flex-start; gap: 0.3rem; padding: 0.6rem 0; color: rgba(233, 233, 238, 0.72); transition: color 0.25s; }
+  .hdr__num { font-family: var(--mono); font-size: 0.56rem; color: var(--blade-hot); letter-spacing: 0.05em; padding-top: 1px; }
+  .hdr__label {
+    position: relative; display: block; overflow: hidden; font-family: var(--display); font-style: italic; font-weight: 750;
+    font-stretch: 118%; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2;
+  }
+  .hdr__label::after { content: attr(data-text); position: absolute; left: 0; top: 100%; color: var(--chrome); }
+  .hdr__label, .hdr__label::after { transition: transform 0.5s var(--ease-out); }
+  .hdr__nav a:hover .hdr__label { transform: translateY(-100%); }
+  .hdr__nav a:hover .hdr__label::after { transform: none; }
+  .hdr__nav a:hover, .hdr__nav a[aria-current='page'] { color: var(--chrome); }
+  .hdr__nav a[aria-current='page'] .hdr__label { box-shadow: inset 0 -2px 0 var(--blade); }
+
+  .hdr__right { display: flex; align-items: center; gap: 1.1rem; position: relative; z-index: 2; }
+  .hdr__clock { display: none; align-items: center; gap: 0.5rem; color: var(--steel); }
+  .hdr__live { width: 6px; height: 6px; border-radius: 50%; background: var(--blade-hot); animation: pulse 1.6s infinite; }
+  .hdr__join { display: none; }
+  .hdr__menu { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding-inline: 0.25rem; }
+  .hdr__menu-bars { position: relative; width: 28px; height: 12px; }
+  .hdr__menu-bars i { position: absolute; left: 0; height: 2px; background: var(--chrome); transition: transform 0.5s var(--ease-out), width 0.5s var(--ease-out), top 0.5s var(--ease-out); }
+  .hdr__menu-bars i:first-child { top: 0; width: 100%; }
+  .hdr__menu-bars i:last-child { top: 10px; width: 60%; background: var(--blade-hot); }
+  .hdr__menu[aria-expanded='true'] .hdr__menu-bars i:first-child { top: 5px; transform: rotate(35deg); }
+  .hdr__menu[aria-expanded='true'] .hdr__menu-bars i:last-child { top: 5px; width: 100%; transform: rotate(-35deg); }
+
+  .hdr__tools { display: none; align-items: center; gap: 0.35rem; }
+  :global(.hdr__tog) {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; min-width: 44px; padding: 0 0.6rem;
+    color: var(--steel); border: 1px solid transparent; transition: color 0.25s, border-color 0.25s;
+  }
+  :global(.hdr__tog:hover) { color: var(--chrome); border-color: var(--rule-2); }
+  :global(.hdr__tog[aria-pressed='true']) { color: var(--chrome); }
+  :global(.hdr__tog .mono) { font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  /* equalizer: flat when muted, dancing when sound is on */
+  :global(.eq) { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  :global(.eq i) { width: 2px; height: 3px; background: currentColor; transition: height 0.3s; }
+  :global(.hdr__tog[aria-pressed='true'] .eq i) { background: var(--blade-hot); animation: eq 0.9s ease-in-out infinite alternate; }
+  :global(.hdr__tog[aria-pressed='true'] .eq i:nth-child(2)) { animation-delay: -0.3s; animation-duration: 0.7s; }
+  :global(.hdr__tog[aria-pressed='true'] .eq i:nth-child(3)) { animation-delay: -0.6s; animation-duration: 1.1s; }
+  :global(.hdr__tog[aria-pressed='true'] .eq i:nth-child(4)) { animation-delay: -0.1s; animation-duration: 0.8s; }
+  @keyframes eq { 0% { height: 2px; } 100% { height: 12px; } }
+  /* floodlight bank: three lamps that switch on in night mode */
+  :global(.flood) { display: flex; gap: 2px; }
+  :global(.flood i) { width: 5px; height: 5px; border: 1px solid currentColor; transition: background 0.2s, box-shadow 0.2s; }
+  :global(.hdr__tog[aria-pressed='true'] .flood i) { background: #fffdf6; border-color: #fffdf6; box-shadow: 0 0 8px 1px rgba(255, 253, 246, 0.7); }
+  :global(.hdr__tog[aria-pressed='true'] .flood i:nth-child(2)) { transition-delay: 0.08s; }
+  :global(.hdr__tog[aria-pressed='true'] .flood i:nth-child(3)) { transition-delay: 0.16s; }
+  :global(.hdr__lang) {
+    display: inline-grid; place-items: center; min-height: 44px; min-width: 44px; padding: 0 0.5rem; color: var(--chrome-2);
+    font-family: var(--ar-display, var(--display)); font-weight: 700; font-size: 0.85rem; transition: color 0.2s;
+  }
+  :global(.hdr__lang:hover) { color: var(--blade-hot); }
+  .menu__tools { display: flex; align-items: center; gap: 0.5rem; }
+  @media (min-width: 600px) { .hdr__join { display: inline-flex; } }
+  @media (min-width: 760px) { .hdr__tools { display: flex; } .menu__tools { display: none; } }
+  @media (min-width: 1100px) { .hdr__clock { display: flex; } }
+  @media (min-width: 900px) { .hdr__logo { width: 84px; } }
+  @media (min-width: 1240px) { .hdr__nav { display: block; } .hdr__clock { display: none; } }
+  @media (min-width: 1480px) { .hdr__clock { display: flex; } }
+
+  /* ---------- Fullscreen menu ---------- */
+  .menu { position: fixed; inset: 0; z-index: 55; background: var(--void); overflow-y: auto; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  .menu[hidden] { display: none; }
+  .menu.is-opening { animation: menu-in 0.75s var(--ease-in-out) both; }
+  .menu.is-closing { animation: menu-out 0.5s var(--ease-in-out) both; }
+  @keyframes menu-in { from { clip-path: polygon(0 0, 0 0, -20% 100%, -20% 100%); } }
+  @keyframes menu-out { to { clip-path: polygon(120% 0, 120% 0, 100% 100%, 100% 100%); } }
+  .menu__bg { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .menu__crest { position: absolute; right: -12vw; bottom: -8vw; width: min(70vw, 900px); opacity: 0.06; }
+  .menu__blade {
+    position: absolute; left: 0; width: 140%; height: 3px; top: var(--by, 50%); margin-left: -20%;
+    background: var(--blade); box-shadow: 0 0 30px 4px rgba(227, 24, 44, 0.5); transform: rotate(var(--angle)) scaleX(var(--bs, 0));
+    transition: top 0.6s var(--ease-out), transform 0.6s var(--ease-out); opacity: 0.85;
+  }
+  .menu__inner { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: calc(var(--header-h) + 3vh) var(--gutter) 2.5rem; }
+  .menu__list li { animation: item-in 0.8s var(--ease-out) both; animation-delay: calc(var(--i) * 50ms + 250ms); }
+  .menu__list a { display: flex; align-items: flex-start; gap: 1rem; padding-block: 0.25rem; width: fit-content; }
+  .menu__num { color: var(--blade-hot); padding-top: 0.8em; min-width: 2.2em; }
+  .menu__word {
+    font-family: var(--display); font-style: italic; font-weight: 850; text-transform: uppercase;
+    font-size: clamp(2.6rem, 1rem + 6.4vw, 7.2rem); line-height: 0.9; font-stretch: 90%;
+    transition: font-stretch 0.6s var(--ease-out), color 0.4s, -webkit-text-stroke-color 0.4s;
+    color: var(--chrome);
+  }
+  .menu__list:hover .menu__word { color: transparent; -webkit-text-stroke: 1.5px rgba(233, 233, 238, 0.35); }
+  .menu__list a:hover .menu__word, .menu__list a:focus-visible .menu__word { color: var(--chrome); -webkit-text-stroke-color: transparent; font-stretch: 150%; }
+  .menu__list a[aria-current='page'] .menu__word { color: var(--blade); }
+  .menu__join .menu__word { background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .menu__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.5rem; border-top: 1px solid var(--rule); padding-top: 1.5rem; }
+  .menu__slogan { font-size: var(--t-xl); line-height: 1; }
+  .menu__social { display: flex; gap: 1.25rem; }
+  .menu__social a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--steel); transition: color 0.2s; }
+  .menu__social a:hover { color: var(--chrome); }
+  @keyframes item-in { from { opacity: 0; transform: translateX(-60px) skewX(-8deg); } }
+</style>

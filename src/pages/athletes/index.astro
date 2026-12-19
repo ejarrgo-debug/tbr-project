@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Seat from '../../components/Seat.astro';
+import MediaTile from '../../components/MediaTile.astro';
+import Mark from '../../components/Mark.astro';
+import AppButton from '../../components/AppButton.astro';
+import Icon from '../../components/Icon.astro';
+import Verdict from '../../components/Verdict.astro';
+import { media } from '../../data/media';
+import { localized } from '../../lib/content';
+import { langFromUrl, l } from '../../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const athletes = (await localized('athletes', lang)).sort((a, b) => a.data.order - b.data.order);
+const seats = Array.from({ length: Math.max(8, athletes.length) }, (_, i) => athletes[i]);
+const stories = media.filter((m) => m.type === 'Interview' || m.type === 'Documentary' || m.type === 'Rivalry').slice(0, 3);
+const T = {
+  en: {
+    title: 'Athletes', desc: 'Meet the athletes of TBR — Trial By Rim. Player stories, interviews and introductions to the founding class of competitive 1v1 basketball.',
+    kicker: 'Athletes', index: '03 · The founding class', h: 'Faces of', ho: 'the trial.',
+    lead: 'TBR exists for the players. Meet the athletes who step on the court, and follow the stories behind their game.',
+    wallK: 'The wall', wallT: 'Eight seats.', wallTS: 'Earned, never given.', wallL: 'The first players to carry the TBR name are being selected through official competition. Every open seat is earned on the court.',
+    stK: 'Player stories & interviews', stT: 'Behind', stO: 'the game.', allMedia: 'All media',
+    recK: 'Official records', recT: 'Rankings, stats and match histories live in the TBR App.', recL: "Every athlete's verified competitive profile is kept in the official TBR application. Profile links appear on each athlete page as soon as the app is live.",
+    vT: 'Your seat', vO: 'is open.', vX: 'Register as a player to compete in official TBR events and start building your record.', vB: 'Join as a player',
+  },
+  ar: {
+    title: 'اللاعبون', desc: 'تعرّف على لاعبي TBR — Trial By Rim. قصص اللاعبين ومقابلاتهم وتعريف بدفعة التأسيس في كرة السلة التنافسية واحد ضد واحد.',
+    kicker: 'اللاعبون', index: '03 · دفعة التأسيس', h: 'وجوه', ho: 'المواجهة.',
+    lead: 'وُجدت TBR من أجل اللاعبين. تعرّف على من يدخلون الملعب، وتابع القصص التي تقف خلف لعبهم.',
+    wallK: 'الجدار', wallT: 'ثمانية مقاعد.', wallTS: 'تُكسب ولا تُمنح.', wallL: 'يُختار أول اللاعبين الذين يحملون اسم TBR عبر المنافسة الرسمية. كل مقعد شاغر يُكسب على الملعب.',
+    stK: 'قصص اللاعبين ومقابلاتهم', stT: 'خلف', stO: 'اللعبة.', allMedia: 'كل المحتوى',
+    recK: 'السجلات الرسمية', recT: 'التصنيفات والإحصاءات وسجلات المباريات موجودة في تطبيق TBR.', recL: 'يُحفظ الملف التنافسي الموثّق لكل لاعب في تطبيق TBR الرسمي. تظهر روابط الملفات في صفحة كل لاعب فور إطلاق التطبيق.',
+    vT: 'مقعدك', vO: 'شاغر.', vX: 'سجّل كلاعب لتنافس في بطولات TBR الرسمية وتبدأ في بناء سجلك.', vB: 'انضم كلاعب',
+  },
+}[lang];
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="duel" lead={T.lead} />
+
+  <section class="section wall" data-spotlight aria-labelledby="class-title">
+    <div class="wall__light" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.wallK}</p>
+        <h2 class="display h2" id="class-title" data-split>{T.wallT} <span class="serif">{T.wallTS}</span></h2>
+        <p class="muted">{T.wallL}</p>
+      </div>
+      <div class="seats">{seats.map((a, i) => <Seat athlete={a} n={i + 1} />)}</div>
+    </div>
+  </section>
+
+  <section class="section stories-sec" aria-labelledby="stories-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.stK}</p>
+        <h2 class="display h2" id="stories-title" data-split>{T.stT} <span class="outline-text chrome">{T.stO}</span></h2>
+        <a href={l('/media/', lang)} class="link-arrow">{T.allMedia} <Icon name="arrow" /></a>
+      </div>
+      <div class="stories">{stories.map((m, i) => <div data-reveal style={`--d:${i * 90}`}><MediaTile item={m} /></div>)}</div>
+    </div>
+  </section>
+
+  <section class="section on-bone">
+    <div class="wrap record">
+      <div class="record__mark" aria-hidden="true"><Mark kind="crest" width={500} /></div>
+      <div class="record__text">
+        <p class="kicker">{T.recK}</p>
+        <h2 class="display h3">{T.recT}</h2>
+        <p class="muted">{T.recL}</p>
+      </div>
+      <AppButton variant="btn" />
+    </div>
+  </section>
+
+  <Verdict title={T.vT} outline={T.vO} text={T.vX} primary={{ href: '/join/#players', label: T.vB }} />
+</BaseLayout>
+
+<style>
+  .wall { overflow: hidden; }
+  .wall__light { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(700px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 253, 246, 0.07), transparent 70%); }
+  .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 3.5rem 2rem; }
+  .stories { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+  .record { display: grid; gap: 2rem; align-items: center; }
+  @media (min-width: 900px) { .record { grid-template-columns: 160px 1fr auto; gap: 3rem; } }
+  .record__mark { width: 160px; filter: brightness(0.2); }
+  .record__text { display: grid; gap: 1rem; max-width: 60ch; }
+</style>

@@ -1,0 +1,219 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Field from '../components/Field.astro';
+import Icon from '../components/Icon.astro';
+import Mark from '../components/Mark.astro';
+import { forms, site } from '../config/site';
+import { langFromUrl } from '../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const icons = ['star', 'bolt', 'users', 'building', 'globe', 'broadcast'];
+const valuesEn = ['Sponsors', 'Brands', 'Basketball academies', 'Sports facilities', 'Corporate partners', 'Media organizations'];
+const interestsEn = ['Events', 'Content & media', 'Athletes', 'Venues', 'Grassroots', 'Digital'];
+const T = {
+  en: {
+    title: 'Partnerships', desc: 'Partner with TBR — Trial By Rim. Opportunities for sponsors, brands, basketball academies, sports facilities, corporate partners and media organizations.',
+    kicker: 'Partnerships', index: '05 · Founding positions open', h: 'Build it', ho: 'with us.',
+    lead: 'TBR is building a new sport. We are looking for partners who want to help define it, and who want their name on it from the very beginning.',
+    start: 'Start a conversation',
+    whyK: 'Why partner with TBR', whyT: 'A sport is', whyTS: 'being built.',
+    why: [
+      { title: 'Be there from day one', text: 'Founding partners shape a new sport and are part of its story permanently, before the category becomes crowded.' },
+      { title: 'Own a format', text: '1v1 is the most personal, most shareable format in basketball. Partners can own it in a way that is impossible in established leagues.' },
+      { title: 'Reach a young, active audience', text: 'Players, hoopers and fans who live on courts and on short-form video: the audience every sports brand wants to reach.' },
+      { title: 'Built in the UAE', text: "A home base in one of the world's most ambitious sporting markets, with a clear plan to expand regionally and internationally." },
+    ],
+    tyK: 'Who we work with', tyT: 'On court', tyTS: 'and off it.',
+    types: [
+      { title: 'Sponsors', text: 'Title, presenting and official partner positions across TBR events, seasons and championships.' },
+      { title: 'Brands', text: 'Product, apparel, footwear and lifestyle collaborations that live on court and in content.' },
+      { title: 'Basketball academies', text: 'Development pathways, coaching collaborations and youth programs that feed the next generation.' },
+      { title: 'Sports facilities', text: 'Host official TBR events, city circuit stops and training sessions at your venue.' },
+      { title: 'Corporate partners', text: 'Community programs, hospitality and employee engagement built around competitive basketball.' },
+      { title: 'Media organizations', text: 'Broadcast, streaming, editorial and content partnerships covering TBR competition.' },
+    ],
+    opK: 'Opportunities', opT: 'Your name,', opTB: 'courtside.', opL: 'Every partnership is built around your objectives. These are the starting points we combine and tailor.', opAria: 'Partnership opportunities',
+    assets: ['Event & championship naming', 'Court & venue branding', 'Kit & jersey placement', 'Broadcast integration', 'Athlete & ambassador programs', 'Grassroots activations', 'Hospitality & VIP', 'App & digital integration'],
+    foK: 'Our partners', foT: 'Founding partner positions', foO: 'are open.', foL: "TBR's first partners will be announced here. Get in touch to discuss what a founding partnership could look like.", foAria: 'Open partner positions',
+    slots: ['Title partner', 'Official partner', 'Official partner', 'Media partner', 'Venue partner', 'Academy partner'], open: 'Open',
+    fK: 'Partnership enquiry', fT: "Let's talk.", fL: 'Tell us about your organization and what you want to achieve. The TBR partnerships team replies personally.',
+    success: 'Thank you. Your enquiry has been received and the TBR partnerships team will be in touch.',
+    name: 'Full name', org: 'Organization', email: 'Work email', phone: 'Phone', ptype: 'Partnership type', other: 'Other', areas: 'Areas of interest',
+    interests: interestsEn, goals: 'Tell us about your goals', send: 'Send enquiry', reply: 'We reply to every enquiry.',
+  },
+  ar: {
+    title: 'الشراكات', desc: 'كن شريكًا لـ TBR — Trial By Rim. فرص للرعاة والعلامات التجارية وأكاديميات كرة السلة والمنشآت الرياضية والشركات والمؤسسات الإعلامية.',
+    kicker: 'الشراكات', index: '05 · مقاعد الشراكة التأسيسية متاحة', h: 'ابنِها', ho: 'معنا.',
+    lead: 'تبني TBR رياضة جديدة. نبحث عن شركاء يريدون المساهمة في تعريفها، ويريدون أن يكون اسمهم عليها منذ البداية.',
+    start: 'ابدأ المحادثة',
+    whyK: 'لماذا الشراكة مع TBR', whyT: 'رياضة', whyTS: 'قيد البناء.',
+    why: [
+      { title: 'كن حاضرًا منذ اليوم الأول', text: 'الشركاء المؤسسون يشكّلون رياضة جديدة ويصبحون جزءًا دائمًا من قصتها، قبل أن يزدحم المجال.' },
+      { title: 'امتلك شكلًا من اللعبة', text: 'واحد ضد واحد هو الشكل الأكثر خصوصية والأكثر انتشارًا في كرة السلة. يمكن للشركاء امتلاكه بطريقة مستحيلة في الدوريات الراسخة.' },
+      { title: 'اصل إلى جمهور شاب ونشط', text: 'لاعبون وعشاق كرة السلة يعيشون في الملاعب وعلى مقاطع الفيديو القصيرة: الجمهور الذي تريده كل علامة رياضية.' },
+      { title: 'صُنعت في الإمارات', text: 'قاعدة في واحد من أكثر الأسواق الرياضية طموحًا في العالم، بخطة واضحة للتوسع إقليميًا ودوليًا.' },
+    ],
+    tyK: 'من نعمل معهم', tyT: 'على الملعب', tyTS: 'وخارجه.',
+    types: [
+      { title: 'الرعاة', text: 'مراكز الراعي الرئيسي والراعي المقدّم والشريك الرسمي عبر بطولات TBR ومواسمها.' },
+      { title: 'العلامات التجارية', text: 'تعاونات في المنتجات والملابس والأحذية ونمط الحياة تعيش على الملعب وفي المحتوى.' },
+      { title: 'أكاديميات كرة السلة', text: 'مسارات تطوير وتعاونات تدريبية وبرامج للناشئين تغذّي الجيل القادم.' },
+      { title: 'المنشآت الرياضية', text: 'استضف بطولات TBR الرسمية ومحطات جولة المدن وجلسات التدريب في منشأتك.' },
+      { title: 'الشركات', text: 'برامج مجتمعية وضيافة وتفاعل للموظفين مبني حول كرة السلة التنافسية.' },
+      { title: 'المؤسسات الإعلامية', text: 'شراكات في البث والبث المباشر والتحرير والمحتوى لتغطية منافسات TBR.' },
+    ],
+    opK: 'الفرص', opT: 'اسمك،', opTB: 'بجانب الملعب.', opL: 'كل شراكة تُبنى حول أهدافك. هذه نقاط البداية التي نجمعها ونفصّلها.', opAria: 'فرص الشراكة',
+    assets: ['تسمية البطولات', 'العلامة على الملعب والمنشأة', 'الشعار على الزي', 'الدمج في البث', 'برامج اللاعبين والسفراء', 'تفعيلات مجتمعية', 'الضيافة وكبار الشخصيات', 'الدمج في التطبيق والمنصات الرقمية'],
+    foK: 'شركاؤنا', foT: 'مقاعد الشراكة التأسيسية', foO: 'متاحة.', foL: 'سيُعلن عن أول شركاء TBR هنا. تواصل معنا لنناقش شكل الشراكة التأسيسية.', foAria: 'مقاعد الشراكة المتاحة',
+    slots: ['الشريك الرئيسي', 'شريك رسمي', 'شريك رسمي', 'الشريك الإعلامي', 'شريك المنشأة', 'شريك الأكاديمية'], open: 'متاح',
+    fK: 'استفسار شراكة', fT: 'لنتحدث.', fL: 'أخبرنا عن مؤسستك وما تريد تحقيقه. يرد فريق الشراكات في TBR بنفسه.',
+    success: 'شكرًا لك. وصلنا استفسارك وسيتواصل معك فريق الشراكات في TBR.',
+    name: 'الاسم الكامل', org: 'المؤسسة', email: 'البريد الإلكتروني للعمل', phone: 'الهاتف', ptype: 'نوع الشراكة', other: 'أخرى', areas: 'مجالات الاهتمام',
+    interests: ['البطولات', 'المحتوى والإعلام', 'اللاعبون', 'المنشآت', 'المجتمع', 'الرقمي'], goals: 'أخبرنا عن أهدافك', send: 'أرسل الاستفسار', reply: 'نرد على كل استفسار.',
+  },
+}[lang];
+const types = T.types.map((t, i) => ({ ...t, icon: icons[i], value: valuesEn[i] }));
+const assets = T.assets;
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="crowd" lead={T.lead}>
+    <div class="btn-row" style="margin-top:2rem" data-reveal><a href="#enquire" class="btn btn--blade" data-magnetic>{T.start} <Icon name="arrow" /></a></div>
+  </PageHero>
+
+  <section class="section" aria-labelledby="why-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.whyK}</p>
+        <h2 class="display h2" id="why-title" data-split>{T.whyT} <span class="serif">{T.whyTS}</span></h2>
+      </div>
+      <ol class="why" role="list">
+        {T.why.map((w, i) => (
+          <li class="why__item" data-reveal style={`--d:${(i % 2) * 100}`}>
+            <span class="display why__n">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="display why__t">{w.title}</h3>
+            <p class="muted">{w.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section on-bone" aria-labelledby="types-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.tyK}</p>
+        <h2 class="display h2" id="types-title" data-split>{T.tyT} <span class="serif">{T.tyTS}</span></h2>
+      </div>
+      <ul class="types" role="list">
+        {types.map((t, i) => (
+          <li class="type" data-reveal style={`--d:${(i % 3) * 80}`} data-spotlight>
+            <Icon name={t.icon} class="type__icon" />
+            <h3 class="display type__t">{t.title}</h3>
+            <p class="muted">{t.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Courtside: the ways to work with TBR, shown where they would live -->
+  <section class="section courtside" aria-labelledby="assets-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.opK}</p>
+        <h2 class="display h2" id="assets-title" data-split>{T.opT} <span class="blade-text">{T.opTB}</span></h2>
+        <p class="muted">{T.opL}</p>
+      </div>
+    </div>
+    <div class="boards" aria-label={T.opAria}>
+      {[assets.slice(0, 4), assets.slice(4)].map((row, r) => (
+        <div class="board" data-marquee={r ? '-1' : '1'} data-speed="50">
+          <ul class="board__track" data-marquee-track role="list">
+            {[0, 1].map((k) => row.map((a) => <li aria-hidden={k ? 'true' : undefined}>{a}<i>◆</i></li>))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="founding-title">
+    <div class="wrap founding">
+      <div class="founding__text">
+        <p class="kicker">{T.foK}</p>
+        <h2 class="display h2" id="founding-title">{T.foT} <span class="outline-text chrome">{T.foO}</span></h2>
+        <p class="muted">{T.foL}</p>
+      </div>
+      <ul class="slots" role="list" aria-label={T.foAria}>
+        {T.slots.map((s, i) => (
+          <li class="slot" data-reveal style={`--d:${i * 60}`}><Mark kind="crest" width={160} class="slot__mark" /><span class="mono">{s}</span><span class="mono muted">{T.open}</span></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-bone" id="enquire" aria-labelledby="form-title">
+    <div class="wrap form-panel">
+      <div class="form-panel__intro">
+        <p class="kicker">{T.fK}</p>
+        <h2 class="display h1" id="form-title" data-split>{T.fT}</h2>
+        <p class="muted">{T.fL}</p>
+        <p class="mono"><a href={`mailto:${site.email.partnerships}`} class="blade-text ltr">{site.email.partnerships}</a></p>
+      </div>
+      <form class="form" data-tbr-form data-endpoint={forms.partnership} data-mailto={site.email.partnerships} data-subject="Partnership enquiry" data-success={T.success}>
+        <div class="form-grid">
+          <Field name="name" label={T.name} required autocomplete="name" />
+          <Field name="organization" label={T.org} required autocomplete="organization" />
+          <Field name="email" label={T.email} type="email" required autocomplete="email" />
+          <Field name="phone" label={T.phone} type="tel" autocomplete="tel" />
+          <Field name="partner_type" label={T.ptype} required options={types.map((t) => ({ value: t.value, label: t.title })).concat({ value: 'Other', label: T.other })} class="field--full" />
+        </div>
+        <fieldset class="field">
+          <legend>{T.areas}</legend>
+          <div class="chips">
+            {interestsEn.map((c, i) => <label class="chip"><input type="checkbox" name="interests" value={c} /><span>{T.interests[i]}</span></label>)}
+          </div>
+        </fieldset>
+        <Field name="message" label={T.goals} textarea required />
+        <input type="text" name="_hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="form-foot">
+          <button type="submit" class="btn">{T.send} <Icon name="arrow" /></button>
+          <p class="mono muted">{T.reply}</p>
+        </div>
+        <p class="form-status" data-status role="status" tabindex="-1" hidden></p>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .why { display: grid; gap: 1px; background: var(--rule); }
+  @media (min-width: 800px) { .why { grid-template-columns: 1fr 1fr; } }
+  .why__item { display: grid; gap: 1rem; padding: 2.4rem 2rem 2.8rem 0; background: var(--void); }
+  @media (min-width: 800px) { .why__item:nth-child(even) { padding-left: 2rem; } }
+  .why__n { font-size: clamp(3rem, 2rem + 3vw, 5rem); font-stretch: 55%; color: var(--blade); line-height: 0.8; }
+  .why__t { font-size: clamp(1.5rem, 1.1rem + 1.3vw, 2.4rem); line-height: 0.95; }
+  .types { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+  .type { position: relative; display: grid; gap: 0.9rem; align-content: start; padding: 2rem; background: var(--bone-2); clip-path: var(--notch); overflow: hidden; transition: background 0.4s, color 0.4s; }
+  .type::before { content: ''; position: absolute; inset: 0; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(227, 24, 44, 0.25), transparent 70%); opacity: 0; transition: opacity 0.3s; }
+  .type:hover { background: var(--ink); color: var(--bone); }
+  .type:hover .muted { color: #a9a59c; }
+  .type:hover::before { opacity: 1; }
+  .type__icon { width: 30px; height: 30px; color: var(--blade); position: relative; }
+  .type__t { font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); position: relative; }
+  .type .muted { position: relative; }
+  .courtside { overflow: hidden; padding-bottom: clamp(3rem, 6vw, 6rem); }
+  .boards { display: grid; gap: 0.6rem; transform: rotate(-2deg); margin-top: 1rem; }
+  .board { background: #000; border-block: 1px solid #222; padding-block: 1rem; overflow: hidden; }
+  .board__track { display: flex; width: max-content; }
+  .board li { display: inline-flex; gap: 1.6rem; padding-right: 1.6rem; white-space: nowrap; font-family: var(--display); font-weight: 900; font-stretch: 150%; text-transform: uppercase; font-size: clamp(1.4rem, 1rem + 2vw, 3rem); color: var(--blade-hot); text-shadow: 0 0 14px rgba(255, 59, 75, 0.7); }
+  .board:nth-child(2) li { color: var(--chrome); text-shadow: 0 0 14px rgba(255, 255, 255, 0.45); }
+  .board i { font-style: normal; opacity: 0.6; }
+  .founding { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .founding { grid-template-columns: 1fr 1.2fr; align-items: center; } }
+  .founding__text { display: grid; gap: 1.4rem; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+  .slot { display: grid; justify-items: center; gap: 0.5rem; padding: 1.6rem 1rem; border: 1px dashed var(--rule-2); text-align: center; transition: border-color 0.3s, background 0.3s; }
+  .slot:hover { border-color: var(--blade); background: rgba(227, 24, 44, 0.06); }
+  .slot__mark { width: 64px; opacity: 0.35; filter: grayscale(1); }
+</style>

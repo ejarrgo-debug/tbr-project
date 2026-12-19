@@ -1,0 +1,6 @@
+---
+import Page from '../../athletes/[slug].astro';
+import { athletePaths } from '../../../lib/content';
+export const getStaticPaths = () => athletePaths('ar');
+---
+<Page {...Astro.props} />

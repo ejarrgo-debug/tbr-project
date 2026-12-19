@@ -1,0 +1,138 @@
+---
+/**
+ * PLATE — TBR's image system.
+ * With `src`: the photo gets the house grade (high-contrast mono + blade-red shadows).
+ * Without `src`: a generated "night court" plate stands in, drawn in the brand's
+ * line language, with a caption that tells the editor what photo belongs here.
+ * motif: court · rim · duel · crowd · portrait · ball
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+interface Props {
+  src?: ImageMetadata;
+  alt?: string;
+  motif?: 'court' | 'rim' | 'duel' | 'crowd' | 'portrait' | 'ball';
+  caption?: string;
+  ratio?: string;
+  index?: string | number;
+  eager?: boolean;
+  class?: string;
+  heat?: boolean;
+}
+const { src, alt = '', motif = 'court', caption, ratio = '16/10', index, eager = false, class: cls = '', heat = false } = Astro.props;
+const uid = `p${Math.random().toString(36).slice(2, 8)}`;
+// Deterministic pseudo-random halftone for the crowd motif
+const dots: { x: number; y: number; r: number }[] = [];
+if (motif === 'crowd') {
+  for (let row = 0; row < 18; row++) for (let col = 0; col < 40; col++) {
+    const x = col * 40 + (row % 2) * 20 + 10;
+    const y = 380 + row * 34;
+    const fall = Math.max(0, 1 - Math.abs(x - 800) / 900) * (1 - row / 22);
+    const r = 3 + fall * 9 * (0.6 + 0.4 * Math.sin(col * 1.7 + row * 2.3));
+    dots.push({ x, y, r });
+  }
+}
+---
+<figure class:list={['plate', `plate--${motif}`, cls, { 'plate--photo': src, 'plate--heat': heat }]} style={ratio === 'auto' ? undefined : `aspect-ratio:${ratio}`}>
+  {src ? (
+    <Image src={src} alt={alt} widths={[480, 800, 1200, 1800]} sizes="(min-width: 1000px) 60vw, 100vw" loading={eager ? 'eager' : 'lazy'} class="plate__img" />
+  ) : (
+    <svg class="plate__art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${uid}-flood`} cx="50%" cy="0%" r="85%">
+          <stop offset="0" stop-color="#f4f4f7" stop-opacity=".32" />
+          <stop offset=".45" stop-color="#9a9ca6" stop-opacity=".08" />
+          <stop offset="1" stop-color="#000" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id={`${uid}-beam`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".22" />
+          <stop offset="1" stop-color="#fff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id={`${uid}-heat`} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#e3182c" stop-opacity=".55" />
+          <stop offset=".6" stop-color="#e3182c" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="1600" height="1000" fill="#08080b" />
+      <rect width="1600" height="1000" fill={`url(#${uid}-flood)`} />
+
+      {motif === 'court' && (
+        <g fill="none" stroke="#e9e9ee" stroke-opacity=".5" stroke-width="2.5">
+          <path d="M180 980 L560 300 L1040 300 L1420 980" />
+          <path d="M620 300 L560 640 Q800 720 1040 640 L980 300" />
+          <path d="M560 640 Q800 560 1040 640" stroke-dasharray="10 12" />
+          <ellipse cx="800" cy="335" rx="54" ry="16" stroke="#e3182c" stroke-opacity=".9" stroke-width="4" />
+          <path d="M730 300 L870 300" stroke-width="5" />
+          <path d="M290 980 Q800 520 1310 980" />
+        </g>
+      )}
+      {motif === 'rim' && (
+        <g fill="none" stroke="#e9e9ee" stroke-width="3">
+          <rect x="520" y="110" width="560" height="360" stroke-opacity=".45" />
+          <rect x="700" y="270" width="200" height="150" stroke-opacity=".35" />
+          <ellipse cx="800" cy="470" rx="150" ry="38" stroke="#e3182c" stroke-width="7" />
+          {Array.from({ length: 11 }, (_, i) => {
+            const x0 = 650 + i * 30; const x1 = 700 + i * 20;
+            return <path d={`M${x0} ${470 + Math.sin((i / 10) * Math.PI) * 34} L${x1} 760`} stroke-opacity=".35" />;
+          })}
+          <path d="M680 560 Q800 590 920 560 M690 650 Q800 675 910 650 M700 740 Q800 760 900 740" stroke-opacity=".3" />
+        </g>
+      )}
+      {motif === 'duel' && (
+        <g>
+          <path d="M380 0 L560 0 L700 1000 L240 1000Z" fill={`url(#${uid}-beam)`} />
+          <path d="M1040 0 L1220 0 L1360 1000 L900 1000Z" fill={`url(#${uid}-beam)`} />
+          <g fill="none" stroke="#e9e9ee" stroke-width="3" stroke-opacity=".6">
+            <ellipse cx="470" cy="900" rx="170" ry="30" />
+            <ellipse cx="1130" cy="900" rx="170" ry="30" />
+          </g>
+          <g fill="#e9e9ee">
+            <circle cx="470" cy="900" r="10" /><circle cx="1130" cy="900" r="10" />
+          </g>
+          <text x="470" y="860" fill="#e9e9ee" fill-opacity=".7" font-family="JetBrains Mono, monospace" font-size="26" text-anchor="middle" letter-spacing="6">PLAYER A</text>
+          <text x="1130" y="860" fill="#e9e9ee" fill-opacity=".7" font-family="JetBrains Mono, monospace" font-size="26" text-anchor="middle" letter-spacing="6">PLAYER B</text>
+          <path d="M860 -40 L740 1040" stroke="#e3182c" stroke-width="10" />
+          <path d="M860 -40 L740 1040" stroke="#ff3b4b" stroke-width="40" stroke-opacity=".15" />
+        </g>
+      )}
+      {motif === 'crowd' && (
+        <g fill="#e9e9ee">
+          {dots.map((d) => <circle cx={d.x} cy={d.y} r={d.r.toFixed(1)} fill-opacity={(0.1 + d.r / 30).toFixed(2)} />)}
+          <rect x="0" y="330" width="1600" height="6" fill="#e3182c" fill-opacity=".8" />
+        </g>
+      )}
+      {motif === 'portrait' && (
+        <g>
+          <path d="M800 140 C 690 140 640 230 650 330 C 658 420 720 480 800 480 C 880 480 942 420 950 330 C 960 230 910 140 800 140Z M520 1000 C 520 760 620 600 800 580 C 980 600 1080 760 1080 1000Z" fill="#14141a" stroke="#e9e9ee" stroke-opacity=".35" stroke-width="3" />
+          <path d="M0 620 L1600 380" stroke="#e3182c" stroke-width="5" stroke-opacity=".85" />
+        </g>
+      )}
+      {motif === 'ball' && (
+        <g fill="none" stroke="#e9e9ee" stroke-width="3" stroke-opacity=".55">
+          <circle cx="800" cy="520" r="300" />
+          <path d="M500 520 H1100 M800 220 V820" />
+          <path d="M590 310 Q760 520 590 730 M1010 310 Q840 520 1010 730" />
+          <path d="M300 900 L1300 140" stroke="#e3182c" stroke-width="6" stroke-opacity=".9" />
+        </g>
+      )}
+      {heat && <rect width="1600" height="1000" fill={`url(#${uid}-heat)`} />}
+    </svg>
+  )}
+  <span class="plate__frame" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  {index !== undefined && <span class="plate__index mono" aria-hidden="true">{String(index).padStart(2, '0')}</span>}
+  {!src && caption && <figcaption class="plate__caption mono">{Astro.url.pathname.startsWith('/ar/') ? 'مكان الصورة' : 'Photo slot'} · {caption}</figcaption>}
+</figure>
+
+<style>
+  .plate { position: relative; overflow: hidden; background: #08080b; isolation: isolate; }
+  .plate__art, .plate__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s var(--ease-out); }
+  .plate--photo .plate__img { filter: grayscale(1) contrast(1.25) brightness(0.85); }
+  .plate--photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(20deg, rgba(227, 24, 44, 0.35), transparent 55%); mix-blend-mode: multiply; pointer-events: none; }
+  .plate__frame i { position: absolute; width: 14px; height: 14px; border: 0 solid rgba(233, 233, 238, 0.55); }
+  .plate__frame i:nth-child(1) { left: 12px; top: 12px; border-left-width: 1.5px; border-top-width: 1.5px; }
+  .plate__frame i:nth-child(2) { right: 12px; top: 12px; border-right-width: 1.5px; border-top-width: 1.5px; }
+  .plate__frame i:nth-child(3) { left: 12px; bottom: 12px; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+  .plate__frame i:nth-child(4) { right: 12px; bottom: 12px; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+  .plate__index { position: absolute; right: 22px; top: 18px; color: var(--chrome-2); }
+  .plate__caption { position: absolute; left: 22px; bottom: 16px; right: 22px; color: var(--steel); font-size: 0.64rem; }
+</style>

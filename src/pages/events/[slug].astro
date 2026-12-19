@@ -1,0 +1,152 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Plate from '../../components/Plate.astro';
+import Icon from '../../components/Icon.astro';
+import Dossier from '../../components/Dossier.astro';
+import Countdown from '../../components/Countdown.astro';
+import Bracket from '../../components/Bracket.astro';
+import { statusText, eventWhen, tierText } from '../../lib/format';
+import { eventPaths } from '../../lib/content';
+import { site } from '../../config/site';
+import { langFromUrl, l } from '../../i18n/ui';
+
+export const getStaticPaths = () => eventPaths('en');
+interface Props { event: CollectionEntry<'events'>; n: number; others: CollectionEntry<'events'>[] }
+const { event, n, others } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const e = event.data;
+const { Content } = await render(event);
+const url = new URL(Astro.url.pathname, site.url).href;
+const T = {
+  en: { back: 'The docket', docket: 'Docket Nº', sample: 'Sample listing', decided: 'Decided', scheduled: 'Scheduled', tba: 'Date TBA', details: 'Event details', when: 'When', where: 'Where', country: 'Country', register: 'Register', interest: 'Register interest', tickets: 'Tickets', format: 'Format', share: 'Share the file', shareOn: 'Share on', galK: 'Gallery', galT: 'Event', galTS: 'photography.', galCap: 'Gallery opens after the event', photo: 'photo', also: 'Also on the docket', clockK: 'Clock to tip-off' },
+  ar: { back: 'ملفات البطولات', docket: 'الملف رقم', sample: 'إعلان نموذجي', decided: 'حُسمت', scheduled: 'مجدولة', tba: 'الموعد لاحقًا', details: 'تفاصيل البطولة', when: 'متى', where: 'أين', country: 'الدولة', register: 'سجّل', interest: 'سجّل اهتمامك', tickets: 'التذاكر', format: 'النظام', share: 'شارك الملف', shareOn: 'شارك على', galK: 'معرض الصور', galT: 'صور', galTS: 'البطولة.', galCap: 'يُفتح المعرض بعد البطولة', photo: 'صورة', also: 'أيضًا على جدول الملفات', clockK: 'العد التنازلي لضربة البداية' },
+}[lang];
+const share = [
+  { label: 'X', icon: 'x', href: `https://x.com/intent/post?text=${encodeURIComponent(e.title)}&url=${encodeURIComponent(url)}` },
+  { label: 'LinkedIn', icon: 'linkedin', href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}` },
+];
+const jsonLd = e.date ? {
+  '@context': 'https://schema.org', '@type': 'SportsEvent', name: e.title, sport: 'Basketball', startDate: e.date.toISOString(),
+  eventStatus: 'https://schema.org/EventScheduled', inLanguage: lang,
+  location: { '@type': 'Place', name: e.venue ?? e.city, address: `${e.city}, ${e.country}` },
+  organizer: { '@type': 'SportsOrganization', name: 'TBR — Trial By Rim', url: site.url }, description: e.summary,
+} : undefined;
+const stamp = e.status === 'past' ? T.decided : e.date ? T.scheduled : T.tba;
+const showClock = e.status !== 'past' && !!e.date;
+---
+<BaseLayout title={e.title} description={e.summary} jsonLd={jsonLd}>
+  <section class="evh">
+    <div class="evh__bg" aria-hidden="true"><div data-parallax="0.1" class="evh__plate"><Plate src={e.cover} motif="duel" ratio="auto" heat /></div></div>
+    <div class="wrap evh__inner">
+      <a href={l('/events/', lang)} class="link-arrow evh__back"><Icon name="arrow-left" /> {T.back}</a>
+      <p class="mono muted">{T.docket} <span class="ltr">{String(n + 1).padStart(3, '0')}</span> · {tierText(e.tier, lang)}</p>
+      <h1 class="display evh__title"><span class="line-mask"><span data-hero-line class="chrome-text">{e.title}</span></span></h1>
+      <div class="evh__tags">
+        <span class:list={['tag tag--blade', { 'tag--live': e.status === 'live' }]}>{statusText(e.status, lang)}</span>
+        <span class="tag">{tierText(e.tier, lang)}</span>
+        {e.sample && <span class="tag tag--sample">{T.sample}</span>}
+      </div>
+      <p class="lead evh__lead" data-reveal>{e.summary}</p>
+      <span class="evh__stamp" aria-hidden="true">{stamp}</span>
+    </div>
+  </section>
+
+  <section class="facts on-bone" aria-label={T.details}>
+    <div class="wrap facts__row">
+      <div><p class="mono">{T.when}</p><p class="display facts__v">{eventWhen(e, lang)}</p></div>
+      <div><p class="mono">{T.where}</p><p class="display facts__v">{e.venue ? `${e.venue}، ` : ''}{e.city}</p></div>
+      <div><p class="mono">{T.country}</p><p class="display facts__v">{e.country}</p></div>
+      <div class="facts__cta">
+        {e.registrationUrl ? <a href={e.registrationUrl} class="btn btn--blade" target="_blank" rel="noopener">{T.register} <Icon name="arrow-up-right" /></a>
+          : <a href={l('/join/', lang) + '#players'} class="btn btn--blade">{T.interest} <Icon name="arrow" /></a>}
+        {e.ticketsUrl && <a href={e.ticketsUrl} class="btn btn--ghost" target="_blank" rel="noopener"><Icon name="ticket" /> {T.tickets}</a>}
+      </div>
+    </div>
+  </section>
+
+  {showClock && (
+    <section class="section evclock"><div class="wrap"><Countdown target={e.date} lang={lang} label={T.clockK} /></div></section>
+  )}
+
+  <section class="section">
+    <div class="wrap evb">
+      <article class="prose"><Content /></article>
+      <aside class="evb__side">
+        {e.format.length > 0 && (
+          <div class="evb__box">
+            <p class="kicker">{T.format}</p>
+            <ol role="list" class="evb__format">{e.format.map((f, i) => <li><span class="mono">{String(i + 1).padStart(2, '0')}</span>{f}</li>)}</ol>
+          </div>
+        )}
+        <div class="evb__box">
+          <p class="kicker">{T.share}</p>
+          <div class="btn-row">{share.map((s) => <a href={s.href} target="_blank" rel="noopener" class="evb__share" aria-label={`${T.shareOn} ${s.label}`}><Icon name={s.icon} /></a>)}</div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {e.bracket && (
+    <section class="section evbracket"><div class="wrap"><Bracket size={e.bracket} lang={lang} entrants={e.entrants} /></div></section>
+  )}
+
+  <section class="section evg" aria-labelledby="gal-title">
+    <div class="wrap">
+      <div class="shead"><p class="kicker">{T.galK}</p><h2 class="display h2" id="gal-title">{T.galT} <span class="serif">{T.galTS}</span></h2></div>
+      {e.gallery.length ? (
+        <div class="evg__grid">{e.gallery.map((g, i) => <Image src={g} alt={`${e.title}, ${T.photo} ${i + 1}`} widths={[480, 900, 1400]} sizes="(min-width: 900px) 33vw, 100vw" class="evg__img" />)}</div>
+      ) : (
+        <div class="evg__grid">
+          <Plate motif="court" ratio="4/5" caption={T.galCap} />
+          <Plate motif="duel" ratio="4/5" />
+          <Plate motif="crowd" ratio="4/5" />
+        </div>
+      )}
+    </div>
+  </section>
+
+  {others.length > 0 && (
+    <section class="section on-bone">
+      <div class="wrap">
+        <div class="shead"><p class="kicker">{T.also}</p></div>
+        <div class="evo">{others.map((o, i) => <Dossier event={o} n={i} class="file--grid" />)}</div>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<style>
+  .evh { position: relative; min-height: 88svh; display: grid; align-items: end; padding: calc(var(--header-h) + 5rem) 0 4rem; overflow: hidden; isolation: isolate; }
+  .evh__bg { position: absolute; inset: 0; z-index: -1; }
+  .evh__plate { position: absolute; inset: -10% 0; opacity: 0.6; }
+  .evh__plate :global(.plate) { height: 100%; }
+  .evh__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--void) 10%, rgba(5, 5, 7, 0.3) 70%, rgba(5, 5, 7, 0.8)); }
+  .evh__inner { position: relative; display: grid; gap: 1.4rem; }
+  .evh__back { width: fit-content; }
+  .evh__title { font-size: clamp(3rem, 1rem + 7.5vw, 10rem); max-width: 14ch; }
+  .evh__tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .evh__lead { color: var(--chrome-2); max-width: 46ch; }
+  .evh__stamp { position: absolute; right: var(--gutter); bottom: 0; padding: 0.5rem 1.2rem; border: 4px solid var(--blade); color: var(--blade); font-family: var(--display); font-style: italic; font-weight: 900; font-stretch: 120%; text-transform: uppercase; font-size: clamp(1.4rem, 1rem + 2vw, 3rem); transform: rotate(-9deg); animation: stamp 0.6s cubic-bezier(0.3, 1.8, 0.5, 1) 0.9s both; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-24deg) scale(2.6); } }
+  @media (max-width: 800px) { .evh__stamp { position: static; width: fit-content; } }
+  .facts { padding-block: 2rem; }
+  .facts__row { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+  .facts .mono { color: var(--ink-2); }
+  .facts__v { font-size: clamp(1.2rem, 1rem + 0.8vw, 1.7rem); line-height: 1; margin-top: 0.4rem; }
+  .facts__cta { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+  .evb { display: grid; gap: 4rem; }
+  @media (min-width: 1000px) { .evb { grid-template-columns: 1.5fr 1fr; gap: 6rem; } }
+  .evb__side { display: grid; gap: 2rem; align-content: start; }
+  .evb__box { display: grid; gap: 1.2rem; padding: 1.6rem; border: 1px solid var(--rule-2); clip-path: var(--notch); }
+  .evb__format { display: grid; gap: 0.9rem; }
+  .evb__format li { display: flex; gap: 1rem; align-items: baseline; }
+  .evb__format .mono { color: var(--blade-hot); }
+  .evb__share { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid var(--rule-2); transition: background 0.3s; }
+  .evb__share:hover { background: var(--blade); }
+  .evg__grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .evg__img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); }
+  .evo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2rem; }
+  .evo :global(.file--grid) { width: auto; }
+</style>

@@ -1,0 +1,6 @@
+---
+import Page from '../../events/[slug].astro';
+import { eventPaths } from '../../../lib/content';
+export const getStaticPaths = () => eventPaths('ar');
+---
+<Page {...Astro.props} />

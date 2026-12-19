@@ -1,0 +1,32 @@
+---
+/** Form field with label, inline error slot and consistent styling. */
+interface Option { value: string; label: string }
+interface Props {
+  name: string;
+  label: string;
+  type?: string;
+  required?: boolean;
+  placeholder?: string;
+  options?: (string | Option)[];
+  autocomplete?: string;
+  textarea?: boolean;
+  class?: string;
+}
+const { name, label, type = 'text', required = false, placeholder, options, autocomplete, textarea = false, class: cls = '' } = Astro.props;
+const id = `f-${name}-${Math.random().toString(36).slice(2, 7)}`;
+const opts = options?.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
+---
+<div class:list={['field', cls]}>
+  <label for={id}>{label}{required && <span class="req" aria-hidden="true"> *</span>}</label>
+  {opts ? (
+    <select id={id} name={name} class="input" required={required} aria-describedby={`${id}-err`}>
+      <option value="">{Astro.url.pathname.startsWith('/ar/') ? 'اختر…' : 'Select…'}</option>
+      {opts.map((o) => <option value={o.value}>{o.label}</option>)}
+    </select>
+  ) : textarea ? (
+    <textarea id={id} name={name} class="input" required={required} placeholder={placeholder} aria-describedby={`${id}-err`} />
+  ) : (
+    <input id={id} name={name} type={type} class="input" required={required} placeholder={placeholder} autocomplete={autocomplete} aria-describedby={`${id}-err`} />
+  )}
+  <span class="field-error" id={`${id}-err`} data-error-for={name} aria-live="polite"></span>
+</div>

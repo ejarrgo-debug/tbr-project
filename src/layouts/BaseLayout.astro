@@ -1,0 +1,171 @@
+---
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Mark from '../components/Mark.astro';
+import VideoModal from '../components/VideoModal.astro';
+import { site, socials } from '../config/site';
+import { getCollection } from 'astro:content';
+import { langFromUrl, t, l, switchPath } from '../i18n/ui';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>;
+  footer?: boolean;
+}
+const lang = langFromUrl(Astro.url);
+const T = t(lang);
+const { title, description = T.description, image = '/og-default.png', type = 'website', noindex = false, jsonLd, footer = true } = Astro.props;
+const fullTitle = title ? `${title} | ${T.titleSuffix}` : T.defaultTitle;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
+const alt = { en: new URL(switchPath(Astro.url, 'en'), Astro.site ?? site.url).href, ar: new URL(switchPath(Astro.url, 'ar'), Astro.site ?? site.url).href };
+const ogImage = new URL(image, Astro.site ?? site.url).href;
+const isHome = Astro.url.pathname === '/' || Astro.url.pathname === '/ar/';
+// Night mode switches on by itself while an event is marked live.
+const live = (await getCollection('events')).find((e) => e.data.status === 'live' && (lang === 'ar') === e.id.startsWith('ar/'));
+const liveHref = live ? l(`/events/${live.id.replace(/^ar\//, '')}/#bracket`, lang) : l('/events/', lang);
+
+const orgLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsOrganization',
+  name: 'TBR — Trial By Rim',
+  alternateName: ['TBR', 'Trial By Rim'],
+  sport: 'Basketball',
+  slogan: site.slogan,
+  url: site.url,
+  logo: new URL('/icon-512.png', site.url).href,
+  email: site.email.general,
+  areaServed: 'United Arab Emirates',
+  sameAs: socials.map((s) => s.url),
+};
+---
+<!doctype html>
+<html lang={lang} dir={T.dir} id="top" data-live={live ? '1' : undefined} transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (function () {
+        var d = document.documentElement; d.classList.add('js');
+        try {
+          var q = new URLSearchParams(location.search).get('night'), n = localStorage.getItem('tbr-night');
+          if (q === '1' || (q !== '0' && (n === 'on' || (!n && d.dataset.live === '1')))) d.classList.add('night');
+          var wm = location.pathname.match(/^(?:\/ar)?\/athletes\/([^/]+)\/$/);
+          if (wm && !sessionStorage.getItem('tbr-walkout-' + wm[1]) && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('walkout-on');
+          if ((location.pathname === '/' || location.pathname === '/ar/') && !sessionStorage.getItem('tbr-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            d.classList.add('intro');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={alt.en} />
+    <link rel="alternate" hreflang="ar" href={alt.ar} />
+    <link rel="alternate" hreflang="x-default" href={alt.en} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#050507" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="TBR — Trial By Rim" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_AE' : 'en_AE'} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <script type="application/ld+json" set:html={JSON.stringify(orgLd)} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    {isHome && (
+      <div class="intro-scene" data-intro aria-hidden="true">
+        <div class="intro-scene__half intro-scene__half--a"></div>
+        <div class="intro-scene__half intro-scene__half--b"></div>
+        <div class="intro-scene__lights">{[0, 1, 2, 3].map(() => <i></i>)}</div>
+        <div class="intro-scene__cone"></div>
+        <div class="intro-scene__logo">
+          <Mark kind="crestPart" width={900} eager class="intro-scene__crest" />
+          <Mark kind="letters" width={900} eager class="intro-scene__letters" />
+          <Mark kind="tagline" width={900} eager class="intro-scene__tag" />
+        </div>
+        <div class="intro-scene__slash"></div>
+        <p class="intro-scene__count mono"><span data-intro-count>00</span> / {lang === 'ar' ? 'ضربة البداية' : 'Tip-off'}</p>
+      </div>
+    )}
+
+    <div class="curtain" transition:persist="curtain" aria-hidden="true">
+      <div class="curtain__panel"></div>
+      <div class="curtain__edge"></div>
+      <Mark kind="logo" width={300} class="curtain__mark" />
+    </div>
+
+    <div class="cursor" transition:persist="cursor" aria-hidden="true">
+      <div class="cursor__ring"></div>
+      <div class="cursor__dot"></div>
+      <span class="cursor__label" data-cursor-label></span>
+    </div>
+    <div class="grain" transition:persist="grain" aria-hidden="true"></div>
+    <canvas class="embers" transition:persist="embers" aria-hidden="true"></canvas>
+
+    <a class="skip-link" href="#main">{T.skip}</a>
+    <Header />
+    <a class="live-bar" href={liveHref} data-live-bar>
+      <span class="live-bar__tag mono"><i></i>{live ? T.liveNow : T.night}</span>
+      <span class="live-bar__track" aria-hidden="true">
+        {Array.from({ length: 2 }, () => (
+          <span class="live-bar__run mono">{Array.from({ length: 4 }, () => <span>{live ? `${live.data.title} · ${T.follow}` : T.nightBar}</span>)}</span>
+        ))}
+      </span>
+      <span class="sr-only">{live ? `${T.liveNow}: ${live.data.title}. ${T.follow}` : T.nightLabel}</span>
+    </a>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {footer && <Footer />}
+    <VideoModal />
+
+    <script>
+      import '../scripts/app';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .intro-scene { display: none; }
+  .intro .intro-scene { display: block; position: fixed; inset: 0; z-index: 130; pointer-events: auto; }
+  .intro body { overflow: hidden; }
+  .intro-scene__half { position: absolute; inset: 0; background: var(--void); }
+  .intro-scene__half--a { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); }
+  .intro-scene__half--b { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+  .intro-scene__lights { position: absolute; top: 7vh; left: 50%; transform: translateX(-50%); display: flex; gap: clamp(10px, 2vw, 26px); }
+  .intro-scene__lights i { width: clamp(34px, 6vw, 78px); height: clamp(10px, 1.4vw, 16px); background: #1b1b20; border-radius: 2px; }
+  .intro-scene__lights i.on { background: #fffdf6; box-shadow: 0 0 24px 6px rgba(255, 253, 246, 0.6), 0 0 120px 30px rgba(255, 253, 246, 0.18); }
+  .intro-scene__cone {
+    position: absolute; left: 50%; top: 7vh; width: 120vmax; height: 120vh; transform: translateX(-50%);
+    background: radial-gradient(ellipse 34% 70% at 50% 0%, rgba(255, 253, 246, 0.22), rgba(255, 253, 246, 0.04) 60%, transparent 75%);
+    opacity: 0;
+  }
+  .intro-scene__logo { position: absolute; left: 50%; top: 52%; width: min(620px, 78vw); transform: translate(-50%, -50%); display: flex; flex-direction: column; }
+  .intro-scene__crest, .intro-scene__letters, .intro-scene__tag { opacity: 0; }
+  .intro-scene__letters { margin-top: -0.2%; }
+  .intro-scene__tag { margin-top: 2%; }
+  .intro-scene__slash { position: absolute; left: 50%; top: 50%; width: 6px; height: 160vh; margin: -80vh 0 0 -3px; background: var(--blade); box-shadow: 0 0 40px 10px rgba(227, 24, 44, 0.55); transform: rotate(17deg) scaleY(0); }
+  .intro-scene__count { position: absolute; left: var(--gutter); bottom: 2rem; color: var(--steel); }
+</style>

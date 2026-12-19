@@ -1,0 +1,5 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/((?!assets/|brand/|.*\\.(?:png|js|css|webmanifest|ico|svg|woff2?)$).*)", "destination": "/index.html" }]
+}

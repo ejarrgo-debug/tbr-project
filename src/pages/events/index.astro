@@ -1,0 +1,133 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Dossier from '../../components/Dossier.astro';
+import Plate from '../../components/Plate.astro';
+import Icon from '../../components/Icon.astro';
+import Verdict from '../../components/Verdict.astro';
+import { localized } from '../../lib/content';
+import { tierText } from '../../lib/format';
+import { langFromUrl, l } from '../../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const all = await localized('events', lang);
+const byDate = (a: (typeof all)[number], b: (typeof all)[number]) => (a.data.date?.getTime() ?? Infinity) - (b.data.date?.getTime() ?? Infinity);
+const current = all.filter((e) => e.data.status !== 'past').sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || byDate(a, b));
+const past = all.filter((e) => e.data.status === 'past').sort((a, b) => byDate(b, a));
+const ordered = [...current, ...past];
+const T = {
+  en: {
+    title: 'Events & Championships', desc: 'Upcoming TBR tournaments, official competitions, championship announcements, past events and galleries.',
+    kicker: 'Events & championships', index: '02 · The docket', h: 'Step on', ho: 'the court.',
+    lead: 'Official TBR competitions, from open trials to championship nights. One standard everywhere: clear rules, real officiating and stakes that matter.',
+    onK: 'On the docket', onT: 'Every file', onTS: 'is a fight.', filterAria: 'Filter events', f: ['All', 'Upcoming', 'Announced', 'Past'],
+    empty: 'New events will be announced here. Follow TBR to be the first to know.',
+    stK: 'Competition structure', stT: 'The climb', stTS: 'to champion.', stL: 'TBR competitions form one connected pathway, so every result means something beyond the day it was played.',
+    pathway: [
+      { tier: 'Open Trial', text: 'Open-entry competitions where any registered player can step on the court and start a TBR record.' },
+      { tier: 'City Circuit', text: 'Recurring city stops across the season. Results feed the path to the national stage.' },
+      { tier: 'National Championship', text: 'The season finale. Qualified players meet to decide the national champion.' },
+      { tier: 'International', text: 'The long-term goal: championships that bring the best 1v1 players in the world onto one court.' },
+    ],
+    arK: 'Past events · galleries · coverage', arT: 'The', arO: 'archive.',
+    arL1: 'Results, galleries and coverage from completed TBR events.', arL0: 'The first verdicts have not been handed down yet. Galleries and full coverage of every TBR event will live here.',
+    caps: ['Crowd · wide', 'Rim · close', 'Face-off', 'Court · overhead', 'Ball · detail'], watch: 'Watch coverage in the media hub',
+    vT: 'Next', vO: 'tip-off.', vX: 'Registration opens in the TBR App. Join now to be notified the moment the next event is confirmed.',
+  },
+  ar: {
+    title: 'البطولات والمنافسات', desc: 'بطولات TBR القادمة، والمنافسات الرسمية، وإعلانات البطولات، والفعاليات السابقة ومعارض الصور.',
+    kicker: 'البطولات والمنافسات', index: '02 · ملفات البطولات', h: 'ادخل', ho: 'الملعب.',
+    lead: 'منافسات TBR الرسمية، من التجارب المفتوحة إلى ليالي البطولات. معيار واحد في كل مكان: قواعد واضحة، وتحكيم حقيقي، ورهانات لها وزن.',
+    onK: 'على جدول الملفات', onT: 'كل ملف', onTS: 'معركة.', filterAria: 'تصفية البطولات', f: ['الكل', 'قادمة', 'معلنة', 'سابقة'],
+    empty: 'ستُعلن البطولات الجديدة هنا. تابع TBR لتكون أول من يعرف.',
+    stK: 'هيكل المنافسات', stT: 'الصعود', stTS: 'نحو اللقب.', stL: 'تشكّل منافسات TBR مسارًا واحدًا مترابطًا، لتعني كل نتيجة شيئًا يتجاوز يوم المباراة.',
+    pathway: [
+      { tier: 'Open Trial', text: 'منافسات مفتوحة يمكن لأي لاعب مسجّل أن يدخل فيها الملعب ويبدأ سجله في TBR.' },
+      { tier: 'City Circuit', text: 'محطات متكررة في المدن على مدار الموسم. نتائجها تمهّد الطريق إلى المرحلة الوطنية.' },
+      { tier: 'National Championship', text: 'ختام الموسم. يلتقي اللاعبون المتأهلون لتحديد البطل الوطني.' },
+      { tier: 'International', text: 'الهدف البعيد: بطولات تجمع أفضل لاعبي واحد ضد واحد في العالم على ملعب واحد.' },
+    ],
+    arK: 'فعاليات سابقة · معارض صور · تغطيات', arT: '', arO: 'الأرشيف.',
+    arL1: 'نتائج ومعارض صور وتغطيات من بطولات TBR المكتملة.', arL0: 'لم تصدر الأحكام الأولى بعد. ستكون هنا معارض الصور والتغطية الكاملة لكل بطولة من بطولات TBR.',
+    caps: ['الجمهور · لقطة واسعة', 'الحلقة · لقطة قريبة', 'المواجهة', 'الملعب · من الأعلى', 'الكرة · تفاصيل'], watch: 'شاهد التغطية في المركز الإعلامي',
+    vT: 'ضربة البداية', vO: 'القادمة.', vX: 'يفتح التسجيل في تطبيق TBR. انضم الآن لتصلك الإشعارات لحظة تأكيد البطولة القادمة.',
+  },
+}[lang];
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="court" lead={T.lead} />
+
+  <section class="section" aria-labelledby="docket-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.onK}</p>
+        <h2 class="display h2" id="docket-title" data-split>{T.onT} <span class="serif">{T.onTS}</span></h2>
+        <div class="filters" data-filter-group="#files" role="group" aria-label={T.filterAria}>
+          {['all', 'upcoming', 'announced', 'past'].map((f, i) => <button type="button" data-filter={f} aria-pressed={i === 0 ? 'true' : 'false'}>{T.f[i]}</button>)}
+        </div>
+      </div>
+      {ordered.length ? (
+        <div class="files" id="files">{ordered.map((e, i) => <Dossier event={e} n={i} class="file--grid" />)}</div>
+      ) : (
+        <p class="lead muted">{T.empty}</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section on-bone" aria-labelledby="path-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.stK}</p>
+        <h2 class="display h2" id="path-title" data-split>{T.stT} <span class="serif">{T.stTS}</span></h2>
+        <p class="muted">{T.stL}</p>
+      </div>
+      <ol class="stairs" role="list">
+        {T.pathway.map((p, i) => (
+          <li class="stair" style={`--i:${i}`} data-reveal>
+            <span class="display stair__n">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="display stair__t">{tierText(p.tier, lang)}</h3>
+            <p class="muted">{p.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="archive-title">
+    <div class="wrap">
+      <div class="shead shead--split">
+        <p class="kicker">{T.arK}</p>
+        <h2 class="display h2" id="archive-title" data-split>{T.arT} <span class="outline-text chrome">{T.arO}</span></h2>
+        <p class="muted">{past.length ? T.arL1 : T.arL0}</p>
+      </div>
+      <div class="gallery">
+        {(['crowd', 'rim', 'duel', 'court', 'ball'] as const).map((m, i) => (
+          <div class:list={['gallery__item', `gallery__item--${i}`]} data-reveal style={`--d:${i * 80}`}>
+            <Plate motif={m} ratio="auto" index={i + 1} caption={T.caps[i]} />
+          </div>
+        ))}
+      </div>
+      <a href={l('/media/', lang)} class="link-arrow" style="margin-top:2rem">{T.watch} <Icon name="arrow" /></a>
+    </div>
+  </section>
+
+  <Verdict title={T.vT} outline={T.vO} text={T.vX} />
+</BaseLayout>
+
+<style>
+  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 2rem; }
+  .files :global(.file--grid) { width: auto; }
+  .stairs { display: grid; gap: 1rem; align-items: end; }
+  @media (min-width: 900px) { .stairs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .stair { display: grid; gap: 0.8rem; align-content: start; padding: 1.4rem; background: var(--ink); color: var(--bone); clip-path: var(--notch); }
+  @media (min-width: 900px) { .stair { min-height: calc(16rem + var(--i) * 5rem); } }
+  .stair .muted { color: #a9a59c; }
+  .stair__n { font-size: 3.5rem; font-stretch: 60%; color: var(--blade); line-height: 0.8; }
+  .stair__t { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.2rem); line-height: 0.92; }
+  .stair:last-child { background: var(--blade); }
+  .stair:last-child .stair__n { color: #fff; }
+  .stair:last-child .muted { color: #ffe3e5; }
+  .gallery { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); grid-auto-rows: clamp(140px, 18vw, 260px); }
+  @media (min-width: 900px) { .gallery { grid-template-columns: repeat(4, 1fr); } .gallery__item--0 { grid-column: span 2; grid-row: span 2; } .gallery__item--3 { grid-column: span 2; } }
+  .gallery__item :global(.plate) { height: 100%; }
+</style>

@@ -1,0 +1,53 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import NewsRow from '../../components/NewsRow.astro';
+import Plate from '../../components/Plate.astro';
+import { fmtDate, catText } from '../../lib/format';
+import { site } from '../../config/site';
+import { newsPaths } from '../../lib/content';
+import { langFromUrl, l } from '../../i18n/ui';
+
+export const getStaticPaths = () => newsPaths('en');
+interface Props { post: CollectionEntry<'news'>; more: CollectionEntry<'news'>[] }
+const { post, more } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const p = post.data;
+const { Content } = await render(post);
+const T = { en: { back: 'The dispatch', sample: 'Sample', more: 'More from the dispatch' }, ar: { back: 'النشرة', sample: 'نموذج', more: 'المزيد من النشرة' } }[lang];
+const jsonLd = {
+  '@context': 'https://schema.org', '@type': 'NewsArticle', headline: p.title, datePublished: p.date.toISOString(), description: p.summary, inLanguage: lang,
+  publisher: { '@type': 'SportsOrganization', name: 'TBR — Trial By Rim', logo: { '@type': 'ImageObject', url: new URL('/icon-512.png', site.url).href } },
+};
+---
+<BaseLayout title={p.title} description={p.summary} type="article" jsonLd={jsonLd}>
+  <article>
+    <header class="wrap post">
+      <a href={l('/news/', lang)} class="link-arrow"><Icon name="arrow-left" /> {T.back}</a>
+      <div class="post__meta">
+        <span class="tag tag--blade">{catText(p.category, lang)}</span>
+        <time class="mono muted" datetime={p.date.toISOString()}>{fmtDate(p.date, { day: 'numeric', month: 'long', year: 'numeric' }, lang)}</time>
+        {p.sample && <span class="tag tag--sample">{T.sample}</span>}
+      </div>
+      <h1 class="display post__title"><span class="line-mask"><span data-hero-line class="chrome-text">{p.title}</span></span></h1>
+      <p class="lead muted">{p.summary}</p>
+    </header>
+    <div class="wrap"><Plate src={p.cover} motif="court" ratio="21/9" eager /></div>
+    <div class="wrap section post__body"><div class="prose"><Content /></div></div>
+  </article>
+  {more.length > 0 && (
+    <section class="section on-bone">
+      <div class="wrap"><p class="kicker" style="margin-bottom:2rem">{T.more}</p>
+        <div class="rows">{more.map((m) => <NewsRow post={m} />)}</div>
+      </div>
+    </section>
+  )}
+</BaseLayout>
+<style>
+  .post { display: grid; gap: 1.5rem; padding-top: calc(var(--header-h) + 4rem); padding-bottom: 3rem; }
+  .post__meta { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+  .post__title { font-size: clamp(2.4rem, 1rem + 5vw, 6.5rem); max-width: 18ch; }
+  .post__body { display: grid; justify-items: center; }
+  .rows { border-bottom: 1px solid rgba(13, 13, 16, 0.2); }
+</style>

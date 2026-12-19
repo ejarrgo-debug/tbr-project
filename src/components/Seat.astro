@@ -1,0 +1,64 @@
+---
+/** Founding class seat: an athlete, or an open seat waiting to be earned. */
+import type { CollectionEntry } from 'astro:content';
+import Plate from './Plate.astro';
+import Icon from './Icon.astro';
+import { langFromUrl, l } from '../i18n/ui';
+import { slugOf } from '../lib/content';
+interface Props { athlete?: CollectionEntry<'athletes'>; n: number }
+const { athlete, n } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const T = {
+  en: { profile: 'Profile', portrait: 'Portrait · hard side light', sample: 'Sample', read: 'Read the story', earn: 'Earn it', seat: 'Founding class · Seat', open1: 'This seat', open2: 'is open.' },
+  ar: { profile: 'الملف', portrait: 'بورتريه · إضاءة جانبية حادة', sample: 'نموذج', read: 'اقرأ القصة', earn: 'استحقه', seat: 'دفعة التأسيس · المقعد', open1: 'هذا المقعد', open2: 'ما زال شاغرًا.' },
+}[lang];
+const a = athlete?.data;
+const num = String(n).padStart(2, '0');
+---
+{a ? (
+  <a href={l(`/athletes/${slugOf(athlete!)}/`, lang)} class="seat seat--taken" data-tilt data-cursor={T.profile} data-reveal style={`--d:${n * 70}`}>
+    <span class="seat__num display" aria-hidden="true">{num}</span>
+    <Plate src={a.photo} alt={a.name} motif="portrait" ratio="3/4" caption={T.portrait} />
+    <div class="seat__info">
+      <p class="mono seat__meta">{a.city}{a.sample && ` · ${T.sample}`}</p>
+      <h3 class="display seat__name">{a.name}</h3>
+      {a.nickname && <p class="serif seat__nick">“{a.nickname}”</p>}
+      <p class="mono muted">{a.style}</p>
+      <span class="seat__go mono">{T.read} <Icon name="arrow" /></span>
+    </div>
+  </a>
+) : (
+  <a href={l('/join/', lang)} class="seat seat--open" data-cursor={T.earn} data-reveal style={`--d:${n * 70}`}>
+    <span class="seat__num display" aria-hidden="true">{num}</span>
+    <div class="seat__void">
+      <svg viewBox="0 0 300 400" aria-hidden="true"><path d="M150 70c-36 0-54 30-50 62 3 30 22 50 50 50s47-20 50-50c4-32-14-62-50-62zM60 400c0-90 34-150 90-158 56 8 90 68 90 158" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 7" /></svg>
+    </div>
+    <div class="seat__info">
+      <p class="mono seat__meta">{T.seat} {num}</p>
+      <h3 class="display seat__name">{T.open1}<br />{T.open2}</h3>
+      <span class="seat__go mono">{T.earn} <Icon name="arrow" /></span>
+    </div>
+  </a>
+)}
+
+<style>
+  .seat { position: relative; display: flex; flex-direction: column; gap: 1.1rem; transform-style: preserve-3d; }
+  .seat__num {
+    position: absolute; right: -0.05em; top: -0.42em; z-index: 3; font-size: clamp(4rem, 3rem + 3vw, 6.5rem); font-stretch: 60%;
+    color: transparent; -webkit-text-stroke: 1.5px var(--chrome-2); transition: font-stretch 0.6s var(--ease-out), color 0.4s; pointer-events: none;
+  }
+  .seat:hover .seat__num { font-stretch: 140%; color: var(--blade); -webkit-text-stroke-color: var(--blade); }
+  .seat :global(.plate) { clip-path: var(--notch); }
+  .seat--taken :global(.plate__art) { transition: transform 1.2s var(--ease-out); }
+  .seat--taken:hover :global(.plate__art) { transform: scale(1.05); }
+  .seat__void { aspect-ratio: 3/4; display: grid; place-items: center; border: 1px dashed var(--rule-2); color: var(--steel-2); clip-path: var(--notch); background: radial-gradient(60% 50% at 50% 30%, rgba(233, 233, 238, 0.05), transparent); transition: background 0.5s, color 0.5s; }
+  .seat__void svg { width: 70%; }
+  .seat--open:hover .seat__void { color: var(--blade); background: radial-gradient(60% 50% at 50% 30%, rgba(227, 24, 44, 0.16), transparent); }
+  .seat__meta { color: var(--blade-hot); }
+  .seat__name { font-size: clamp(1.5rem, 1.1rem + 1vw, 2.1rem); line-height: 0.92; margin-top: 0.35rem; }
+  .seat--open .seat__name { color: transparent; -webkit-text-stroke: 1px var(--chrome-2); }
+  .seat__nick { font-size: var(--t-lg); color: var(--chrome-2); }
+  .seat__go { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; color: var(--chrome); }
+  .seat__go .icon { width: 16px; height: 16px; transition: transform 0.4s var(--ease-out); }
+  .seat:hover .seat__go .icon { transform: translateX(6px); }
+</style>

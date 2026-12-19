@@ -1,0 +1,21 @@
+---
+/** Link to the TBR app. Shows a non-clickable "coming soon" state until a URL is configured in .env. */
+import Icon from './Icon.astro';
+import { app } from '../config/site';
+interface Props { platform?: 'web' | 'ios' | 'android'; class?: string; variant?: string }
+const { platform = 'web', class: cls = '', variant = 'btn--ghost' } = Astro.props;
+import { langFromUrl } from '../i18n/ui';
+const lang = langFromUrl(Astro.url);
+const T = { en: { open: 'Open the TBR App', app: 'TBR App', soon: 'Coming soon' }, ar: { open: 'افتح تطبيق TBR', app: 'تطبيق TBR', soon: 'قريبًا' } }[lang];
+const url = platform === 'ios' ? app.iosUrl : platform === 'android' ? app.androidUrl : app.webUrl;
+const label = platform === 'ios' ? 'App Store' : platform === 'android' ? 'Google Play' : T.open;
+---
+{url ? (
+  <a href={url} class:list={['btn', variant, cls]} target="_blank" rel="noopener" data-magnetic>
+    {label} <Icon name="arrow-up-right" />
+  </a>
+) : (
+  <span class:list={['btn', variant, cls]} aria-disabled="true">
+    <Icon name="phone" /> {platform === 'web' ? T.app : label} · {T.soon}
+  </span>
+)}

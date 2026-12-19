@@ -1,0 +1,155 @@
+---
+/**
+ * THE TRIAL: a playable 1v1 on the homepage.
+ * Five possessions against a defender who reads you a beat late.
+ * Inside the arc is 1, beyond it is 2 (street 1v1 scoring).
+ * Logic in src/scripts/game.ts. Best score is kept on the device only.
+ */
+import type { Lang } from '../i18n/ui';
+import { l } from '../i18n/ui';
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props;
+const T = {
+  en: {
+    kicker: '§ — Your trial',
+    title: 'Think you can <span class="blade-text">score</span> on him?',
+    lead: 'Five possessions. One defender who never gets tired. Beat him off the dribble, rise, and release at the top.',
+    start: 'Step on court',
+    again: 'Run it back',
+    join: 'Prove it for real',
+    best: 'Best',
+    poss: 'Poss',
+    pts: 'Pts',
+    clock: 'Clock',
+    keys: [['← →', 'Move along the arc'], ['↑ ↓', 'Drive / step back'], ['Shift', 'Crossover'], ['Space', 'Hold to rise, release to shoot']],
+    touch: [['Drag', 'Move'], ['Cross', 'Crossover'], ['Shoot', 'Hold and release']],
+    rules: 'Inside the arc: 1 · Beyond it: 2 · 8-second clock',
+    cross: 'Cross',
+    shoot: 'Shoot',
+    aria: 'Playable one-on-one basketball mini-game',
+    calls: { swish: 'Cash.', make: 'Bucket.', miss: 'Off the iron.', block: 'Get that out of here.', ankles: 'Ankles!', clock: 'Shot clock.', contested: 'Contested', open: 'Wide open', two: '+2', one: '+1', green: 'Perfect release' },
+    verdicts: [
+      { min: 8, t: 'Verdict: unguardable.', d: 'That was not luck. Come do it under the lights.' },
+      { min: 5, t: 'Verdict: contender.', d: 'You have a game. Now prove it against real defenders.' },
+      { min: 0, t: 'Verdict: prove your game.', d: 'He got you this time. The court is always open for a rematch.' },
+    ],
+    score: 'Final',
+  },
+  ar: {
+    kicker: '§ — مواجهتك',
+    title: 'تظن أنك <span class="blade-text">تسجل</span> عليه؟',
+    lead: 'خمس هجمات. مدافع لا يتعب أبدًا. تجاوزه بالمراوغة، اقفز، وأطلق الكرة في القمة.',
+    start: 'ادخل الملعب',
+    again: 'جولة أخرى',
+    join: 'أثبتها على أرض الواقع',
+    best: 'الأفضل',
+    poss: 'الهجمة',
+    pts: 'النقاط',
+    clock: 'الوقت',
+    keys: [['← →', 'تحرك على القوس'], ['↑ ↓', 'اختراق / تراجع'], ['Shift', 'مراوغة عكسية'], ['Space', 'اضغط للقفز وأفلت للتسديد']],
+    touch: [['اسحب', 'تحرك'], ['مراوغة', 'مراوغة عكسية'], ['سدد', 'اضغط ثم أفلت']],
+    rules: 'داخل القوس: 1 · خارجه: 2 · ساعة الهجمة 8 ثوانٍ',
+    cross: 'مراوغة',
+    shoot: 'سدد',
+    aria: 'لعبة كرة سلة واحد ضد واحد قابلة للعب',
+    calls: { swish: 'نظيفة.', make: 'سلة.', miss: 'ارتطمت بالحلقة.', block: 'صدّها!', ankles: 'كسر الكاحل!', clock: 'انتهى الوقت.', contested: 'تحت الضغط', open: 'حر تمامًا', two: '+2', one: '+1', green: 'إطلاق مثالي' },
+    verdicts: [
+      { min: 8, t: 'الحكم: لا يُوقف.', d: 'لم يكن ذلك حظًا. تعال وافعلها تحت الأضواء.' },
+      { min: 5, t: 'الحكم: منافس.', d: 'لديك لعب حقيقي. أثبته الآن أمام مدافعين حقيقيين.' },
+      { min: 0, t: 'الحكم: أثبت لعبك.', d: 'تفوّق عليك هذه المرة. الملعب مفتوح دائمًا لجولة ثأر.' },
+    ],
+    score: 'النتيجة',
+  },
+}[lang];
+const strings = { calls: T.calls, verdicts: T.verdicts, poss: T.poss, pts: T.pts, clock: T.clock, best: T.best, score: T.score };
+---
+<section class="game" id="trial" aria-labelledby="game-title" data-game data-strings={JSON.stringify(strings)}>
+  <div class="wrap game__head">
+    <p class="kicker">{T.kicker}</p>
+    <h2 class="display h2" id="game-title" set:html={T.title} data-split></h2>
+    <p class="lead muted" data-reveal>{T.lead}</p>
+  </div>
+
+  <div class="game__stage" data-game-stage>
+    <canvas class="game__canvas" data-game-canvas role="img" aria-label={T.aria} tabindex="0"></canvas>
+
+    <div class="game__hud mono" aria-live="polite" data-game-hud hidden>
+      <span><b data-hud="poss">1</b>/5 {T.poss}</span>
+      <span class="game__pts"><b data-hud="pts">0</b> {T.pts}</span>
+      <span class="game__clock"><b data-hud="clock">8.0</b></span>
+      <span>{T.best} <b data-hud="best">0</b></span>
+    </div>
+    <p class="game__call display" data-game-call aria-hidden="true"></p>
+    <div class="game__meter" data-game-meter aria-hidden="true"><i></i><b></b></div>
+
+    <div class="game__panel" data-game-intro>
+      <div class="game__panel-in">
+        <ul role="list" class="game__keys game__keys--kb">
+          {T.keys.map(([k, d]) => <li><kbd>{k}</kbd><span>{d}</span></li>)}
+        </ul>
+        <ul role="list" class="game__keys game__keys--touch">
+          {T.touch.map(([k, d]) => <li><kbd>{k}</kbd><span>{d}</span></li>)}
+        </ul>
+        <p class="mono muted">{T.rules}</p>
+        <button class="btn btn--blade" type="button" data-game-start>{T.start}</button>
+      </div>
+    </div>
+
+    <div class="game__panel" data-game-end hidden>
+      <div class="game__panel-in">
+        <p class="mono muted">{T.score}</p>
+        <p class="game__final display"><span data-game-final>0</span><small>{T.pts}</small></p>
+        <p class="game__verdict display" data-game-verdict></p>
+        <p class="muted" data-game-verdict-d></p>
+        <div class="btn-row">
+          <button class="btn" type="button" data-game-start>{T.again}</button>
+          <a class="btn btn--blade" href={l('/join/', lang)}>{T.join}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="game__touch" data-game-touch hidden>
+      <button type="button" class="game__tbtn" data-game-cross>{T.cross}</button>
+      <button type="button" class="game__tbtn game__tbtn--shoot" data-game-shoot>{T.shoot}</button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .game { padding-block: var(--section) 0; position: relative; }
+  .game__head { display: grid; gap: 1.2rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); max-width: 1100px; margin-inline: 0; }
+  .game__stage { position: relative; height: min(86vh, 860px); min-height: 520px; background: radial-gradient(80% 70% at 50% 30%, #101015, #030304); border-block: 1px solid var(--rule-2); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .game__canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+  .game__canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--blade-hot); }
+  .game__hud { position: absolute; inset: 1rem var(--gutter) auto; display: flex; justify-content: space-between; gap: 1rem; color: var(--steel); pointer-events: none; }
+  .game__hud[hidden] { display: none; }
+  .game__hud b { color: var(--chrome); font-weight: 500; font-size: 1.1em; }
+  .game__pts b { color: var(--blade-hot); font-size: 1.6em; }
+  .game__clock b { font-size: 1.6em; font-variant-numeric: tabular-nums; }
+  .game__clock.is-low b { color: var(--blade-hot); }
+  .game__call { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); font-size: clamp(2.4rem, 1rem + 6vw, 6.5rem); white-space: nowrap; pointer-events: none; opacity: 0;
+    background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.8)); }
+  .game__call.is-red { background: none; color: var(--blade); -webkit-text-fill-color: var(--blade); }
+  .game__meter { position: absolute; width: 10px; height: 110px; left: 0; top: 0; background: rgba(0, 0, 0, 0.6); border: 1px solid var(--rule-2); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .game__meter.is-on { opacity: 1; }
+  .game__meter i { position: absolute; left: 0; right: 0; bottom: 74%; height: 16%; background: rgba(61, 220, 132, 0.35); border-block: 1px solid #3ddc84; }
+  .game__meter b { position: absolute; left: -1px; right: -1px; bottom: 0; height: var(--m, 0%); background: linear-gradient(0deg, var(--blade), #fff); }
+  .game__panel { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(60% 60% at 50% 50%, rgba(3, 3, 4, 0.55), rgba(3, 3, 4, 0.92)); padding: var(--gutter); }
+  .game__panel[hidden] { display: none; }
+  .game__panel-in { display: grid; gap: 1.4rem; justify-items: center; text-align: center; max-width: 560px; }
+  .game__keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem 1.6rem; text-align: start; }
+  .game__keys li { display: flex; align-items: center; gap: 0.7rem; font-size: var(--t-sm); color: var(--chrome-2); }
+  .game__keys kbd { display: inline-grid; place-items: center; min-width: 54px; height: 32px; padding: 0 0.5rem; border: 1px solid var(--rule-2); border-bottom-width: 3px; font-family: var(--mono); font-size: 0.72rem; color: var(--chrome); background: var(--pitch-2); }
+  .game__keys--touch { display: none; }
+  @media (hover: none) { .game__keys--kb { display: none; } .game__keys--touch { display: grid; grid-template-columns: 1fr; } }
+  .game__final { font-size: clamp(4rem, 2rem + 8vw, 9rem); line-height: 0.85; display: flex; align-items: baseline; gap: 0.6rem; }
+  .game__final small { font-size: 0.25em; color: var(--steel); }
+  .game__verdict { font-size: var(--t-xl); color: var(--blade-hot); }
+  .game__touch { position: absolute; inset: auto 1rem 1rem; display: flex; justify-content: space-between; pointer-events: none; }
+  .game__touch[hidden] { display: none; }
+  .game__tbtn { pointer-events: auto; min-width: 84px; min-height: 84px; border-radius: 50%; border: 1.5px solid var(--rule-2); background: rgba(10, 10, 14, 0.7); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; backdrop-filter: blur(6px); }
+  .game__tbtn--shoot { min-width: 104px; min-height: 104px; background: var(--blade); border-color: var(--blade); color: #fff; }
+  .game__tbtn.is-down { transform: scale(0.94); filter: brightness(1.2); }
+  [dir='rtl'] .game__call { font-family: var(--ar-display); }
+  :global(html.night) .game__stage { box-shadow: inset 0 0 120px rgba(227, 24, 44, 0.18); }
+</style>

@@ -1,0 +1,56 @@
+---
+/** A broadcast tile. Plays in the shared modal when a source is set; otherwise shows "In production". */
+import Plate from './Plate.astro';
+import Icon from './Icon.astro';
+import { hasSource, typeText, type MediaItem } from '../data/media';
+import { langFromUrl } from '../i18n/ui';
+interface Props { item: MediaItem; size?: 'feature' | 'row' | 'card'; n?: number }
+const { item: raw, size = 'card', n = 0 } = Astro.props;
+const lang = langFromUrl(Astro.url);
+const item = lang === 'ar' && raw.ar ? { ...raw, ...raw.ar } : raw;
+const T = { en: { play: 'Play', prod: 'In production', soon: 'Coming soon' }, ar: { play: 'شغّل', prod: 'قيد الإنتاج', soon: 'قريبًا' } }[lang];
+const live = hasSource(item);
+const motif = item.motif === 'duel' ? 'duel' : item.motif === 'rim' ? 'rim' : item.motif === 'crowd' ? 'crowd' : 'court';
+const Tag = live ? 'button' : 'div';
+---
+<Tag
+  class:list={['tile', `tile--${size}`, { 'tile--live': live }]}
+  data-cat={item.type.toLowerCase().replace(/\s+/g, '-')}
+  {...(live ? { type: 'button', 'data-video': '', 'data-youtube': item.youtubeId, 'data-mp4': item.mp4, 'data-title': item.title, 'data-cursor': T.play, 'aria-label': `${T.play}: ${item.title}` } : {})}
+>
+  <div class="tile__screen">
+    <Plate motif={motif} ratio="16/9" heat={item.tone === 'ultra' || item.tone === 'heat'} />
+    <span class="tile__scan" aria-hidden="true"></span>
+    <div class="tile__hud mono" aria-hidden="true">
+      <span><i class="tile__rec"></i>{item.series ?? 'TBR'}</span>
+      <span>{item.duration ?? '--:--'}</span>
+    </div>
+    <span class="tile__play" aria-hidden="true">{live ? <Icon name="play" /> : <span class="mono">{T.prod}</span>}</span>
+  </div>
+  <div class="tile__meta">
+    <p class="mono muted">{typeText(item.type, lang)}{!live && ` · ${T.soon}`}</p>
+    <h3 class="display tile__title">{item.title}</h3>
+    {size !== 'row' && <p class="tile__sum muted">{item.summary}</p>}
+  </div>
+</Tag>
+
+<style>
+  .tile { display: grid; gap: 1rem; text-align: left; width: 100%; }
+  .tile--row { grid-template-columns: 42% 1fr; align-items: center; gap: 1.2rem; }
+  .tile__screen { position: relative; overflow: hidden; clip-path: var(--notch); }
+  .tile__scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px); opacity: 0.7; }
+  .tile__hud { position: absolute; inset: 0.9rem 1rem auto; display: flex; justify-content: space-between; color: var(--chrome); font-size: 0.62rem; }
+  .tile__hud span { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .tile__rec { width: 7px; height: 7px; border-radius: 50%; background: var(--blade-hot); animation: pulse 1.4s infinite; }
+  .tile__play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; min-width: 68px; height: 68px; padding: 0 1rem; border-radius: 999px; background: rgba(5, 5, 7, 0.55); border: 1px solid var(--rule-2); backdrop-filter: blur(6px); transition: transform 0.5s var(--ease-out), background 0.3s; }
+  .tile--row .tile__play { min-width: 44px; height: 44px; }
+  .tile--row .tile__play .mono { display: none; }
+  .tile__play .icon { width: 22px; height: 22px; }
+  .tile--live:hover .tile__play { transform: translate(-50%, -50%) scale(1.15); background: var(--blade); }
+  .tile:hover :global(.plate__art) { transform: scale(1.05); }
+  .tile__title { font-size: clamp(1.3rem, 1rem + 0.9vw, 2rem); font-stretch: 100%; line-height: 0.95; margin-top: 0.3rem; transition: font-stretch 0.6s var(--ease-out); }
+  .tile--feature .tile__title { font-size: clamp(1.8rem, 1.1rem + 2.4vw, 3.6rem); }
+  .tile--row .tile__title { font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.35rem); }
+  .tile:hover .tile__title { font-stretch: 116%; }
+  .tile__sum { font-size: var(--t-sm); margin-top: 0.4rem; max-width: 52ch; }
+</style>

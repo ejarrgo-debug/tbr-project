@@ -1,0 +1,60 @@
+---
+/**
+ * Countdown to the next trial. Pass a date to run it; without one the
+ * digits keep shuffling ("date to be announced") so nothing is made up.
+ * When a running clock hits zero while someone is watching, the site flips
+ * into championship night mode.
+ */
+import type { Lang } from '../i18n/ui';
+interface Props { target?: Date | string; lang?: Lang; label?: string; title?: string; href?: string; compact?: boolean }
+const { target, lang = 'en', label, title, href, compact = false } = Astro.props;
+const T = {
+  en: { label: 'Next trial', units: ['Days', 'Hours', 'Min', 'Sec'], tba: 'Date to be announced. The clock starts the moment it drops.', at: 'Tip-off', go: 'Open the file' },
+  ar: { label: 'المواجهة القادمة', units: ['يوم', 'ساعة', 'دقيقة', 'ثانية'], tba: 'الموعد يُعلن قريبًا. تبدأ الساعة لحظة الإعلان.', at: 'ضربة البداية', go: 'افتح الملف' },
+}[lang];
+const iso = target ? new Date(target).toISOString() : '';
+const when = target
+  ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' }).format(new Date(target))
+  : '';
+---
+<div class:list={['cd', { 'cd--compact': compact, 'cd--tba': !iso }]} data-countdown data-target={iso || undefined}>
+  <div class="cd__head">
+    <p class="kicker">{label ?? T.label}</p>
+    {title && <p class="cd__title display">{title}</p>}
+  </div>
+  <div class="cd__units" role="timer" aria-live="off" dir="ltr">
+    {T.units.map((u, i) => (
+      <>
+        {i > 0 && <span class="cd__sep" aria-hidden="true"></span>}
+        <div class="cd__u">
+          <span class="cd__n display" data-cd={['d', 'h', 'm', 's'][i]}>{iso ? '00' : '--'}</span>
+          <span class="cd__l mono">{u}</span>
+        </div>
+      </>
+    ))}
+  </div>
+  <div class="cd__foot">
+    <p class="mono muted">{iso ? <><span>{T.at} · </span><time datetime={iso}>{when}</time> <span>(GST)</span></> : T.tba}</p>
+    {href && <a href={href} class="link-arrow">{T.go}</a>}
+  </div>
+</div>
+
+<style>
+  .cd { position: relative; display: grid; gap: 1.6rem; padding: clamp(1.5rem, 3vw, 2.5rem); border: 1px solid var(--rule-2); background:
+    linear-gradient(135deg, rgba(227, 24, 44, 0.08), transparent 40%), var(--pitch); overflow: hidden; isolation: isolate; }
+  .cd::after { content: ''; position: absolute; inset: auto -10% 0 -10%; height: 2px; background: var(--blade); transform: rotate(var(--angle)); transform-origin: center; opacity: 0.5; z-index: -1; top: 50%; }
+  .cd__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; }
+  .cd__title { font-size: var(--t-lg); }
+  .cd__units { display: flex; align-items: stretch; gap: clamp(0.4rem, 1.4vw, 1.2rem); }
+  .cd__u { flex: 1; display: grid; gap: 0.4rem; justify-items: center; padding: 1rem 0.4rem 0.8rem; background: #000; border: 1px solid var(--rule); position: relative; overflow: hidden; }
+  .cd__u::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255, 255, 255, 0.07); }
+  .cd__n { font-size: clamp(2.4rem, 1rem + 5vw, 5.6rem); line-height: 0.9; font-stretch: 80%; font-variant-numeric: tabular-nums; display: inline-block; font-style: normal; }
+  [dir='rtl'] .cd__n { font-family: var(--display); }
+  .cd__l { color: var(--steel); font-size: 0.62rem; }
+  .cd__sep { width: 2px; align-self: center; height: 40%; background: var(--blade); transform: skewX(var(--angle)); box-shadow: 0 0 12px var(--blade); }
+  .cd--tba .cd__n { color: var(--steel-2); }
+  .cd__foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem; }
+  .cd--compact .cd__n { font-size: clamp(2rem, 1rem + 3vw, 3.6rem); }
+  :global(html.night) .cd { border-color: rgba(255, 59, 75, 0.4); box-shadow: 0 0 60px rgba(227, 24, 44, 0.18); }
+  :global(html.night) .cd__n { color: #fff; text-shadow: 0 0 18px rgba(255, 59, 75, 0.7); }
+</style>

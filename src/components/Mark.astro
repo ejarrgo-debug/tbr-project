@@ -1,0 +1,58 @@
+---
+/**
+ * The official TBR logo, from the supplied chrome artwork.
+ * kind: crest (crown + rim) · logo (crest + TBR) · full (+ TRIAL BY RIM)
+ *       letters / crestPart / tagline (cut-out layers used by the opening sequence)
+ * sheen: a light glint masked to the metal. With data-sheen="pointer" on a parent,
+ *        the glint follows the cursor instead of looping.
+ */
+import { getImage } from 'astro:assets';
+import crest from '../assets/tbr-crest.png';
+import logo from '../assets/tbr-logo.png';
+import full from '../assets/tbr-logo-full.png';
+import letters from '../assets/tbr-part-letters.png';
+import crestPart from '../assets/tbr-part-crest.png';
+import tagline from '../assets/tbr-part-tagline.png';
+
+interface Props {
+  kind?: 'crest' | 'logo' | 'full' | 'letters' | 'crestPart' | 'tagline';
+  class?: string;
+  title?: string;
+  sheen?: boolean;
+  eager?: boolean;
+  width?: number;
+  [key: string]: unknown;
+}
+const { kind = 'logo', class: cls = '', title, sheen = false, eager = false, width = 640, ...rest } = Astro.props;
+const src = { crest, logo, full, letters, crestPart, tagline }[kind];
+const img = await getImage({ src, width: Math.min(width, src.width), format: 'webp' });
+const img2x = await getImage({ src, width: Math.min(width * 2, src.width), format: 'webp' });
+---
+<span
+  class:list={['mark', `mark--${kind}`, cls, { 'mark--sheen': sheen }]}
+  style={`--mask:url(${img.src});aspect-ratio:${src.width}/${src.height}`}
+  role={title ? 'img' : undefined}
+  aria-label={title}
+  aria-hidden={title ? undefined : 'true'}
+  {...rest}
+>
+  <img src={img.src} srcset={`${img.src} 1x, ${img2x.src} 2x`} alt="" width={src.width} height={src.height} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable="false" fetchpriority={eager ? 'high' : undefined} />
+  {sheen && <span class="mark__sheen" aria-hidden="true"></span>}
+</span>
+
+<style>
+  .mark { position: relative; display: block; line-height: 0; }
+  .mark img { width: 100%; height: 100%; object-fit: contain; user-select: none; pointer-events: none; }
+  .mark__sheen {
+    position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay;
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.35) 45%, transparent 75%) no-repeat;
+    background-size: 45% 140%;
+    background-position: var(--sx, -60%) var(--sy, 40%);
+    -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat;
+    animation: sheen 6s var(--ease-in-out) infinite;
+  }
+  :global([data-sheen='pointer']) .mark__sheen { animation: none; }
+  @keyframes sheen { 0%, 55% { --sx: -60%; } 85%, 100% { --sx: 160%; } }
+  @property --sx { syntax: '<percentage>'; inherits: true; initial-value: -60%; }
+  @property --sy { syntax: '<percentage>'; inherits: true; initial-value: 40%; }
+</style>

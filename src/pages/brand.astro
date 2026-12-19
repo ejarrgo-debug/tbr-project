@@ -1,0 +1,200 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Mark from '../components/Mark.astro';
+import Icon from '../components/Icon.astro';
+import { colors } from '../lib/brand';
+import { langFromUrl } from '../i18n/ui';
+
+const lang = langFromUrl(Astro.url);
+const T = {
+  en: {
+    title: 'Brand & Press Kit', desc: 'The TBR — Trial By Rim identity: the crowned rim logo, the Night Trial palette, typography, motion and brand assets.',
+    kicker: 'Brand identity', index: 'Press kit · v4', h: 'Night', ho: 'trial.',
+    lead: 'Every match is a trial held under floodlights. Chrome is the trophy, bone is the case file, black is the arena, and the red slash from the logo is the blade that cuts through all of it.',
+    logoAria: 'Primary logo', logoTitle: 'TBR — Trial By Rim primary logo',
+    roles: ['The arena. Every TBR surface starts in the dark.', 'The trophy. Primary type and the metal of the logo. A gradient, never flat grey.', 'The slash. Reserved for the decisive moment: the verdict, live, the call to action.', 'The case file. Editorial pages, documents, the record.', 'Metadata, captions and quiet interface.'],
+    anatomy: [
+      { k: 'The crown', t: 'Legacy. The title every trial is played for.' },
+      { k: 'The rim arc', t: 'The game itself: ball and rim in one sweep.' },
+      { k: 'Blade letters', t: 'TBR cut with forward-leaning edges. Never soft.' },
+      { k: 'The slash', t: "One red cut at 17°. The verdict. It became the site's blade." },
+    ],
+    lsK: 'Logo system', lsT: 'One mark.', lsTS: 'Every surface.',
+    vars: ['Compact · on Void', 'Compact · on Blade', 'Compact · ink on Bone', 'Crest · small sizes'],
+    coK: 'Colour', coT: 'Five colours.', coTS: 'One verdict.',
+    tyK: 'Typography', tyT: 'Type that', tyTS: 'stretches.',
+    disp: 'Display · Anybody, variable width 50–150 · italic 850', sample: 'Prove your game', sampleAria: 'Editable type sample', width: 'Width', widthAria: 'Font width',
+    dispL: "The width axis is the brand's motion: headlines stretch as you scroll and swell on hover, like a player exploding off the dribble.",
+    serifK: 'Editorial accent · Instrument Serif italic', serifS: 'the voice of the story.', bodyK: 'Body · Archivo', bodyS: 'Clean, sturdy and readable at every size, from captions to long-form features.',
+    arK: 'Arabic · Noto Kufi Arabic + IBM Plex Sans Arabic', arS: 'أثبت لعبك',
+    dataK: 'Data · JetBrains Mono',
+    moK: 'Motion', moT: 'The blade', moTS: 'moves first.',
+    motion: [
+      ["Cut, don't fade.", 'Transitions are diagonal wipes at the slash angle (17°). Pages change like a defender beaten off the dribble.'],
+      ['Lights on.', 'Scenes open as floodlights warm up, one bank at a time. On championship nights the whole site switches to its live look.'],
+      ['Stretch on effort.', 'Type widens with scroll and hover; never bounces, never spins.'],
+      ['Sound is opt-in.', 'Every sound is synthesized in the browser and starts muted. The visitor turns the crowd on.'],
+      ['Respect the viewer.', 'With reduced motion turned on, everything is still, and nothing is lost.'],
+    ],
+    dlK: 'Downloads', dlT: 'Brand', dlO: 'assets.', dlL: 'For press and partners. Please follow the clear-space and colour rules above.',
+    dls: ['Primary logo · with TRIAL BY RIM', 'Compact logo · TBR', 'Crest · crown and rim', 'Social avatar · 1080px'],
+  },
+  ar: {
+    title: 'الهوية والملف الصحفي', desc: 'هوية TBR — Trial By Rim: شعار الحلقة المتوّجة، وألوان ليلة المواجهة، والخطوط، والحركة، وملفات الهوية.',
+    kicker: 'هوية العلامة', index: 'الملف الصحفي · v4', h: 'ليلة', ho: 'المواجهة.',
+    lead: 'كل مباراة محاكمة تُعقد تحت الأضواء الكاشفة. الكروم هو الكأس، والعاجي هو ملف القضية، والأسود هو الساحة، والخط الأحمر من الشعار هو النصل الذي يشق كل ذلك.',
+    logoAria: 'الشعار الرئيسي', logoTitle: 'الشعار الرئيسي لـ TBR — Trial By Rim',
+    roles: ['الساحة. كل سطح في TBR يبدأ من الظلام.', 'الكأس. الخط الرئيسي ومعدن الشعار. تدرّج لوني، وليس رماديًا مسطحًا أبدًا.', 'الخط القاطع. مخصص للحظة الحاسمة: الحكم، والبث المباشر، والدعوة إلى الفعل.', 'ملف القضية. الصفحات التحريرية والوثائق والسجل.', 'البيانات الوصفية والتعليقات والواجهة الهادئة.'],
+    anatomy: [
+      { k: 'التاج', t: 'الإرث. اللقب الذي تُلعب من أجله كل مواجهة.' },
+      { k: 'قوس الحلقة', t: 'اللعبة نفسها: الكرة والحلقة في حركة واحدة.' },
+      { k: 'حروف النصل', t: 'حروف TBR بحواف مائلة إلى الأمام. لا ليونة أبدًا.' },
+      { k: 'الخط القاطع', t: 'قطع أحمر واحد بزاوية 17°. الحكم. وقد أصبح نصل الموقع.' },
+    ],
+    lsK: 'نظام الشعار', lsT: 'علامة واحدة.', lsTS: 'لكل سطح.',
+    vars: ['مختصر · على الأسود', 'مختصر · على الأحمر', 'مختصر · حبر على العاجي', 'الشعار المصغّر · للأحجام الصغيرة'],
+    coK: 'الألوان', coT: 'خمسة ألوان.', coTS: 'حكم واحد.',
+    tyK: 'الخطوط', tyT: 'خط', tyTS: 'يتمدد.',
+    disp: 'العناوين · Anybody، عرض متغير 50–150 · مائل 850', sample: 'Prove your game', sampleAria: 'نموذج خط قابل للتعديل', width: 'العرض', widthAria: 'عرض الخط',
+    dispL: 'محور العرض هو حركة العلامة: العناوين تتمدد مع التمرير وتنتفخ عند المرور، مثل لاعب ينطلق من المراوغة.',
+    serifK: 'لمسة تحريرية · Instrument Serif مائل', serifS: 'the voice of the story.', bodyK: 'النص · Archivo', bodyS: 'Clean, sturdy and readable at every size.',
+    arK: 'العربية · Noto Kufi Arabic مع IBM Plex Sans Arabic', arS: 'أثبت لعبك',
+    dataK: 'البيانات · JetBrains Mono',
+    moK: 'الحركة', moT: 'النصل', moTS: 'يتحرك أولًا.',
+    motion: [
+      ['اقطع، لا تتلاشَ.', 'الانتقالات مسحات قطرية بزاوية الخط القاطع (17°). تتبدل الصفحات كمدافع تجاوزه المهاجم.'],
+      ['الأضواء تشتعل.', 'تُفتتح المشاهد كما تسخن الأضواء الكاشفة، مجموعة تلو الأخرى. وفي ليالي البطولات يتحول الموقع كله إلى وضعه المباشر.'],
+      ['تمدّد مع الجهد.', 'يتسع الخط مع التمرير والمرور؛ لا يرتد ولا يدور أبدًا.'],
+      ['الصوت اختياري.', 'كل صوت يُولَّد داخل المتصفح ويبدأ صامتًا. الزائر هو من يشغّل الجمهور.'],
+      ['احترم المشاهد.', 'عند تفعيل تقليل الحركة، يسكن كل شيء، ولا يضيع شيء.'],
+    ],
+    dlK: 'التنزيلات', dlT: 'ملفات', dlO: 'الهوية.', dlL: 'للصحافة والشركاء. يرجى الالتزام بقواعد المساحة والألوان أعلاه.',
+    dls: ['الشعار الرئيسي · مع TRIAL BY RIM', 'الشعار المختصر · TBR', 'الشعار المصغّر · التاج والحلقة', 'صورة الحسابات · 1080px'],
+  },
+}[lang];
+const palette = [
+  { name: 'Void', hex: colors.void, bg: colors.void, fg: colors.chrome },
+  { name: 'Chrome', hex: '#FFFFFF → #3A3B42', bg: 'var(--chrome-grad)', fg: colors.void },
+  { name: 'Blade', hex: colors.blade, bg: colors.blade, fg: '#fff' },
+  { name: 'Bone', hex: colors.bone, bg: colors.bone, fg: colors.ink },
+  { name: 'Steel', hex: colors.steel, bg: colors.steel, fg: colors.void },
+].map((c, i) => ({ ...c, role: T.roles[i] }));
+const files = ['tbr-logo-full.png', 'tbr-logo.png', 'tbr-crest.png', 'tbr-avatar-1080.png'];
+const varBgs = ['background:var(--void)', 'background:var(--blade)', '', 'background:var(--pitch)'];
+---
+<BaseLayout title={T.title} description={T.desc}>
+  <PageHero kicker={T.kicker} index={T.index} title={T.h} outline={T.ho} motif="rim" lead={T.lead} />
+
+  <section class="show" data-sheen="pointer" aria-label={T.logoAria}>
+    <div class="show__beam" aria-hidden="true"></div>
+    <div class="wrap show__inner" data-tilt>
+      <Mark kind="full" width={1200} sheen title={T.logoTitle} />
+    </div>
+    <ol class="wrap anatomy" role="list">
+      {T.anatomy.map((a, i) => <li data-reveal style={`--d:${i * 80}`}><span class="mono blade-text">{String(i + 1).padStart(2, '0')}</span><h3 class="display">{a.k}</h3><p class="muted">{a.t}</p></li>)}
+    </ol>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="shead"><p class="kicker">{T.lsK}</p><h2 class="display h2" data-split>{T.lsT} <span class="serif">{T.lsTS}</span></h2></div>
+      <div class="vars">
+        <figure class="var" style={varBgs[0]}><Mark kind="logo" width={500} sheen /><figcaption class="mono">{T.vars[0]}</figcaption></figure>
+        <figure class="var" style={varBgs[1]}><Mark kind="logo" width={500} /><figcaption class="mono">{T.vars[1]}</figcaption></figure>
+        <figure class="var var--bone"><Mark kind="logo" width={500} class="var__dark" /><figcaption class="mono">{T.vars[2]}</figcaption></figure>
+        <figure class="var" style={varBgs[3]}><Mark kind="crest" width={400} class="var__crest" /><figcaption class="mono">{T.vars[3]}</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-bone">
+    <div class="wrap">
+      <div class="shead"><p class="kicker">{T.coK}</p><h2 class="display h2" data-split>{T.coT} <span class="serif">{T.coTS}</span></h2></div>
+      <ul class="swatches" role="list">
+        {palette.map((c, i) => (
+          <li class="sw" style={`background:${c.bg};color:${c.fg};--d:${i * 70}`} data-reveal>
+            <span class="display sw__name ltr" lang="en">{c.name}</span>
+            <span class="mono ltr">{c.hex}</span>
+            <p class="sw__role">{c.role}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="shead"><p class="kicker">{T.tyK}</p><h2 class="display h2" data-split>{T.tyT} <span class="serif">{T.tyTS}</span></h2></div>
+      <div class="spec">
+        <div class="spec__main">
+          <p class="mono muted">{T.disp}</p>
+          <p class="display spec__sample ltr" lang="en" data-spec-sample contenteditable="true" spellcheck="false" aria-label={T.sampleAria}>{T.sample}</p>
+          <label class="spec__ctl mono"><span>{T.width}</span><input type="range" min="50" max="150" value="110" data-spec-range aria-label={T.widthAria} /><output data-spec-out>110%</output></label>
+          <p class="muted">{T.dispL}</p>
+        </div>
+        <div class="spec__side">
+          <div><p class="mono muted">{T.arK}</p><p class="spec__arabic" lang="ar" dir="rtl">{T.arS}</p></div>
+          <div><p class="mono muted">{T.serifK}</p><p class="serif spec__serif" lang="en">{T.serifS}</p></div>
+          <div><p class="mono muted">{T.bodyK}</p><p lang={lang === 'ar' ? 'en' : undefined}>{T.bodyS}</p></div>
+          <div><p class="mono muted">{T.dataK}</p><p class="mono ltr">DOCKET Nº 001 · 00:07.4s · UAE</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-bone">
+    <div class="wrap motion">
+      <div><p class="kicker">{T.moK}</p><h2 class="display h2" data-split>{T.moT} <span class="serif">{T.moTS}</span></h2></div>
+      <ul class="motion__list" role="list">
+        {T.motion.map(([b, t]) => <li><b>{b}</b> {t}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="dl-title">
+    <div class="wrap">
+      <div class="shead shead--split"><p class="kicker">{T.dlK}</p><h2 class="display h2" id="dl-title">{T.dlT} <span class="outline-text chrome">{T.dlO}</span></h2><p class="muted">{T.dlL}</p></div>
+      <ul class="dl" role="list">
+        {files.map((f, i) => <li><a href={`/brand/${f}`} download><span>{T.dls[i]}</span><span class="mono muted">PNG</span><Icon name="arrow" /></a></li>)}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .spec__arabic { font-family: var(--ar-display); font-weight: 800; font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.2; }
+  .show { position: relative; padding-block: 4rem 6rem; overflow: hidden; }
+  .show__beam { position: absolute; inset: 0; background: radial-gradient(ellipse 40% 70% at 50% 0%, rgba(255, 253, 246, 0.16), transparent 70%); pointer-events: none; }
+  .show__inner { position: relative; max-width: 1000px; }
+  .anatomy { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 4rem; }
+  .anatomy li { display: grid; gap: 0.5rem; border-top: 1px solid var(--rule-2); padding-top: 1rem; }
+  .anatomy h3 { font-size: 1.5rem; }
+  .vars { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+  .var { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; padding: 15%; clip-path: var(--notch); }
+  .var--bone { background: var(--bone); color: var(--ink); }
+  .var :global(.var__dark) { filter: brightness(0.15) contrast(1.6); }
+  .var :global(.var__crest) { width: 60%; }
+  .var figcaption { position: absolute; left: 1rem; bottom: 0.8rem; }
+  .swatches { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .sw { display: grid; gap: 0.6rem; align-content: end; min-height: 320px; padding: 1.4rem; clip-path: var(--notch); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+  .sw__name { font-size: 2.4rem; }
+  .sw__role { font-size: var(--t-sm); }
+  .spec { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .spec { grid-template-columns: 1.5fr 1fr; } }
+  .spec__main { display: grid; gap: 1.5rem; }
+  .spec__sample { font-size: clamp(3rem, 1rem + 7vw, 9rem); font-stretch: var(--w, 110%); outline: none; min-height: 1em; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .spec__ctl { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; }
+  .spec__ctl input { accent-color: var(--blade); width: 100%; height: 44px; }
+  .spec__side { display: grid; gap: 2rem; align-content: start; }
+  .spec__side > div { display: grid; gap: 0.5rem; border-top: 1px solid var(--rule-2); padding-top: 1rem; }
+  .spec__serif { font-size: 2.6rem; line-height: 1; }
+  .motion { display: grid; gap: 3rem; }
+  @media (min-width: 1000px) { .motion { grid-template-columns: 1fr 1.2fr; } }
+  .motion__list { display: grid; gap: 1.4rem; }
+  .motion__list li { border-top: 2px solid var(--ink); padding-top: 1rem; }
+  .motion__list b { font-family: var(--display); font-style: italic; text-transform: uppercase; font-stretch: 115%; display: block; font-size: 1.3rem; }
+  .dl { border-bottom: 1px solid var(--rule-2); }
+  .dl a { display: grid; grid-template-columns: 1fr auto auto; gap: 1.5rem; align-items: center; padding: 1.3rem 0; border-top: 1px solid var(--rule-2); font-weight: 600; transition: padding 0.4s var(--ease-out), color 0.3s; }
+  .dl a:hover { padding-left: 1rem; color: var(--blade-hot); }
+</style>

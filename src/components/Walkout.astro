@@ -1,0 +1,91 @@
+---
+/**
+ * WALKOUT: each athlete page opens like a fight-night entrance.
+ * Lights out, a riser, smoke, two spotlights cross, a tunnel of LED lines
+ * rushes past, then the name slams in (sub boom, flash, sparks) with the
+ * athlete's card. Plays once per athlete per visit; skippable (click, any key).
+ * Under reduced motion it is not shown at all. Logic: src/scripts/walkout.ts
+ */
+import type { Lang } from '../i18n/ui';
+import Mark from './Mark.astro';
+interface Props { name: string; nickname?: string; city: string; style: string; seat: number; id: string; lang?: Lang; sample?: boolean }
+const { name, nickname, city, style, seat, id, lang = 'en', sample = false } = Astro.props;
+const T = {
+  en: { presents: 'TBR presents', seat: 'Founding class · Seat', from: 'Out of', style: 'Style', skip: 'Skip intro', sample: 'Sample profile' },
+  ar: { presents: 'TBR تقدّم', seat: 'دفعة التأسيس · المقعد', from: 'من', style: 'الأسلوب', skip: 'تخطَّ المقدمة', sample: 'ملف نموذجي' },
+}[lang];
+const words = name.split(/\s+/);
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<div class="wo" data-walkout={id} data-lang={lang} aria-hidden="true">
+  <div class="wo__bg"></div>
+  <div class="wo__tunnel">{Array.from({ length: 14 }, (_, i) => <i style={`--i:${i}`}></i>)}</div>
+  <div class="wo__smoke">{[0, 1, 2, 3].map((i) => <span style={`--s:${i}`}></span>)}</div>
+  <div class="wo__spot wo__spot--a"></div>
+  <div class="wo__spot wo__spot--b"></div>
+  <div class="wo__crest"><Mark kind="crest" width={700} /></div>
+  <div class="wo__stage">
+    <p class="wo__presents mono">{T.presents}</p>
+    <p class="wo__seat mono">{T.seat} {pad(seat)}{sample && <span> · {T.sample}</span>}</p>
+    <h2 class="wo__name display">
+      {words.map((w) => <span class="wo__word"><span class="wo__wi">{lang === 'ar' ? w : [...w].map((c) => <span class="wo__ch">{c}</span>)}</span></span>)}
+    </h2>
+    {nickname && <p class="wo__nick serif">{lang === 'ar' ? `«${nickname}»` : `“${nickname}”`}</p>}
+    <div class="wo__facts mono"><span>{T.from} <b>{city}</b></span><span class="wo__bar"></span><span>{T.style} <b>{style}</b></span></div>
+  </div>
+  <canvas class="wo__sparks"></canvas>
+  <div class="wo__flash"></div>
+  <div class="wo__slash"></div>
+  <div class="wo__half wo__half--a"></div>
+  <div class="wo__half wo__half--b"></div>
+  <button class="wo__skip mono" type="button" data-walkout-skip tabindex="-1">{T.skip}</button>
+</div>
+
+<style>
+  .wo { display: none; position: fixed; inset: 0; z-index: 135; overflow: hidden; color: var(--chrome); cursor: pointer; }
+  :global(.walkout-on) .wo { display: block; animation: wo-safety 0.01s 9s forwards; }
+  @keyframes wo-safety { to { visibility: hidden; } }
+  .wo__bg { position: absolute; inset: 0; background: #000; }
+  .wo__tunnel { position: absolute; inset: 0; perspective: 600px; perspective-origin: 50% 46%; opacity: 0; }
+  .wo__tunnel i {
+    position: absolute; left: 50%; top: 50%; width: 220vmax; height: 2px; margin-left: -110vmax;
+    background: linear-gradient(90deg, transparent, rgba(227, 24, 44, 0.9) 30%, #fff 50%, rgba(227, 24, 44, 0.9) 70%, transparent);
+    transform: rotateX(80deg) translateZ(calc(var(--i) * -140px)) translateY(calc(var(--i) * 40px));
+    animation: wo-rush 0.9s linear infinite; animation-delay: calc(var(--i) * -64ms); box-shadow: 0 0 20px rgba(227, 24, 44, 0.8);
+  }
+  @keyframes wo-rush { from { transform: translate3d(0, 34vh, -1800px) rotateX(82deg); opacity: 0; } 30% { opacity: 1; } to { transform: translate3d(0, 60vh, 400px) rotateX(82deg); opacity: 0; } }
+  .wo__smoke { position: absolute; inset: 0; opacity: 0; }
+  .wo__smoke span { position: absolute; width: 90vmax; height: 50vmax; left: calc(-20vmax + var(--s) * 18vmax); bottom: -20vmax; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(200, 200, 215, 0.22), rgba(120, 120, 135, 0.08) 60%, transparent); filter: blur(30px);
+    animation: wo-smoke calc(9s + var(--s) * 2s) ease-in-out infinite alternate; }
+  @keyframes wo-smoke { to { transform: translate3d(calc(8vmax - var(--s) * 4vmax), -14vmax, 0) scale(1.25); } }
+  .wo__spot { position: absolute; top: -10vh; width: 60vmax; height: 140vh; opacity: 0; mix-blend-mode: screen;
+    background: radial-gradient(ellipse 22% 85% at 50% 0%, rgba(255, 253, 246, 0.5), rgba(255, 253, 246, 0.06) 55%, transparent 75%); transform-origin: 50% 0; }
+  .wo__spot--a { left: -10vmax; transform: rotate(-28deg); }
+  .wo__spot--b { right: -10vmax; transform: rotate(28deg); }
+  .wo__crest { position: absolute; left: 50%; top: 46%; width: min(70vw, 700px); transform: translate(-50%, -50%); opacity: 0; filter: blur(2px); }
+  .wo__stage { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 1.1rem; padding: var(--gutter); }
+  .wo__presents { color: var(--steel); letter-spacing: 0.4em; opacity: 0; }
+  .wo__seat { color: var(--blade-hot); opacity: 0; }
+  .wo__name { font-size: clamp(3.4rem, 1rem + 11vw, 13rem); line-height: 0.84; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.25em; font-stretch: 92%; }
+  .wo__word { display: block; }
+  .wo__wi { display: inline-block; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 30px rgba(255, 59, 75, 0.35)); }
+  .wo__wi:has(.wo__ch) { background: none; }
+  .wo__ch { display: inline-block; background: var(--chrome-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wo__nick { font-size: var(--t-xl); color: var(--chrome-2); opacity: 0; }
+  .wo__facts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem 1.2rem; color: var(--steel); opacity: 0; }
+  .wo__facts b { color: var(--chrome); font-weight: 500; }
+  .wo__bar { width: 34px; height: 2px; background: var(--blade); transform: skewX(var(--angle)); }
+  .wo__sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .wo__flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .wo__slash { position: absolute; left: 50%; top: 50%; width: 6px; height: 170vh; margin: -85vh 0 0 -3px; background: var(--blade); box-shadow: 0 0 40px 10px rgba(227, 24, 44, 0.6); transform: rotate(17deg) scaleY(0); }
+  [dir='rtl'] .wo__slash { transform: rotate(-17deg) scaleY(0); }
+  .wo__half { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  .wo__half--a { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); }
+  .wo__half--b { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+  .wo__skip { position: absolute; right: var(--gutter); bottom: 1.6rem; color: var(--steel); min-height: 44px; padding: 0 0.5rem; }
+  [dir='rtl'] .wo__skip { right: auto; left: var(--gutter); }
+  .wo__skip:hover { color: var(--chrome); }
+  [dir='rtl'] .wo__name { font-family: var(--ar-display); font-stretch: 100%; line-height: 1.15; }
+  [dir='rtl'] .wo__presents { letter-spacing: 0; }
+</style>

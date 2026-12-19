@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { langFromUrl, l } from '../i18n/ui';
+const lang = langFromUrl(Astro.url);
+const T = {
+  en: { title: 'Out of bounds', k: 'Error 404 · Out of bounds', a: 'Out of', b: 'bounds.', lead: 'This page stepped over the line. Inbound the ball and try again.', home: 'Back to centre court', ev: 'See events' },
+  ar: { title: 'خارج الملعب', k: 'خطأ 404 · خارج الملعب', a: 'خارج', b: 'الملعب.', lead: 'هذه الصفحة تجاوزت الخط. أعد إدخال الكرة وحاول مجددًا.', home: 'العودة إلى منتصف الملعب', ev: 'شاهد البطولات' },
+}[lang];
+---
+<BaseLayout title={T.title} noindex>
+  <section class="oob">
+    <p class="kicker">{T.k}</p>
+    <h1 class="display oob__title"><span class="chrome-text">{T.a}</span><br /><span class="outline-text chrome">{T.b}</span></h1>
+    <p class="lead muted">{T.lead}</p>
+    <div class="btn-row">
+      <a href={l('/', lang)} class="btn btn--blade" data-magnetic>{T.home} <Icon name="arrow" /></a>
+      <a href={l('/events/', lang)} class="btn btn--ghost">{T.ev}</a>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .oob { min-height: 100svh; display: grid; align-content: center; gap: 2rem; padding: calc(var(--header-h) + 3rem) var(--gutter) 5rem; position: relative; overflow: hidden; }
+  .oob::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: 62%; width: 4px; background: var(--blade); box-shadow: 0 0 40px 6px rgba(227, 24, 44, .5); transform: rotate(17deg); }
+  .oob__title { font-size: clamp(4rem, 1rem + 13vw, 16rem); }
+</style>

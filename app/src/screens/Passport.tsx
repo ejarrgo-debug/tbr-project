@@ -122,7 +122,7 @@ export default function Passport() {
               {!isMine && (role === 'scout' || role === 'academy' || role === 'coach') && <button className={`btn ${listed ? 'btn-chrome' : 'btn-blade'}`} onClick={async () => { await setShortlist(userId!, p.id, !listed); toast(listed ? 'Removed from shortlist' : 'Added to shortlist'); }}>{listed ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{listed ? 'Shortlisted' : 'Shortlist'}</button>}
               {!isMine && coach && <button className="btn btn-ghost" onClick={() => setEdit('eval')}>Evaluate</button>}
               {isMine && <button className="btn btn-ghost" onClick={() => setEdit('profile')}>Edit profile</button>}
-              <button className="btn btn-ghost" onClick={async () => { const url = `${location.origin}/#/passport/${p.id}`; try { if (navigator.share) await navigator.share({ title: `${p.name} · TBR Passport`, url }); else { await navigator.clipboard.writeText(url); toast('Passport link copied'); } } catch { /* cancelled */ } }}><Share2 size={16} aria-hidden="true" />Share</button>
+              <button className="btn btn-ghost" onClick={async () => { const url = `${location.origin}/passport/${p.id}`; try { if (navigator.share) await navigator.share({ title: `${p.name} · TBR Passport`, url }); else { await navigator.clipboard.writeText(url); toast('Passport link copied'); } } catch { /* cancelled */ } }}><Share2 size={16} aria-hidden="true" />Share</button>
             </div>
           </Rise>
           {can1v1 && st && p.games >= 0 && <Rise><p className="muted" style={{ fontSize: '.8rem', marginTop: 10 }}>Win {st.win >= 0 ? '+' : ''}{st.win}, lose {st.loss} rating points against {p.name.split(' ')[0]}.</p></Rise>}

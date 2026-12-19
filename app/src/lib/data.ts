@@ -28,12 +28,13 @@ export function useCourts(): { courts: Court[]; source: Source } {
 }
 
 export function useRuns(): Run[] {
-  const [runs, setRuns] = useState<Run[]>(RUNS);
+  // With a backend connected, show real runs only (an empty list is honest); demo runs are for the no-backend preview.
+  const [runs, setRuns] = useState<Run[]>(supabase ? [] : RUNS);
   useEffect(() => {
     if (!supabase) return;
     supabase.from('runs').select('*').gte('starts_at', new Date().toISOString()).order('starts_at').then(({ data, error }) => {
-      if (error || !data?.length) return;
-      setRuns(data.map((r) => {
+      if (error) { setRuns(RUNS); return; }
+      setRuns((data ?? []).map((r) => {
         const mins = Math.round((new Date(r.starts_at).getTime() - Date.now()) / 60000);
         return { id: r.id, courtId: r.court_id, host: 'Host', hostId: r.host_id, when: new Date(r.starts_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }), startsInMin: mins, format: r.format, level: r.level ?? 'Open', spots: r.spots ?? 10, filled: 0, minRating: r.min_rating ?? undefined, fee: r.fee_aed ?? undefined };
       }));

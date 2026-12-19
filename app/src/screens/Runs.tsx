@@ -99,7 +99,7 @@ export default function Runs() {
 
       <section className="section">
         <div className="row between" style={{ marginBottom: 12 }}><h2 className="display h3">All runs</h2>{source === 'demo' ? <DemoFlag /> : <span className="tag win">Live</span>}</div>
-        <div className="card">{runs.map((r) => <RunRow key={r.id} r={r} c={court(r.courtId)} showCourt joined={joinedRuns.includes(r.id)} onJoin={() => { joinRun(r.id); toast('You’re in. Host has been notified.'); }} />)}</div>
+        <div className="card">{runs.length === 0 && <p className="muted" style={{ padding: 12 }}>No runs scheduled yet. Tap <strong>Host</strong> to start the first one at any court.</p>}{runs.map((r) => <RunRow key={r.id} r={r} c={court(r.courtId)} showCourt joined={joinedRuns.includes(r.id)} onJoin={() => { joinRun(r.id); toast('You’re in. Host has been notified.'); }} />)}</div>
       </section>
 
       <Sheet open={host} onClose={() => setHost(false)} label="Host a run">

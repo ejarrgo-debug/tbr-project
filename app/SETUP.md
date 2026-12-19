@@ -10,8 +10,7 @@ The court map uses **MapLibre + OpenFreeMap** (OpenStreetMap data): free, no acc
 ## 2. Supabase (accounts + database), about 15 minutes
 
 1. Sign up at supabase.com, create a project (region: closest to the UAE, e.g. Mumbai or Frankfurt).
-2. SQL Editor > paste all of `supabase/schema.sql` > Run.
-3. Optional: paste `supabase/seed.sql` > Run, so the map has demo courts until real ones are added.
+2. SQL Editor > New query > paste all of `supabase/setup.sql` (schema, community tables and demo courts in one file) > Run, once.
 4. Project Settings > API: copy **Project URL** and the **anon public** key into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 5. Authentication > URL Configuration: Site URL = your live domain (or `http://localhost:5173` for now), and add the same under Redirect URLs.
 6. Optional "Continue with Google": Authentication > Providers > Google, using an OAuth client from the same Google Cloud project.

@@ -1,6 +1,9 @@
 # Publishing TBR to Google Play and the App Store
 
-The app is a React web app wrapped with [Capacitor](https://capacitorjs.com). The wrapper projects are already in this folder:
+The store apps are a thin native shell ([Capacitor](https://capacitorjs.com)) that opens the live TBR website (`LIVE_URL` in `capacitor.config.ts`).
+**Hassan updates the product from GitHub; every change goes live to all phones on their next open, with no store upload.**
+A new store upload is only needed to change the shell itself (icon, name, permissions, native plugins), maybe a couple of times a year.
+The wrapper projects are already in this folder:
 
 - `android/` : Android Studio project (makes the **AAB** that Google Play wants, or an APK for testing)
 - `ios/` : Xcode project (makes the **IPA** for the App Store, Mac only)
@@ -10,8 +13,8 @@ App id: `ae.tbr.app` · App name: TBR (change in `capacitor.config.ts` before th
 ## 0. One-time setup
 
 1. Install Node 20+ and run `npm install` in this folder.
-2. Create `.env` from `.env.example` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the publishable key only, never the secret key). These are baked into the build.
-3. In Supabase > Authentication > URL Configuration, the web address is enough; the apps sign in with email and password.
+2. No keys are needed: the shell loads the live site, which already has its settings.
+3. Quick Android test without installing anything: GitHub > Actions > "Android build" > the latest run > download the `TBR-android-test-apk` file.
 
 ## 1. Android (Google Play)
 

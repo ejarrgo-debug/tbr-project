@@ -23,6 +23,10 @@ import Courts from './screens/Courts';
 import TalentRadar from './screens/TalentRadar';
 import Federation from './screens/Federation';
 import Events, { EventDetail } from './screens/Events';
+import Scene from './screens/Scene';
+import Academies, { AcademyProfile } from './screens/Academies';
+import Groups from './screens/Groups';
+import Studio from './screens/Studio';
 
 function Routed() {
   const loc = useLocation();
@@ -53,6 +57,11 @@ function Routed() {
             <Route path="/federation" element={<Federation />} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id" element={<EventDetail />} />
+            <Route path="/scene" element={<Scene />} />
+            <Route path="/academies" element={<Academies />} />
+            <Route path="/academies/:id" element={<AcademyProfile />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/studio" element={<Studio />} />
             <Route path="*" element={<Home />} />
           </Routes>
         </motion.div>

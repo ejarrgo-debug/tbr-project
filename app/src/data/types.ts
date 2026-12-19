@@ -79,4 +79,4 @@ export type TBREvent = { id: string; name: string; kind: 'Championship' | 'Quali
 
 export type Challenge = { id: string; fromId: string; toId: string; courtId: string; when: string; status: 'pending' | 'accepted' | 'declined' | 'played'; mode: '1v1'; firstTo: number; message?: string };
 
-export type Notification = { id: string; kind: 'challenge' | 'run' | 'report' | 'booking' | 'rating' | 'event' | 'scout'; text: string; ago: string; unread: boolean; to?: string };
+export type Notification = { id: string; kind: 'challenge' | 'run' | 'report' | 'booking' | 'rating' | 'event' | 'scout' | 'social'; text: string; ago: string; unread: boolean; to?: string };

@@ -1,6 +1,6 @@
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bookmark, BookmarkCheck, Crown, Globe, Play, Plane, RotateCcw, School, Share2, ShieldCheck, Swords } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Crown, Globe, Play, Plane, RotateCcw, School, Share2, ShieldCheck, Swords, UserCheck, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ME, academy, court, player } from '../data/mock';
@@ -74,7 +74,7 @@ export default function Passport() {
   const { id } = useParams();
   const p = player(id) ?? ME;
   const isMe = p.id === 'p0';
-  const { myRating, myHistory, myLog, shortlist, toggleShortlist, toast, role, sendChallenge } = useApp();
+  const { myRating, myHistory, myLog, shortlist, toggleShortlist, toast, role, sendChallenge, friends, toggleFriend } = useApp();
   const rating = isMe ? myRating : p.rating1v1;
   const history = isMe ? myHistory : p.history;
   const log = isMe ? myLog : p.log;
@@ -91,10 +91,12 @@ export default function Passport() {
           <Rise><div className="row between"><div className="mono kicker">{isMe ? 'Your Passport' : 'Player Passport'}</div><DemoFlag /></div></Rise>
           <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={rating} /></div></Rise>
           <Rise><div style={{ marginTop: 10 }}><Verifications list={p.verifications} /></div></Rise>
+          {academy(p.academyId) && <Rise><Link to={`/academies/${p.academyId}`} className="card hover row between" style={{ marginTop: 12, padding: '10px 14px' }}><span className="row" style={{ gap: 10 }}><Avatar name={academy(p.academyId)!.name} size={34} /><span><span className="mono muted" style={{ display: 'block' }}>Trains at</span><strong>{academy(p.academyId)!.name}</strong></span></span><span className="muted">View academy →</span></Link></Rise>}
           <Rise>
             <div className="row wrap-row" style={{ marginTop: 16 }}>
               {!isMe && role === 'player' && <button className="btn btn-blade" onClick={() => { sendChallenge({ fromId: 'p0', toId: p.id, courtId: 'c1', when: 'Tomorrow 20:00', mode: '1v1', firstTo: 11 }); toast(`Challenge sent to ${p.name.split(' ')[0]}`); nav('/play'); }}><span className="shine" /><Swords size={16} aria-hidden="true" />Challenge · +{st.win}/{st.loss}</button>}
               {!isMe && (role === 'scout' || role === 'academy' || role === 'federation') && <button className={`btn ${listed ? 'btn-chrome' : 'btn-blade'}`} onClick={() => { toggleShortlist(p.id); toast(listed ? 'Removed from shortlist' : 'Added to shortlist'); }}>{listed ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{listed ? 'Shortlisted' : 'Shortlist'}</button>}
+              {!isMe && role === 'player' && <button className="btn btn-ghost" aria-pressed={friends.includes(p.id)} onClick={() => { toggleFriend(p.id); toast(friends.includes(p.id) ? `Removed ${p.name.split(' ')[0]} from your circle` : `${p.name.split(' ')[0]} added to your circle`); }}>{friends.includes(p.id) ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}{friends.includes(p.id) ? 'In your circle' : 'Add friend'}</button>}
               {isMe && <Link to="/reel/latest" className="btn btn-blade"><span className="shine" /><Play size={16} aria-hidden="true" />Latest reel</Link>}
               <button className="btn btn-ghost" onClick={async () => { const url = location.href; try { if (navigator.share) await navigator.share({ title: `${p.name} · TBR Passport`, url }); else { await navigator.clipboard.writeText(url); toast('Passport link copied'); } } catch { /* cancelled */ } }}><Share2 size={16} aria-hidden="true" />Share</button>
             </div>

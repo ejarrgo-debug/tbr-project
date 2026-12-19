@@ -1,7 +1,7 @@
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, CalendarDays, ChevronRight, ClipboardCheck, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -23,24 +23,24 @@ export const ROLES: { id: Role; label: string; blurb: string; Icon: typeof House
 
 const TABS: Record<Role, Item[]> = {
   player: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/runs', label: 'Runs', Icon: MapPin }, { to: '/play', label: 'Play', Icon: Swords },
-    { to: '/rankings', label: 'Ranks', Icon: Crown }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
+    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/scene', label: 'Scene', Icon: Flame }, { to: '/play', label: 'Play', Icon: Swords },
+    { to: '/runs', label: 'Runs', Icon: MapPin }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
   ],
   parent: [
     { to: '/', label: 'Home', Icon: House, end: true }, { to: '/reports', label: 'Reports', Icon: FileText }, { to: '/coaches', label: 'Coaches', Icon: GraduationCap },
-    { to: '/events', label: 'Events', Icon: Trophy }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
+    { to: '/academies', label: 'Academies', Icon: Building }, { to: '/passport/p0', label: 'Passport', Icon: UserRound },
   ],
   coach: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/coach-hq', label: 'Schedule', Icon: CalendarDays }, { to: '/coach-hq/evaluate', label: 'Evaluate', Icon: ClipboardCheck },
-    { to: '/coaches', label: 'Market', Icon: GraduationCap }, { to: '/courts', label: 'Courts', Icon: Warehouse },
+    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/coach-hq', label: 'Schedule', Icon: CalendarDays }, { to: '/groups', label: 'Groups', Icon: Users },
+    { to: '/coach-hq/evaluate', label: 'Evaluate', Icon: ClipboardCheck }, { to: '/studio', label: 'Studio', Icon: Clapperboard },
   ],
   academy: [
-    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/academy', label: 'Roster', Icon: Building }, { to: '/courts', label: 'Courts', Icon: Warehouse },
-    { to: '/reports', label: 'Reports', Icon: FileText }, { to: '/radar', label: 'Radar', Icon: RadarIcon },
+    { to: '/', label: 'Home', Icon: House, end: true }, { to: '/academy', label: 'Roster', Icon: Building }, { to: '/studio', label: 'Studio', Icon: Clapperboard },
+    { to: '/courts', label: 'Courts', Icon: Warehouse }, { to: '/reports', label: 'Reports', Icon: FileText },
   ],
   scout: [
     { to: '/', label: 'Home', Icon: House, end: true }, { to: '/rankings', label: 'Ranks', Icon: Crown }, { to: '/radar', label: 'Radar', Icon: RadarIcon },
-    { to: '/events', label: 'Events', Icon: Trophy }, { to: '/runs', label: 'Courts', Icon: MapPin },
+    { to: '/academies', label: 'Academies', Icon: Building }, { to: '/events', label: 'Events', Icon: Trophy },
   ],
   federation: [
     { to: '/', label: 'Home', Icon: House, end: true }, { to: '/radar', label: 'Talent', Icon: RadarIcon }, { to: '/federation', label: 'Console', Icon: Landmark },
@@ -50,6 +50,7 @@ const TABS: Record<Role, Item[]> = {
 
 const SIDE: { group: string; items: Item[] }[] = [
   { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 Challenges', Icon: Swords }, { to: '/runs', label: 'Pickup runs & courts', Icon: MapPin }, { to: '/rankings', label: 'TBR Rankings', Icon: Crown }, { to: '/passport/p0', label: 'My Passport', Icon: UserRound }] },
+  { group: 'Community', items: [{ to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post & promote', Icon: Clapperboard }] },
   { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText }, { to: '/train', label: 'Training plan', Icon: Activity }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays }] },
   { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building }, { to: '/courts', label: 'Court exchange', Icon: Warehouse }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon }] },
   { group: 'Govern & compete', items: [{ to: '/federation', label: 'Federation console', Icon: Landmark }, { to: '/events', label: 'TBR events', Icon: Trophy }] },

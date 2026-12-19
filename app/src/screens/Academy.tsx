@@ -2,13 +2,15 @@ import { motion } from 'motion/react';
 import { Check, ClipboardCheck, FileText, Send, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ACADEMIES, PLAYERS } from '../data/mock';
+import { ACADEMIES, PLAYERS, player } from '../data/mock';
+import { academyIdentity } from '../data/social';
 import { useApp } from '../lib/store';
 import { Avatar, CountUp, DemoFlag, PageHead, Rise, Seg, Stagger } from '../components/ui';
 
 export default function AcademyDash() {
   const ac = ACADEMIES[0];
-  const { toast } = useApp();
+  const { toast, trials, confirmTrial, pushNotification } = useApp();
+  const myTrials = trials.filter((t) => t.academyId === academyIdentity);
   const [group, setGroup] = useState<'all' | 'U14' | 'U16' | 'U18'>('all');
   const [mode, setMode] = useState<'roster' | 'checkin'>('roster');
   const roster = useMemo(() => PLAYERS.filter((p) => p.academyId === 'a1' || p.id === 'p0').map((p, i) => ({ p, attend: 70 + ((i * 13) % 30), paid: i % 5 !== 3, group: p.age <= 14 ? 'U14' : p.age <= 16 ? 'U16' : 'U18', trend: p.history[11] - p.history[8] })), []);
@@ -30,6 +32,14 @@ export default function AcademyDash() {
         <button className="card hover row" onClick={() => toast(`Payment reminders sent to ${unpaid} families`)}><Send size={20} color="#ff3b4b" aria-hidden="true" /><span style={{ textAlign: 'left' }}><strong>Chase {unpaid} unpaid</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>Gentle reminder with pay link</span></span></button>
         <Link to="/radar" className="card hover row"><UserPlus size={20} color="#ff3b4b" aria-hidden="true" /><span><strong>Recruit</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>Search verified players</span></span></Link>
       </div>
+
+      <section className="section card">
+        <div className="row between wrap-row"><h2 className="display h3">Trial requests</h2><Link to="/studio" className="btn btn-ghost btn-sm">Get more: post & promote</Link></div>
+        <p className="muted" style={{ fontSize: '.85rem', margin: '4px 0 8px' }}>From players who found you in the Scene or on your profile. Each one comes with a verified Passport.</p>
+        {myTrials.length === 0 ? <p className="muted">No requests yet.</p> : myTrials.map((t) => { const p = player(t.playerId); return p ? (
+          <div key={t.id} className="list-row"><Link to={`/passport/${p.id}`} className="row grow" style={{ gap: 10, minWidth: 0 }}><Avatar name={p.name} size={40} /><span style={{ minWidth: 0 }}><strong className="ellipsis" style={{ display: 'block' }}>{p.name} <span className="muted tnum">· {p.rating1v1}</span></strong><span className="muted ellipsis" style={{ display: 'block', fontSize: '.78rem' }}>{p.position} · {p.age} · {t.session} · {t.sent}</span></span></Link>
+            {t.status === 'confirmed' ? <span className="tag win">Confirmed</span> : <button className="btn btn-blade btn-sm" onClick={() => { confirmTrial(t.id); pushNotification({ kind: 'social', text: `${ac.name} confirmed your trial: ${t.session}`, to: `/academies/${ac.id}` }); toast(`Trial confirmed for ${p.name.split(' ')[0]}`); }}>Confirm</button>}</div>) : null; })}
+      </section>
 
       <section className="section">
         <div className="row between wrap-row" style={{ gap: 10, marginBottom: 12 }}>

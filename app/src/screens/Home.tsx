@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
 import { ArrowUpRight, Building, CalendarDays, Crown, FileText, Flame, GraduationCap, Landmark, Radar, Swords, TrendingUp, Users, Warehouse } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ACADEMIES, COACHES, COURTS, EVENTS, ME, PLAYERS, RUNS, court, player } from '../data/mock';
+import { FriendStack } from '../components/social';
+import { GROUPS, authorOf, friendsAt, friendsIn, profileOf } from '../data/social';
+import { ACADEMIES, COURTS, EVENTS, ME, PLAYERS, RUNS, court, player } from '../data/mock';
 import { nextTier, stakes, tierOf } from '../lib/rating';
 import { useApp } from '../lib/store';
 import { Avatar, CountUp, DemoFlag, Rise, SectionHead, Sparkline, Stagger, TierTag } from '../components/ui';
@@ -38,7 +40,7 @@ function QuickGrid({ items }: { items: { to: string; label: string; sub: string;
 }
 
 function PlayerHome() {
-  const { myRating, myHistory, challenges, respond, toast } = useApp();
+  const { myRating, myHistory, challenges, respond, toast, friends, posts, joinedGroups, trials } = useApp();
   const nav = useNavigate();
   const nt = nextTier(myRating);
   const t = tierOf(myRating);
@@ -128,6 +130,29 @@ function PlayerHome() {
         </div>
       </section>
 
+      <section className="section">
+        <SectionHead title="Your week" to="/scene" more="Open the Scene" kicker="From your circle" />
+        <div className="grid md-g2" style={{ gap: 12 }}>
+          <div className="card">
+            <div className="mono muted">Booked</div>
+            {joinedGroups.length === 0 && !trials.some((t) => t.playerId === 'p0') ? <p className="muted" style={{ margin: '8px 0' }}>Nothing booked yet. <Link to="/groups" className="blade-c">Join a coach group</Link> or <Link to="/academies" className="blade-c">book a free trial</Link>.</p> : (<>
+              {joinedGroups.map((id) => { const g = GROUPS.find((x) => x.id === id)!; return <Link key={id} to="/groups" className="list-row"><Swords size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>{g.title}</strong><div className="muted" style={{ fontSize: '.78rem' }}>{g.when}</div></div></Link>; })}
+              {trials.filter((t) => t.playerId === 'p0').map((t) => <Link key={t.id} to={`/academies/${t.academyId}`} className="list-row"><Building size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>Trial · {t.academyId && ACADEMIES.find((a) => a.id === t.academyId)?.name}</strong><div className="muted" style={{ fontSize: '.78rem' }}>{t.session} · {t.status}</div></div></Link>)}
+            </>)}
+          </div>
+          <div className="card">
+            <div className="mono muted">Friends are playing</div>
+            {ACADEMIES.filter((a) => friendsAt(a.id, friends).length && a.id !== ME.academyId).slice(0, 2).map((a) => (
+              <Link key={a.id} to={`/academies/${a.id}`} className="list-row" style={{ display: 'block' }}><strong>{a.name}</strong><span className="muted"> · {profileOf(a.id).vibes[0].tag}</span><div style={{ marginTop: 6 }}><FriendStack ids={friendsAt(a.id, friends).map((p) => p.id)} /></div></Link>
+            ))}
+            {GROUPS.filter((g) => friendsIn(g, friends).length).slice(0, 1).map((g) => (
+              <Link key={g.id} to={`/groups?g=${g.id}`} className="list-row" style={{ display: 'block' }}><strong>{g.title}</strong><span className="muted"> · {g.when}</span><div style={{ marginTop: 6 }}><FriendStack ids={friendsIn(g, friends)} suffix="going" /></div></Link>
+            ))}
+            {posts.filter((p) => !p.sponsored && p.by.kind === 'player' && friends.includes(p.by.id)).slice(0, 1).map((p) => <Link key={p.id} to="/scene" className="list-row"><Flame size={16} color="#ff3b4b" aria-hidden="true" /><div className="grow"><strong>{authorOf(p.by).name}</strong><div className="muted ellipsis" style={{ fontSize: '.78rem' }}>posted “{p.title}”</div></div></Link>)}
+          </div>
+        </div>
+      </section>
+
       <div className="grid lg-split section" style={{ gap: 16 }}>
         <section>
           <SectionHead title="Kings of the court" to="/runs" kicker="Take a crown" />
@@ -160,9 +185,10 @@ function PlayerHome() {
 
       <QuickGrid items={[
         { to: '/play', label: 'Call someone out', sub: '1v1, AI-refereed', Icon: Swords },
+        { to: '/academies', label: 'Find an academy', sub: 'Vibes, friends, free trials', Icon: Building },
         { to: '/train', label: 'Today’s training', sub: 'Built from your weak spots', Icon: TrendingUp },
-        { to: '/coaches', label: 'Book a coach', sub: `${COACHES.length} verified near you`, Icon: GraduationCap },
-        { to: '/courts', label: 'Rent a court', sub: 'Indoor, AC, by the hour', Icon: Warehouse },
+        { to: '/groups', label: 'Coach groups', sub: 'Clinics, runs, side-hustle coaches', Icon: Users },
+        { to: '/rankings', label: 'TBR Rankings', sub: 'Where you stand', Icon: Crown },
       ]} />
     </div>
   );
@@ -201,7 +227,7 @@ function RoleHome({ role }: { role: string }) {
         </div>
         <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/coach-hq" className="btn btn-blade"><span className="shine" />Today’s schedule</Link><Link to="/coach-hq/evaluate" className="btn btn-ghost">Evaluate a player</Link></div>
       </Hero>
-      <QuickGrid items={[{ to: '/coach-hq', label: 'Schedule', sub: '3 sessions today', Icon: CalendarDays }, { to: '/coach-hq/evaluate', label: 'Evaluate', sub: 'Writes to Passport', Icon: FileText }, { to: '/courts', label: 'Rent a court', sub: 'For your sessions', Icon: Warehouse }, { to: '/coaches', label: 'Your listing', sub: 'How parents see you', Icon: GraduationCap }]} />
+      <QuickGrid items={[{ to: '/groups', label: 'Host a group', sub: 'Recruit hoopers near you', Icon: Users }, { to: '/studio', label: 'Studio', sub: 'Post clips, promote', Icon: Flame }, { to: '/coach-hq', label: 'Schedule', sub: '3 sessions today', Icon: CalendarDays }, { to: '/coach-hq/evaluate', label: 'Evaluate', sub: 'Writes to Passport', Icon: FileText }, { to: '/courts', label: 'Rent a court', sub: 'For your sessions', Icon: Warehouse }, { to: '/coaches', label: 'Your listing', sub: 'How parents see you', Icon: GraduationCap }]} />
     </div>
   );
   if (role === 'academy') return (
@@ -212,7 +238,7 @@ function RoleHome({ role }: { role: string }) {
         </div>
         <div className="row wrap-row" style={{ marginTop: 18 }}><Link to="/academy" className="btn btn-blade"><span className="shine" />Open dashboard</Link><Link to="/courts" className="btn btn-ghost">List empty hours</Link></div>
       </Hero>
-      <QuickGrid items={[{ to: '/academy', label: 'Roster', sub: 'Attendance & payments', Icon: Users }, { to: '/reports', label: 'Parent reports', sub: 'Auto, monthly', Icon: FileText }, { to: '/courts', label: 'Court exchange', sub: 'Fill dead hours', Icon: Warehouse }, { to: '/radar', label: 'Talent radar', sub: 'Recruit outside your walls', Icon: Radar }]} />
+      <QuickGrid items={[{ to: '/studio', label: 'Studio', sub: 'Post runs, promote, get trials', Icon: Flame }, { to: '/academies/a1', label: 'Your public profile', sub: 'What players see', Icon: Building }, { to: '/academy', label: 'Roster', sub: 'Attendance & payments', Icon: Users }, { to: '/reports', label: 'Parent reports', sub: 'Auto, monthly', Icon: FileText }, { to: '/courts', label: 'Court exchange', sub: 'Fill dead hours', Icon: Warehouse }, { to: '/radar', label: 'Talent radar', sub: 'Recruit outside your walls', Icon: Radar }]} />
     </div>
   );
   if (role === 'scout') return (

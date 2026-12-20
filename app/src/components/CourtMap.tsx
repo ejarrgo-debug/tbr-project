@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 
 maplibregl.setWorkerUrl(workerUrl);
 import { LocateFixed } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Court } from '../data/types';
 import { env } from '../lib/integrations';
 
@@ -14,7 +14,7 @@ import { env } from '../lib/integrations';
  * Calls onFail if the tiles can't load (offline, or a sandbox that blocks them),
  * so the screen can fall back to the stylized map.
  */
-export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCourtIds, picking, picked, onPick }: { courts: Court[]; selected: string | null; onSelect: (id: string) => void; onFail: () => void; myId?: string[]; liveCourtIds?: string[]; picking?: boolean; picked?: { lat: number; lng: number } | null; onPick?: (ll: { lat: number; lng: number }) => void }) {
+export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCourtIds, picking, picked, onPick, focus, overlay }: { focus?: { lat: number; lng: number; zoom?: number; k: number } | null; overlay?: ReactNode; courts: Court[]; selected: string | null; onSelect: (id: string) => void; onFail: () => void; myId?: string[]; liveCourtIds?: string[]; picking?: boolean; picked?: { lat: number; lng: number } | null; onPick?: (ll: { lat: number; lng: number }) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const markers = useRef<Map<string, { m: maplibregl.Marker; el: HTMLButtonElement }>>(new Map());
@@ -82,6 +82,14 @@ export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCou
     } else { pickMarker.current?.remove(); pickMarker.current = null; }
   }, [picked]);
 
+  // fly to a searched place
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !focus) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    m.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 15.5, speed: 1.6, essential: !reduce, animate: !reduce });
+  }, [focus?.k]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // fly to the selected court
   useEffect(() => {
     const m = map.current, c = courts.find((x) => x.id === selected);
@@ -93,7 +101,8 @@ export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCou
   return (
     <div style={{ position: 'relative', height: 'clamp(320px, 52vh, 520px)' }}>
       <div ref={box} style={{ position: 'absolute', inset: 0, cursor: picking ? 'crosshair' : undefined }} role="region" aria-label="Map of courts across the UAE" />
-      <button className="btn btn-ghost btn-sm" style={{ position: 'absolute', insetInlineEnd: 12, top: 12, zIndex: 2 }} disabled={busy}
+      {overlay && <div className="map-search">{overlay}</div>}
+      <button className="btn btn-ghost btn-sm map-near" style={{ position: 'absolute', insetInlineEnd: 12, top: 12, zIndex: 2 }} disabled={busy}
         onClick={() => {
           if (!navigator.geolocation || !map.current) return;
           setBusy(true);

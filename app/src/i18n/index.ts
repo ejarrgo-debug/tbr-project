@@ -36,6 +36,8 @@ const EM: Record<string, string> = { 'Abu Dhabi': 'أبوظبي', Dubai: 'دبي
 const PATTERNS: Partial<Record<Lang, [RegExp, (m: RegExpMatchArray) => string][]>> = {
   ar: [
     [/^Following (.+)$/, (m) => `تتابع ${m[1]}`],
+    [/^Pin placed at (.+)\. Tap the map to move it onto the exact court\.$/, (m) => `تم وضع الدبوس عند ${m[1]}. اضغط على الخريطة لنقله إلى الملعب بالضبط.`],
+    [/^TBR court · (.+)$/, (m) => `ملعب TBR · ${m[1]}`],
     [/^New event: (.+)$/, (m) => `فعالية جديدة: ${m[1]}`],
     [/^New group: (.+)$/, (m) => `مجموعة جديدة: ${m[1]}`],
     [/^New (\S*) ?run at (.+)$/, (m) => `مباراة ${m[1]} جديدة في ${m[2]}`],

@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Crown, MapPinPlus, Plus, Snowflake, Sun, Swords, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Crown, MapPinPlus, MapPinned, Plus, Snowflake, Sun, Swords, Trash2, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RealCourtMap } from '../components/CourtMap';
+import { PlaceSearch, type PlacePick } from '../components/PlaceSearch';
+import type { Place } from '../lib/places';
 import { Chips, Field, Pick, Text } from '../components/forms';
 import { Avatar, Empty, ErrorNote, Loading, PageHead, Sheet } from '../components/ui';
 import { RUN_FORMATS, RUN_LEVELS, emirates } from '../data/content';
@@ -20,6 +22,17 @@ export default function Runs() {
   const [host, setHost] = useState(false); const [adding, setAdding] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lng: number; zoom?: number; k: number } | null>(null);
+  const [found, setFound] = useState<Place | null>(null);
+  const [prefill, setPrefill] = useState<Place | null>(null);
+  const goPlace = (pl: Place, add: boolean) => {
+    setFocus({ lat: pl.lat, lng: pl.lng, k: Date.now() });
+    if (add) { setPin({ lat: pl.lat, lng: pl.lng }); setPrefill(pl); setFound(null); } else { setFound(pl); setSel(null); }
+  };
+  const onSearch = (p: PlacePick) => {
+    if (p.type === 'court') { setSel(p.court.id); setAdding(false); setFound(null); setPin(null); }
+    else goPlace(p.place, adding);
+  };
   const toast = useApp((s) => s.toast);
   const me = useMyPlayer();
   const { players, userId } = useMe();
@@ -45,14 +58,26 @@ export default function Runs() {
         <div className="grid lg-split" style={{ gap: 16, marginTop: 14 }}>
           {!mapFailed ? (
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-              <RealCourtMap courts={courts} selected={sel} onSelect={setSel} onFail={() => setMapFailed(true)} myId={myIds} liveCourtIds={live} picking={adding} picked={pin} onPick={setPin} />
+              <RealCourtMap courts={courts} selected={sel} onSelect={setSel} onFail={() => setMapFailed(true)} myId={myIds} liveCourtIds={live} picking={adding} picked={pin} onPick={setPin} focus={focus} overlay={<PlaceSearch courts={cq.data ?? []} onPick={onSearch} placeholder={adding ? 'Search the place, e.g. Uptown Mirdif' : 'Search a court, area or place'} />} />
               {!courts.length && !adding && <p className="muted" style={{ padding: '10px 14px', fontSize: '.86rem' }}>No courts on the map yet. Add the first one: tap <strong>Add court</strong>, then tap the map where it is.</p>}
             </div>
           ) : <Empty title="The map couldn't load" text="Courts are still listed below. Check your connection and refresh to try the map again." />}
 
           <AnimatePresence mode="wait">
             {adding ? (
-              <AddCourt key="add" onClose={() => { setAdding(false); setPin(null); }} pin={pin} onDone={(id) => { setAdding(false); setPin(null); setSel(id); toast('Court added to the map'); }} />
+              <AddCourt key="add" prefill={prefill} onClose={() => { setAdding(false); setPin(null); setPrefill(null); }} pin={pin} onDone={(id) => { setAdding(false); setPin(null); setPrefill(null); setSel(id); toast('Court added to the map'); }} />
+            ) : found && !c ? (
+              <motion.div key={`f${found.id}`} className="card notch" style={{ alignSelf: 'start' }} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
+                <div className="mono kicker">{found.kind}</div>
+                <h2 className="display h2" style={{ marginTop: 8 }}>{found.name}</h2>
+                <div className="muted">{[found.area, found.emirate].filter(Boolean).join(' · ')}</div>
+                {(() => { const near = (cq.data ?? []).filter((x) => Math.abs(x.lat - found.lat) < 0.02 && Math.abs(x.lng - found.lng) < 0.02); return near.length ? (
+                  <div style={{ marginTop: 14 }}><div className="mono kicker" style={{ marginBottom: 6 }}>TBR courts nearby</div>
+                    {near.slice(0, 4).map((x) => <button key={x.id} className="list-row" style={{ width: '100%', textAlign: 'start' }} onClick={() => { setSel(x.id); setFound(null); }}><MapPinned size={16} className="blade-c" aria-hidden="true" /><span className="grow" style={{ flex: 1 }}>{x.name}</span></button>)}
+                  </div>) : <p className="muted" style={{ marginTop: 14, fontSize: '.9rem' }}>No TBR court here yet.</p>; })()}
+                <button className="btn btn-blade btn-block" style={{ marginTop: 14 }} onClick={() => { setAdding(true); goPlace(found, true); }}><span className="shine" /><MapPinPlus size={16} aria-hidden="true" />Add a court here</button>
+                <button className="link-more" style={{ marginTop: 10 }} onClick={() => setFound(null)}>Close</button>
+              </motion.div>
             ) : c ? (
               <motion.div key={c.id} className="card notch" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} transition={{ duration: 0.3 }}>
                 <div className="row between"><span className="tag">{c.indoor ? <><Snowflake size={12} aria-hidden="true" />Indoor</> : <><Sun size={12} aria-hidden="true" />Outdoor</>}</span>{live.includes(c.id) && <span className="row mono blade-c" style={{ gap: 6 }}><span className="live-dot" />Run soon</span>}</div>
@@ -88,7 +113,7 @@ export default function Runs() {
       </section>
 
       <Sheet open={host} onClose={() => setHost(false)} label="Host a run">
-        {me && <HostForm courts={cq.data ?? []} hostId={me.id} defaultCourt={sel ?? undefined} onDone={() => { setHost(false); toast('Run posted'); }} />}
+        {me && <HostForm courts={cq.data ?? []} hostId={me.id} defaultCourt={sel ?? undefined} onDone={() => { setHost(false); toast('Run posted'); }} onAddCourt={() => { setHost(false); setAdding(true); setPin(null); setPrefill(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       </Sheet>
     </div>
   );
@@ -114,7 +139,8 @@ function RunRow({ r, c, showCourt, myIds, me, userId, guard }: { r: Run; c?: Cou
   );
 }
 
-function HostForm({ courts, hostId, defaultCourt, onDone }: { courts: Court[]; hostId: string; defaultCourt?: string; onDone: () => void }) {
+function HostForm({ courts, hostId, defaultCourt, onDone, onAddCourt }: { courts: Court[]; hostId: string; defaultCourt?: string; onDone: () => void; onAddCourt: () => void }) {
+  const [cq, setCq] = useState('');
   const [f, setF] = useState({ court: defaultCourt ?? courts[0]?.id ?? '', at: localInput(new Date(Date.now() + 3 * 3600e3)), spots: '10', fee: '' });
   const [fmt, setFmt] = useState('5v5'); const [lvl, setLvl] = useState('Open'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -129,7 +155,12 @@ function HostForm({ courts, hostId, defaultCourt, onDone }: { courts: Court[]; h
       <div className="mono kicker">Host a run</div>
       <h2 className="display h2" style={{ margin: '10px 0 16px' }}>Set the court</h2>
       <div className="col" style={{ gap: 12 }}>
-        <Field id="hc" label="Court"><select id="hc" className="input" value={f.court} onChange={(e) => setF({ ...f, court: e.target.value })}>{courts.map((c) => <option key={c.id} value={c.id}>{c.name}{c.area ? ` · ${c.area}` : ''}</option>)}</select></Field>
+        <Field id="hcq" label="Find the court"><input id="hcq" className="input" type="search" placeholder="Type a court, area or emirate" value={cq} onChange={(e) => {
+          const v = e.target.value; setCq(v); const t = v.trim().toLowerCase();
+          const hit = t ? courts.find((c) => `${c.name} ${c.area} ${c.emirate}`.toLowerCase().includes(t)) : undefined; if (hit) setF((x) => ({ ...x, court: hit.id }));
+        }} /></Field>
+        <Field id="hc" label="Court"><select id="hc" className="input" value={f.court} onChange={(e) => setF({ ...f, court: e.target.value })}>{courts.filter((c) => !cq.trim() || `${c.name} ${c.area} ${c.emirate}`.toLowerCase().includes(cq.trim().toLowerCase()) || c.id === f.court).map((c) => <option key={c.id} value={c.id}>{c.name}{c.area ? ` · ${c.area}` : ''}{c.emirate ? `, ${c.emirate}` : ''}</option>)}</select></Field>
+        <button type="button" className="link-more" style={{ justifySelf: 'start', textAlign: 'start' }} onClick={onAddCourt}>Court not listed? Search the place on the map and add it</button>
         <Text id="ht" label="Start" type="datetime-local" value={f.at} set={(v) => setF({ ...f, at: v })} />
         <Chips label="Format" options={RUN_FORMATS} value={[fmt]} set={(v) => v.length && setFmt(v[v.length - 1])} />
         <Chips label="Level" options={RUN_LEVELS} value={[lvl]} set={(v) => v.length && setLvl(v[v.length - 1])} />
@@ -141,12 +172,14 @@ function HostForm({ courts, hostId, defaultCourt, onDone }: { courts: Court[]; h
   );
 }
 
-function AddCourt({ onClose, pin, onDone }: { onClose: () => void; pin: { lat: number; lng: number } | null; onDone: (id: string) => void }) {
-  const [f, setF] = useState({ name: '', area: '', emirate: '', surface: '' }); const [indoor, setIndoor] = useState(false); const [err, setErr] = useState('');
+function AddCourt({ onClose, pin, onDone, prefill }: { onClose: () => void; pin: { lat: number; lng: number } | null; onDone: (id: string) => void; prefill: Place | null }) {
+  const [f, setF] = useState({ name: '', area: '', emirate: '', surface: '' });
+  useEffect(() => { if (prefill) setF((x) => ({ ...x, name: prefill.kind === 'Area' || prefill.kind === 'City' ? x.name : prefill.name.slice(0, 60), area: (prefill.area.split(',')[0] || x.area).trim(), emirate: prefill.emirate ?? x.emirate })); }, [prefill?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [indoor, setIndoor] = useState(false); const [err, setErr] = useState('');
   return (
     <motion.div className="card notch" style={{ alignSelf: 'start' }} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }}>
       <div className="row between"><h2 className="display h3">Add a court</h2><button className="link-more" onClick={onClose}>Cancel</button></div>
-      <p className={pin ? 'win-c' : 'muted'} style={{ fontSize: '.86rem', margin: '6px 0 12px' }} role="status">{pin ? `Pin placed. Tap the map again to move it.` : '1. Tap the map exactly where the court is.'}</p>
+      <p className={pin ? 'win-c' : 'muted'} style={{ fontSize: '.86rem', margin: '6px 0 12px' }} role="status">{pin ? (prefill ? `Pin placed at ${prefill.name}. Tap the map to move it onto the exact court.` : 'Pin placed. Tap the map again to move it.') : '1. Search the place in the box on the map, or tap the map where the court is.'}</p>
       <form className="col" style={{ gap: 10 }} onSubmit={async (e) => { e.preventDefault(); setErr(''); if (!pin) return setErr('Tap the map to place the pin first.'); if (!f.name.trim()) return setErr('Name the court.'); if (!f.emirate) return setErr('Pick the emirate.'); try { const r = await addCourt({ name: f.name, area: f.area, emirate: f.emirate, lat: pin.lat, lng: pin.lng, indoor, surface: f.surface }); onDone(r.id); } catch (x) { setErr(friendly((x as Error).message)); } }}>
         <Text id="ac-n" label="2. Court name" value={f.name} set={(v) => setF({ ...f, name: v })} maxLength={60} required />
         <div className="grid g2" style={{ gap: 10 }}><Pick id="ac-e" label="Emirate" value={f.emirate} set={(v) => setF({ ...f, emirate: v })} options={emirates} placeholder="Choose" required /><Text id="ac-a" label="Area" value={f.area} set={(v) => setF({ ...f, area: v })} /></div>

@@ -21,19 +21,31 @@ function emirateOf(p: Record<string, string | undefined>): Emirate | undefined {
 }
 
 let ctrl: AbortController | null = null;
+type FC = { features: { geometry: { coordinates: [number, number] }; properties: Record<string, string | undefined> }[] };
+async function getJson(u: string, signal: AbortSignal): Promise<FC | null> {
+  try { const r = await fetch(u, { signal }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j?.features) ? j : null; }
+  catch (e) { if ((e as Error).name === 'AbortError') throw e; return null; }
+}
 export async function searchPlaces(q: string, near?: { lat: number; lng: number }): Promise<Place[]> {
   const text = q.trim();
   if (text.length < 3) return [];
   ctrl?.abort(); ctrl = new AbortController();
-  const u = new URL('https://photon.komoot.io/api/');
-  u.searchParams.set('q', text); u.searchParams.set('limit', '8'); u.searchParams.set('lang', 'en'); u.searchParams.set('bbox', UAE_BBOX);
-  if (near) { u.searchParams.set('lat', String(near.lat)); u.searchParams.set('lon', String(near.lng)); }
-  const r = await fetch(u, { signal: ctrl.signal });
-  if (!r.ok) throw new Error('Place search is busy. Try again in a moment.');
-  const j = await r.json() as { features: { geometry: { coordinates: [number, number] }; properties: Record<string, string | undefined> }[] };
+  const p = new URLSearchParams({ q: text });
+  if (near) { p.set('lat', String(near.lat)); p.set('lon', String(near.lng)); }
+  // 1) our own server (never blocked)  2) Photon direct  3) Nominatim direct
+  let j = await getJson(`/api/places?${p}`, ctrl.signal);
+  if (!j) j = await getJson(`https://photon.komoot.io/api/?${p}&limit=8&lang=en&bbox=${UAE_BBOX}`, ctrl.signal);
+  if (!j) {
+    const n = await fetch(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q: text, format: 'jsonv2', addressdetails: '1', countrycodes: 'ae', limit: '8', 'accept-language': 'en' })}`, { signal: ctrl.signal }).then((r) => r.ok ? r.json() : null).catch((e) => { if (e.name === 'AbortError') throw e; return null; });
+    if (n) j = { features: (n as { lat: string; lon: string; osm_type: string; osm_id: number; name?: string; display_name: string; category?: string; type?: string; address?: Record<string, string> }[]).map((x) => ({
+      geometry: { coordinates: [Number(x.lon), Number(x.lat)] as [number, number] },
+      properties: { osm_type: x.osm_type?.[0]?.toUpperCase(), osm_id: String(x.osm_id), osm_key: x.category, osm_value: x.type, name: x.name || x.display_name.split(',')[0], district: x.address?.suburb ?? x.address?.neighbourhood, city: x.address?.city ?? x.address?.town, state: x.address?.state, countrycode: 'AE' },
+    })) };
+  }
+  if (!j) throw new Error('Place search is busy. Try again in a moment.');
   const seen = new Set<string>();
   const out: Place[] = [];
-  for (const f of j.features ?? []) {
+  for (const f of j.features) {
     const p = f.properties; if (p.countrycode && p.countrycode !== 'AE') continue;
     if (p.osm_value === 'bus_stop' || p.osm_key === 'highway') continue; // roads and bus stops are not courts
     const name = p.name ?? p.street; if (!name) continue;

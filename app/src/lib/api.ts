@@ -158,7 +158,7 @@ export const requestFriend = (from: string, to: string) => write(sb().from('frie
 export const acceptFriend = (a: string, b: string) => write(sb().from('friendships').update({ status: 'accepted' }).eq('a', a).eq('b', b));
 export const removeFriend = (a: string, b: string) => write(sb().from('friendships').delete().eq('a', a).eq('b', b));
 
-export type Follow = { kind: 'academy' | 'coach'; id: string };
+export type Follow = { kind: 'academy' | 'coach' | 'player'; id: string };
 export async function listFollows(): Promise<Follow[]> { return unwrap(await sb().from('follows').select('target_kind,target_id')).map((r: PRow) => ({ kind: r.target_kind, id: r.target_id })); }
 export async function setFollow(uid: string, f: Follow, on: boolean) {
   if (on) await write(sb().from('follows').insert({ follower_id: uid, target_kind: f.kind, target_id: f.id }));

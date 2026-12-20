@@ -845,3 +845,8 @@ alter table public.posts add constraint posts_video_url_check check (
 );
 -- Direct uploads are now short clips only (25 MB), which keeps free storage going much further
 update storage.buckets set file_size_limit = 26214400 where id = 'clips';
+
+-- ===== player follows =====
+-- Players can follow each other (and anyone can follow a player's Passport). Safe to run more than once.
+alter table public.follows drop constraint if exists follows_target_kind_check;
+alter table public.follows add constraint follows_target_kind_check check (target_kind in ('academy','coach','player'));

@@ -8,7 +8,7 @@ import { SKILL_LABELS } from '../data/content';
 import { Avatar, Empty, ErrorNote, Loading, Provisional, Radar, RatingRing, Rise, Seg, SkillBar, Sparkline, Stagger, Tilt, TierTag, Verifications } from '../components/ui';
 import { Area, Field, Pick, Text } from '../components/forms';
 import { Sheet } from '../components/ui';
-import { acceptFriend, addMove, claimAcademy, friendly, getAcademy, getPlayerDetail, listAcademies, listFriendships, listShortlist, removeFriend, requestFriend, saveEvaluation, saveTest, sendChallenge, setShortlist, updatePlayer } from '../lib/api';
+import { acceptFriend, addMove, claimAcademy, followCounts, friendly, getAcademy, listFollows, setFollow, getPlayerDetail, listAcademies, listFriendships, listShortlist, removeFriend, requestFriend, saveEvaluation, saveTest, sendChallenge, setShortlist, updatePlayer } from '../lib/api';
 import { useMe, useMyPlayer } from '../lib/me';
 import { useQuery } from '../lib/query';
 import { PRESET_TESTS, POSITIONS, emirates } from '../data/content';
@@ -87,6 +87,8 @@ export default function Passport() {
   const toast = useApp((s) => s.toast);
   const [edit, setEdit] = useState<'profile' | 'test' | 'move' | 'eval' | 'academy' | null>(null);
   const fr = useQuery(mine ? `friends:${mine.id}` : null, () => listFriendships(players.map((p) => p.id)));
+  const fcq = useQuery('followcounts', followCounts);
+  const flq = useQuery(userId ? 'follows' : null, listFollows);
   const sl = useQuery(role === 'scout' || role === 'academy' || role === 'coach' ? 'shortlist' : null, listShortlist);
 
   if (!pid) return <div className="page"><Empty title="No Passport yet" text="Create your Passport to start building your record." action={<Link className="btn btn-blade" to="/">Back home</Link>} /></div>;
@@ -99,6 +101,8 @@ export default function Passport() {
   const ac = acq.data ?? undefined;
   const friendship = (fr.data ?? []).find((f) => f.other.id === p.id);
   const listed = (sl.data ?? []).includes(p.id);
+  const followers = (fcq.data ?? {})[`player:${p.id}`] ?? 0;
+  const followingP = (flq.data ?? []).some((f) => f.kind === 'player' && f.id === p.id);
   const can1v1 = !isMine && mine && (role === 'player' || role === 'parent');
   const st = mine ? stakes(mine.rating1v1, p.rating1v1, mine.games) : null;
   const months = d.history.map((_, i) => String(i + 1));
@@ -110,6 +114,7 @@ export default function Passport() {
         <Stagger>
           <Rise><div className="row between"><div className="mono kicker">{isMine ? (p.guardianId ? 'Your child’s Passport' : 'Your Passport') : 'Player Passport'}</div>{!p.isPublic && <span className="tag">Private</span>}</div></Rise>
           <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={p.rating1v1} ac={ac} /></div></Rise>
+          <Rise><div className="row" style={{ gap: 18, marginTop: 10 }}><span><strong className="tnum">{followers}</strong> <span className="muted">{followers === 1 ? 'follower' : 'followers'}</span></span><span><strong className="tnum">{p.games}</strong> <span className="muted">games</span></span></div></Rise>
           <Rise><div style={{ marginTop: 10 }}>{p.verifications.length ? <Verifications list={p.verifications} /> : <span className="muted" style={{ fontSize: '.82rem' }}>Not verified yet. Verification comes from an academy, school or TBR event.</span>}</div></Rise>
           {ac && <Rise><Link to={`/academies/${ac.id}`} className="card hover row between" style={{ marginTop: 12, padding: '10px 14px' }}><span className="row" style={{ gap: 10 }}><Avatar name={ac.name} size={34} /><span><strong>{ac.name}</strong><br /><span className="muted" style={{ fontSize: '.76rem' }}>{p.academyConfirmed ? 'Confirmed by the academy' : 'Waiting for the academy to confirm'}</span></span></span><ShieldCheck size={18} color={p.academyConfirmed ? '#39d98a' : '#6f6f78'} aria-hidden="true" /></Link></Rise>}
           <Rise>
@@ -120,6 +125,7 @@ export default function Passport() {
               {can1v1 && friendship?.status === 'pending' && friendship.incoming && <button className="btn btn-chrome" onClick={async () => { await acceptFriend(p.id, mine!.id); toast('You are now friends'); }}><UserCheck size={16} aria-hidden="true" />Accept friend request</button>}
               {can1v1 && friendship?.status === 'accepted' && <button className="btn btn-ghost" onClick={async () => { await removeFriend(friendship.a, friendship.b); toast('Removed from your circle'); }}><UserCheck size={16} aria-hidden="true" />Friends</button>}
               {!isMine && (role === 'scout' || role === 'academy' || role === 'coach') && <button className={`btn ${listed ? 'btn-chrome' : 'btn-blade'}`} onClick={async () => { await setShortlist(userId!, p.id, !listed); toast(listed ? 'Removed from shortlist' : 'Added to shortlist'); }}>{listed ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{listed ? 'Shortlisted' : 'Shortlist'}</button>}
+              {!isMine && userId && <button className={`btn ${followingP ? 'btn-chrome' : 'btn-ghost'}`} aria-pressed={followingP} onClick={async () => { try { await setFollow(userId, { kind: 'player', id: p.id }, !followingP); toast(followingP ? 'Unfollowed' : `Following ${p.name.split(' ')[0]}`); } catch (e) { toast((e as Error).message); } }}>{followingP ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}{followingP ? 'Following' : 'Follow'}</button>}
               {!isMine && coach && <button className="btn btn-ghost" onClick={() => setEdit('eval')}>Evaluate</button>}
               {isMine && <button className="btn btn-ghost" onClick={() => setEdit('profile')}>Edit profile</button>}
               <button className="btn btn-ghost" onClick={async () => { const url = `${location.origin}/passport/${p.id}`; try { if (navigator.share) await navigator.share({ title: `${p.name} · TBR Passport`, url }); else { await navigator.clipboard.writeText(url); toast('Passport link copied'); } } catch { /* cancelled */ } }}><Share2 size={16} aria-hidden="true" />Share</button>

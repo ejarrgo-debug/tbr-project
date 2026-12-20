@@ -67,7 +67,7 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
   const toast = useApp((s) => s.toast);
   const nav = useNavigate();
   const [why, setWhy] = useState(false);
-  const follows = useQuery(userId && post.by.kind !== 'player' ? 'follows' : null, listFollows);
+  const follows = useQuery(userId ? 'follows' : null, listFollows);
   const on = post.liked;
   const sponsored = !!post.campaignId;
   const ref = useRef<HTMLElement>(null);
@@ -78,7 +78,8 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
     io.observe(ref.current); return () => io.disconnect();
   }, [sponsored, post.campaignId]);
   const following = (follows.data ?? []).some((f) => f.kind === post.by.kind && f.id === post.by.id);
-  const own = post.mine || academies.some((a) => a.id === post.by.id) || coach?.id === post.by.id;
+  const myPlayers = useMe((s) => s.players);
+  const own = post.mine || academies.some((a) => a.id === post.by.id) || coach?.id === post.by.id || myPlayers.some((p) => p.id === post.by.id);
   const fr = post.by.kind === 'academy' ? friendsAt(friends, post.by.id) : [];
   const guard = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (e) { toast((e as Error).message); } };
   return (
@@ -92,7 +93,7 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
           </span>
         </Link>
         {sponsored && <button className="tag gold" onClick={() => setWhy((w) => !w)} aria-expanded={why}><Megaphone size={11} aria-hidden="true" />Sponsored<Info size={11} aria-hidden="true" /></button>}
-        {!own && !sponsored && post.by.kind !== 'player' && userId && <button className={`chip${following ? ' on' : ''}`} style={{ minHeight: 34 }} aria-pressed={following} onClick={() => guard(async () => { await setFollow(userId, { kind: post.by.kind as 'academy' | 'coach', id: post.by.id }, !following); toast(following ? 'Unfollowed' : `Following ${post.by.name}`); })}>{following ? 'Following' : 'Follow'}</button>}
+        {!own && !sponsored && userId && <button className={`chip${following ? ' on' : ''}`} style={{ minHeight: 34 }} aria-pressed={following} onClick={() => guard(async () => { await setFollow(userId, { kind: post.by.kind, id: post.by.id }, !following); toast(following ? 'Unfollowed' : `Following ${post.by.name}`); })}>{following ? 'Following' : 'Follow'}</button>}
         {post.mine && !sponsored && <button className="icon-btn" aria-label="Delete post" onClick={() => guard(async () => { await deletePost(post.id, post.videoUrl); toast('Post deleted'); })}><Trash2 size={17} aria-hidden="true" /></button>}
       </header>
       <AnimatePresence>

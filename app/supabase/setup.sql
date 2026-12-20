@@ -1076,3 +1076,68 @@ begin
   return r;
 end $$;
 grant execute on function public.admin_overview() to authenticated;
+
+-- 5. Every account, searchable (owner only)
+create or replace function public.admin_users(q text default '', lim int default 300) returns json language plpgsql stable security definer set search_path = public as $$
+declare r json;
+begin
+  if not public.is_app_admin() then return null; end if;
+  select coalesce(json_agg(x order by x.created_at desc), '[]'::json) into r from (
+    select p.id, p.display_name as name, u.email, p.roles, p.onboarded, p.organization, p.created_at,
+      u.last_sign_in_at,
+      (select max(last_at) from activity_days a where a.user_id = p.id) as last_seen,
+      (select coalesce(sum(opens), 0) from activity_days a where a.user_id = p.id) as opens,
+      (select count(distinct day) from activity_days a where a.user_id = p.id) as days_active,
+      coalesce(
+        (select photo_url from players pl where pl.profile_id = p.id and photo_url is not null limit 1),
+        (select photo_url from coaches c where c.profile_id = p.id and photo_url is not null limit 1),
+        (select photo_url from academies ac where ac.owner_id = p.id and photo_url is not null limit 1)) as photo,
+      (select emirate::text from players pl where pl.profile_id = p.id limit 1) as emirate,
+      (select count(*) from posts po where po.author_id = p.id) as posts,
+      exists (select 1 from app_admins ad where ad.user_id = p.id) as is_owner
+    from profiles p left join auth.users u on u.id = p.id
+    where q = '' or p.display_name ilike '%' || q || '%' or u.email ilike '%' || q || '%'
+      or exists (select 1 from players pl where (pl.profile_id = p.id or pl.guardian_id = p.id) and pl.full_name ilike '%' || q || '%')
+    order by p.created_at desc limit greatest(1, least(lim, 1000))
+  ) x;
+  return r;
+end $$;
+grant execute on function public.admin_users(text, int) to authenticated;
+
+-- 6. Everything about one account (owner only): profile, players / children, coach and academy pages, uploads, activity
+create or replace function public.admin_user(uid uuid) returns json language plpgsql stable security definer set search_path = public as $$
+declare r json;
+begin
+  if not public.is_app_admin() then return null; end if;
+  select json_build_object(
+    'id', p.id, 'name', p.display_name, 'email', u.email, 'roles', p.roles, 'onboarded', p.onboarded, 'organization', p.organization,
+    'created_at', p.created_at, 'last_sign_in_at', u.last_sign_in_at, 'email_confirmed_at', u.email_confirmed_at,
+    'is_owner', exists (select 1 from app_admins ad where ad.user_id = p.id),
+    'opens', (select coalesce(sum(opens), 0) from activity_days a where a.user_id = p.id),
+    'days_active', (select count(*) from activity_days a where a.user_id = p.id),
+    'last_seen', (select max(last_at) from activity_days a where a.user_id = p.id),
+    'players', (select coalesce(json_agg(json_build_object(
+        'id', pl.id, 'name', pl.full_name, 'handle', pl.handle, 'birth_date', pl.birth_date,
+        'age', extract(year from age(pl.birth_date))::int, 'position', pl.position, 'height_cm', pl.height_cm,
+        'emirate', pl.emirate, 'nationality', pl.nationality, 'school', pl.school, 'photo', pl.photo_url,
+        'rating', pl.rating_1v1, 'games', (select count(*) from games g where g.status = 'confirmed' and (g.home_player = pl.id or g.away_player = pl.id)),
+        'academy', (select name from academies a where a.id = pl.academy_id), 'academy_confirmed', pl.academy_confirmed,
+        'public', pl.public, 'is_child', pl.guardian_id = p.id and pl.profile_id is null, 'created_at', pl.created_at) order by pl.created_at), '[]'::json)
+      from players pl where pl.profile_id = p.id or pl.guardian_id = p.id),
+    'coach', (select json_build_object('id', c.id, 'name', c.name, 'headline', c.headline, 'emirate', c.emirate, 'rate_aed', c.rate_aed, 'years', c.years,
+        'specialties', c.specialties, 'verified', c.verified, 'photo', c.photo_url, 'bio', c.bio,
+        'bookings', (select count(*) from bookings b where b.coach_id = c.id), 'groups', (select count(*) from coach_groups g where g.coach_id = c.id))
+      from coaches c where c.profile_id = p.id limit 1),
+    'academies', (select coalesce(json_agg(json_build_object('id', a.id, 'name', a.name, 'emirate', a.emirate, 'area', a.area, 'licensed', a.licensed, 'photo', a.photo_url,
+        'players', (select count(*) from players pl where pl.academy_id = a.id), 'trials', (select count(*) from trial_requests t where t.academy_id = a.id))), '[]'::json)
+      from academies a where a.owner_id = p.id),
+    'posts', (select coalesce(json_agg(json_build_object('id', po.id, 'kind', po.kind, 'title', po.title, 'caption', po.caption,
+        'video_path', po.video_path, 'video_url', po.video_url, 'created_at', po.created_at) order by po.created_at desc), '[]'::json)
+      from (select * from posts where author_id = p.id order by created_at desc limit 50) po),
+    'courts_added', (select count(*) from courts c where c.created_by = p.id),
+    'events_created', (select count(*) from events e where e.organizer_id = p.id)
+  ) into r
+  from profiles p left join auth.users u on u.id = p.id where p.id = uid;
+  return r;
+end $$;
+grant execute on function public.admin_user(uuid) to authenticated;

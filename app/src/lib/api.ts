@@ -514,3 +514,24 @@ export function trackPage(path: string) {
   const clean = ('/' + path.split('/').filter(Boolean).filter((s) => !/[0-9a-f]{8}-|^\d+$/.test(s)).join('/')).toLowerCase().slice(0, 40);
   void sb().rpc('track_page', { p: clean }).then(() => {}, () => {});
 }
+export type AdminUserRow = { id: string; name: string; email: string | null; roles: string[]; onboarded: boolean; organization: string | null; created_at: string; last_sign_in_at: string | null; last_seen: string | null; opens: number; days_active: number; photo: string | null; emirate: string | null; posts: number; is_owner: boolean };
+export type AdminUserDetail = {
+  id: string; name: string; email: string | null; roles: string[]; onboarded: boolean; organization: string | null; created_at: string; last_sign_in_at: string | null; email_confirmed_at: string | null; is_owner: boolean;
+  opens: number; days_active: number; last_seen: string | null; courts_added: number; events_created: number;
+  players: { id: string; name: string; handle: string; birth_date: string; age: number; position: string | null; height_cm: number | null; emirate: string | null; nationality: string | null; school: string | null; photo: string | null; rating: number; games: number; academy: string | null; academy_confirmed: boolean; public: boolean; is_child: boolean; created_at: string }[];
+  coach: { id: string; name: string | null; headline: string | null; emirate: string | null; rate_aed: number | null; years: number | null; specialties: string[] | null; verified: boolean; photo: string | null; bio: string | null; bookings: number; groups: number } | null;
+  academies: { id: string; name: string; emirate: string; area: string | null; licensed: boolean; photo: string | null; players: number; trials: number }[];
+  posts: { id: string; kind: string; title: string; caption: string | null; video_path: string | null; video_url: string | null; created_at: string; video?: string }[];
+};
+export async function adminUsers(q = ''): Promise<AdminUserRow[]> {
+  const { data, error } = await sb().rpc('admin_users', { q: q.trim(), lim: 500 });
+  if (error) throw new Error(/admin_users/.test(error.message) ? 'Run the owner dashboard SQL in Supabase first.' : friendly(error.message));
+  return (data as AdminUserRow[]) ?? [];
+}
+export async function adminUser(id: string): Promise<AdminUserDetail | null> {
+  const { data, error } = await sb().rpc('admin_user', { uid: id });
+  if (error) throw new Error(friendly(error.message));
+  const d = data as AdminUserDetail | null;
+  if (d) d.posts = d.posts.map((p) => ({ ...p, video: p.video_path ? sb().storage.from('clips').getPublicUrl(p.video_path).data.publicUrl : undefined }));
+  return d;
+}

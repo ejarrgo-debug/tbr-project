@@ -349,3 +349,8 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 .owner-bar { height: 8px; border-radius: 4px; background: var(--pitch-3); margin-top: 5px; overflow: hidden; }
 .owner-bar > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blade), #ff5a6a); }
 .owner-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.owner-user { width: 100%; gap: 12px; align-items: center; padding: 12px; text-align: start; cursor: pointer; }
+.owner-user:hover { border-color: var(--rule-2); }
+.owner-photo { position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--pitch-3); }
+.owner-photo img { width: 100%; height: 100%; object-fit: cover; }
+.owner-photo span { position: absolute; inset: auto 0 0 0; padding: 4px 6px; font-size: .7rem; background: linear-gradient(transparent, rgba(0,0,0,.8)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

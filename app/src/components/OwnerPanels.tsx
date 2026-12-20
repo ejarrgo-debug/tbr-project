@@ -1,8 +1,10 @@
-import { Activity, Building, CalendarDays, Clapperboard, Dumbbell, Flame, MapPin, Swords, Trophy, UserPlus, Users } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Activity, Search, Building, CalendarDays, Clapperboard, Dumbbell, Flame, MapPin, Swords, Trophy, UserPlus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ago, type Overview } from '../lib/api';
+import { adminUser, adminUsers, ago, type Overview } from '../lib/api';
+import { useQuery } from '../lib/query';
 import { LOCALE } from '../i18n';
-import { Avatar, Empty } from './ui';
+import { Avatar, Empty, ErrorNote, Loading, Sheet } from './ui';
 
 const n = (v: number | undefined) => (v ?? 0).toLocaleString(LOCALE);
 
@@ -115,30 +117,158 @@ export function OwnerOverview({ o }: { o: Overview }) {
   );
 }
 
-export function OwnerUsers({ o }: { o: Overview }) {
-  if (!o.recent_users.length) return <Empty Icon={UserPlus} title="No accounts yet" text="New sign-ups show up here as they join." />;
+export function OwnerUsers() {
+  const [q, setQ] = useState('');
+  const [term, setTerm] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => { const t = setTimeout(() => setTerm(q), 300); return () => clearTimeout(t); }, [q]);
+  const list = useQuery(`admin-users:${term}`, () => adminUsers(term), { every: 60000 });
+  const rows = list.data ?? [];
   return (
     <section>
-      <h3 className="display h3" style={{ marginBottom: 6 }}>Newest accounts</h3>
-      <p className="muted" style={{ marginBottom: 12, fontSize: '.88rem' }}>The latest 25 people to join, what they signed up as, and when they last opened the app.</p>
-      <ul className="col" style={{ gap: 8 }}>
-        {o.recent_users.map((u, i) => (
-          <li key={i} className="card row" style={{ gap: 12, alignItems: 'center', padding: 12 }}>
-            <Avatar name={u.name} size={40} />
-            <div className="grow" style={{ minWidth: 0, flex: 1 }}>
-              <strong style={{ overflowWrap: 'anywhere' }}>{u.name}</strong>
-              <div className="muted" style={{ fontSize: '.8rem', overflowWrap: 'anywhere' }} data-no-tr>{u.email ?? ''}</div>
-              <div className="row wrap-row" style={{ gap: 6, marginTop: 6 }}>
-                {u.onboarded ? u.roles.map((r) => <span key={r} className="tag">{ROLE_ONE[r] ?? r}</span>) : <span className="tag" style={{ color: 'var(--blade)' }}>Setup not finished</span>}
-              </div>
-            </div>
-            <div className="mono muted" style={{ fontSize: '.7rem', textAlign: 'end', flex: 'none' }}>
-              joined {ago(u.created_at)}<br />{u.last_seen ? `seen ${ago(u.last_seen)}` : 'not seen yet'}<br />{n(u.opens)} opens
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="row between wrap-row" style={{ gap: 12, marginBottom: 12, alignItems: 'end' }}>
+        <div>
+          <h3 className="display h3">All accounts</h3>
+          <p className="muted" style={{ fontSize: '.88rem' }}>Tap anyone to see everything: their details, players and children, pages, photos and videos.</p>
+        </div>
+        <label className="search" style={{ width: 'min(100%, 340px)' }}>
+          <Search size={16} aria-hidden="true" />
+          <input className="input" type="search" placeholder="Search name or email" aria-label="Search accounts" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </div>
+      {list.loading && !list.data ? <Loading rows={4} /> : list.error && !list.data ? <ErrorNote msg={list.error} retry={list.reload} /> : rows.length === 0 ? (
+        <Empty Icon={UserPlus} title={term ? 'Nobody matches that search' : 'No accounts yet'} text={term ? 'Try part of a name or email.' : 'New sign-ups show up here as they join.'} />
+      ) : (<>
+        <p className="mono muted" style={{ fontSize: '.7rem', marginBottom: 8 }}>{n(rows.length)} {rows.length === 1 ? 'account' : 'accounts'}{term ? ' found' : ''}</p>
+        <ul className="col" style={{ gap: 8 }}>
+          {rows.map((u) => (
+            <li key={u.id}>
+              <button type="button" className="card row owner-user" onClick={() => setOpen(u.id)} aria-label={`Open ${u.name}`}>
+                <Avatar name={u.name} size={44} src={u.photo ?? undefined} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <strong style={{ overflowWrap: 'anywhere' }}>{u.name}</strong>{u.is_owner && <span className="official-chip" style={{ marginInlineStart: 8 }}>Owner</span>}
+                  <div className="muted" style={{ fontSize: '.8rem', overflowWrap: 'anywhere' }} data-no-tr>{u.email ?? ''}</div>
+                  <div className="row wrap-row" style={{ gap: 6, marginTop: 6 }}>
+                    {u.onboarded ? u.roles.map((r) => <span key={r} className="tag">{ROLE_ONE[r] ?? r}</span>) : <span className="tag" style={{ color: 'var(--blade)' }}>Setup not finished</span>}
+                    {u.emirate && <span className="tag">{u.emirate}</span>}
+                  </div>
+                </div>
+                <div className="mono muted" style={{ fontSize: '.68rem', textAlign: 'end', flex: 'none', lineHeight: 1.6 }}>
+                  joined {ago(u.created_at)}<br />{u.last_seen ? `seen ${ago(u.last_seen)}` : 'not seen yet'}<br />{n(u.opens)} opens · {n(u.posts)} posts
+                </div>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>)}
+      <Sheet open={!!open} onClose={() => setOpen(null)} label="Account details">{open && <UserDetail id={open} />}</Sheet>
     </section>
+  );
+}
+
+function Row({ k, v }: { k: string; v: ReactNode }) {
+  if (v === null || v === undefined || v === '') return null;
+  return <div className="row between" style={{ gap: 12, padding: '7px 0', borderBottom: '1px solid var(--rule)', fontSize: '.9rem' }}><span className="muted">{k}</span><span style={{ textAlign: 'end', overflowWrap: 'anywhere', minWidth: 0 }}>{v}</span></div>;
+}
+const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+
+function UserDetail({ id }: { id: string }) {
+  const d = useQuery(`admin-user:${id}`, () => adminUser(id));
+  if (d.loading && !d.data) return <Loading rows={4} />;
+  if (d.error && !d.data) return <ErrorNote msg={d.error} retry={d.reload} />;
+  const u = d.data; if (!u) return <p className="muted">Account not found.</p>;
+  const photos = [...u.players.map((p) => p.photo && { src: p.photo, label: p.name }), u.coach?.photo && { src: u.coach.photo, label: 'Coach page' }, ...u.academies.map((a) => a.photo && { src: a.photo, label: a.name })].filter(Boolean) as { src: string; label: string }[];
+  const top = photos[0]?.src;
+  return (
+    <div className="col" style={{ gap: 18 }}>
+      <div className="row" style={{ gap: 14, alignItems: 'center' }}>
+        <Avatar name={u.name} size={64} src={top} ring />
+        <div style={{ minWidth: 0 }}>
+          <h2 className="display h3" style={{ overflowWrap: 'anywhere' }}>{u.name}</h2>
+          <div className="muted" style={{ overflowWrap: 'anywhere' }} data-no-tr>{u.email}</div>
+          <div className="row wrap-row" style={{ gap: 6, marginTop: 6 }}>{u.roles.map((r) => <span key={r} className="tag">{ROLE_ONE[r] ?? r}</span>)}{u.is_owner && <span className="official-chip">Owner</span>}</div>
+        </div>
+      </div>
+      <section>
+        <div className="bell-head" style={{ marginTop: 0 }}>Account</div>
+        <Row k="Joined" v={when(u.created_at)} />
+        <Row k="Email confirmed" v={u.email_confirmed_at ? when(u.email_confirmed_at) : 'Not yet'} />
+        <Row k="Last sign-in" v={when(u.last_sign_in_at)} />
+        <Row k="Last opened the app" v={u.last_seen ? when(u.last_seen) : 'Not yet'} />
+        <Row k="App opens" v={`${n(u.opens)} on ${n(u.days_active)} ${u.days_active === 1 ? 'day' : 'days'}`} />
+        <Row k="Setup finished" v={u.onboarded ? 'Yes' : 'No'} />
+        <Row k="Organization" v={u.organization} />
+        <Row k="Courts added" v={u.courts_added ? n(u.courts_added) : null} />
+        <Row k="Events created" v={u.events_created ? n(u.events_created) : null} />
+      </section>
+      {u.players.map((p) => (
+        <section key={p.id} className="card">
+          <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 8 }}>
+            <Avatar name={p.name} size={48} src={p.photo ?? undefined} />
+            <div style={{ minWidth: 0, flex: 1 }}><strong>{p.name}</strong><div className="muted" style={{ fontSize: '.8rem' }}>{p.is_child ? 'Child, managed by this parent' : 'Their own Passport'} · @{p.handle.replace(/^@/, '')}</div></div>
+            <Link to={`/passport/${p.id}`} className="link-more">Passport</Link>
+          </div>
+          <Row k="Birth date" v={`${new Date(p.birth_date + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })} · age ${p.age}`} />
+          <Row k="Position" v={p.position} />
+          <Row k="Height" v={p.height_cm ? `${p.height_cm} cm` : null} />
+          <Row k="Emirate" v={p.emirate} />
+          <Row k="Nationality" v={p.nationality} />
+          <Row k="School" v={p.school} />
+          <Row k="1v1 rating" v={`${p.rating} · ${n(p.games)} confirmed games`} />
+          <Row k="Academy" v={p.academy ? `${p.academy}${p.academy_confirmed ? ' (confirmed)' : ' (not confirmed yet)'}` : 'None'} />
+          <Row k="Passport visible to others" v={p.public ? 'Yes' : 'No, private'} />
+        </section>
+      ))}
+      {u.coach && (
+        <section className="card">
+          <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 8 }}>
+            <Avatar name={u.coach.name ?? u.name} size={48} src={u.coach.photo ?? undefined} />
+            <div style={{ minWidth: 0, flex: 1 }}><strong>Coach page: {u.coach.name}</strong><div className="muted" style={{ fontSize: '.8rem' }}>{u.coach.headline}</div></div>
+            <Link to={`/coaches/${u.coach.id}`} className="link-more">Open</Link>
+          </div>
+          <Row k="Emirate" v={u.coach.emirate} />
+          <Row k="Rate" v={u.coach.rate_aed ? `AED ${u.coach.rate_aed}` : null} />
+          <Row k="Years coaching" v={u.coach.years} />
+          <Row k="Specialties" v={(u.coach.specialties ?? []).join(', ')} />
+          <Row k="Bookings · groups" v={`${n(u.coach.bookings)} · ${n(u.coach.groups)}`} />
+          {u.coach.bio && <p className="muted" style={{ marginTop: 8, fontSize: '.88rem', whiteSpace: 'pre-line' }}>{u.coach.bio}</p>}
+        </section>
+      )}
+      {u.academies.map((a) => (
+        <section key={a.id} className="card">
+          <div className="row" style={{ gap: 12, alignItems: 'center', marginBottom: 8 }}>
+            <Avatar name={a.name} size={48} src={a.photo ?? undefined} />
+            <div style={{ minWidth: 0, flex: 1 }}><strong>Academy: {a.name}</strong><div className="muted" style={{ fontSize: '.8rem' }}>{[a.area, a.emirate].filter(Boolean).join(', ')}</div></div>
+            <Link to={`/academies/${a.id}`} className="link-more">Open</Link>
+          </div>
+          <Row k="Players · trial requests" v={`${n(a.players)} · ${n(a.trials)}`} />
+          <Row k="Licensed" v={a.licensed ? 'Yes' : 'No'} />
+        </section>
+      ))}
+      <section>
+        <div className="bell-head">Photos ({photos.length})</div>
+        {photos.length === 0 ? <p className="muted">No photos uploaded.</p> : (
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
+            {photos.map((ph) => <a key={ph.src} href={ph.src} target="_blank" rel="noopener noreferrer" className="owner-photo"><img src={ph.src} alt={`Photo: ${ph.label}`} loading="lazy" /><span>{ph.label}</span></a>)}
+          </div>
+        )}
+      </section>
+      <section>
+        <div className="bell-head">Posts and videos ({u.posts.length})</div>
+        {u.posts.length === 0 ? <p className="muted">Nothing posted.</p> : (
+          <ul className="col" style={{ gap: 10 }}>
+            {u.posts.map((p) => (
+              <li key={p.id} className="card" style={{ padding: 12 }}>
+                <div className="row between" style={{ gap: 10 }}><strong style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.title}</strong><span className="mono muted" style={{ fontSize: '.68rem', flex: 'none' }}>{p.kind} · {ago(p.created_at)}</span></div>
+                {p.caption && <p className="muted" style={{ fontSize: '.86rem', marginTop: 4 }}>{p.caption}</p>}
+                {p.video && <video src={p.video} controls preload="metadata" playsInline style={{ width: '100%', maxHeight: 320, marginTop: 8, borderRadius: 6, background: '#000' }} />}
+                {p.video_url && <a href={p.video_url} target="_blank" rel="noopener noreferrer" className="link-more" style={{ marginTop: 8, display: 'inline-flex' }} data-no-tr>{p.video_url.replace(/^https:\/\/(www\.)?/, '').slice(0, 48)}</a>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 

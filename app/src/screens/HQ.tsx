@@ -59,7 +59,7 @@ export default function HQ() {
         <Link to="/" className="link-more">Open the app as a user</Link>
       </div>
       {tab !== 'announce' && (ov.loading && !ov.data ? <Loading rows={4} /> : ov.error && !ov.data ? <ErrorNote msg={ov.error} retry={ov.reload} /> : ov.data ? (
-        tab === 'overview' ? <OwnerOverview o={ov.data} /> : tab === 'users' ? <OwnerUsers o={ov.data} /> : <OwnerActivity o={ov.data} />
+        tab === 'overview' ? <OwnerOverview o={ov.data} /> : tab === 'users' ? <OwnerUsers /> : <OwnerActivity o={ov.data} />
       ) : null)}
       {tab === 'announce' && (<>
       <div className="grid lg-split section" style={{ gap: 24, alignItems: 'start' }}>

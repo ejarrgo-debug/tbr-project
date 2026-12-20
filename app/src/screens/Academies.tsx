@@ -28,7 +28,7 @@ export default function Academies() {
   return (
     <div className="page">
       <PageHead kicker="Academies" title="Find where you" accent="belong." sub="See who trains there, including your friends, then request a trial in two taps." />
-      <div className="section" style={{ display: 'grid', gap: 10 }}>
+      <div className="section" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10 }}>
         <div className="search"><Search size={16} aria-hidden="true" /><input className="input" aria-label="Search academies" placeholder="Search academies" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <div className="chips" role="group" aria-label="Emirate">{['All', ...emirates].map((e) => <button key={e} className={`chip${em === e ? ' on' : ''}`} aria-pressed={em === e} onClick={() => setEm(e)}>{e}</button>)}</div>
         <div className="chips" role="group" aria-label="Vibe">{['All', ...VIBE_TAGS].map((e) => <button key={e} className={`chip${vibe === e ? ' on' : ''}`} aria-pressed={vibe === e} onClick={() => setVibe(e)}>{e}</button>)}</div>
@@ -45,7 +45,7 @@ export default function Academies() {
                 <div style={{ padding: '30px 16px 16px' }}>
                   <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
-                      <Link to={`/academies/${a.id}`} className="row" style={{ gap: 6 }}><strong style={{ fontSize: '1.1rem' }}>{a.name}</strong>{a.licensed && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</Link>
+                      <Link to={`/academies/${a.id}`} className="row" style={{ gap: 6, minHeight: 36 }}><strong style={{ fontSize: '1.1rem' }}>{a.name}</strong>{a.licensed && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</Link>
                       <div className="muted" style={{ fontSize: '.8rem' }}><MapPin size={12} style={{ display: 'inline', verticalAlign: -1 }} aria-hidden="true" /> {[a.area, a.emirate].filter(Boolean).join(', ')}</div>
                     </div>
                     {mine && <span className="tag win">You train here</span>}

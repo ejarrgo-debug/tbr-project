@@ -128,7 +128,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
           <div className="spacer" />
           <button className="role-pill" onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
-            <span className="swatch" aria-hidden="true" />{roleMeta.label}
+            <span className="swatch" aria-hidden="true" />{roleMeta.label.split(' / ')[0]}
           </button>
           <button className="icon-btn" aria-label={`Notifications, ${items.length} waiting`} onClick={() => setBellOpen(true)}>
             <Bell size={20} aria-hidden="true" />{items.length > 0 && <span className="dot" />}

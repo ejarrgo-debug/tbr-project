@@ -92,7 +92,7 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
             <span className="muted ellipsis" style={{ display: 'block', fontSize: '.76rem' }}>{post.by.sub} · {sponsored ? 'Sponsored' : post.ago}</span>
           </span>
         </Link>
-        {sponsored && <button className="tag gold" onClick={() => setWhy((w) => !w)} aria-expanded={why}><Megaphone size={11} aria-hidden="true" />Sponsored<Info size={11} aria-hidden="true" /></button>}
+        {sponsored && <button className="tag gold" style={{ minHeight: 32 }} onClick={() => setWhy((w) => !w)} aria-expanded={why}><Megaphone size={11} aria-hidden="true" />Sponsored<Info size={11} aria-hidden="true" /></button>}
         {!own && !sponsored && userId && <button className={`chip${following ? ' on' : ''}`} style={{ minHeight: 34 }} aria-pressed={following} onClick={() => guard(async () => { await setFollow(userId, { kind: post.by.kind, id: post.by.id }, !following); toast(following ? 'Unfollowed' : `Following ${post.by.name}`); })}>{following ? 'Following' : 'Follow'}</button>}
         {post.mine && !sponsored && <button className="icon-btn" aria-label="Delete post" onClick={() => guard(async () => { await deletePost(post.id, post.videoUrl); toast('Post deleted'); })}><Trash2 size={17} aria-hidden="true" /></button>}
       </header>

@@ -64,7 +64,7 @@ export default function Scene() {
           <Empty Icon={Users} title={tab === 'foryou' && !posts.length ? 'No posts yet' : 'Nothing here yet'} text={tab === 'foryou' && !posts.length ? 'Be the first. Academies, coaches and players post clips, runs and clinics here.' : 'Follow academies and coaches, or add friends from their Passports, and their posts show up here.'}
             action={<><Link to="/studio" className="btn btn-blade"><span className="shine" />Post something</Link><Link to="/academies" className="btn btn-ghost">Browse academies</Link></>} />
         ) : (
-          <div style={{ display: 'grid', gap: 18 }}>{feed.map((p) => <motion.div key={`${p.id}${p.campaignId ?? ''}`} layout="position"><PostCard post={p} friends={friends} /></motion.div>)}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18 }}>{feed.map((p) => <motion.div key={`${p.id}${p.campaignId ?? ''}`} layout="position"><PostCard post={p} friends={friends} /></motion.div>)}</div>
         )}
       </section>
     </div>

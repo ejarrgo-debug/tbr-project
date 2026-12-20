@@ -273,5 +273,5 @@ export function ErrorNote({ msg, retry }: { msg: string; retry?: () => void }) {
 /** Shows "Provisional" until a player has enough confirmed games for the rating to mean something. */
 export function Provisional({ games }: { games: number }) {
   if (games >= 5) return null;
-  return <span className="tag" title="Ratings settle after 5 confirmed games">Provisional · {games}/5 games</span>;
+  return <span className="tag" title="Ratings settle after 5 confirmed games">Provisional · {games}/5</span>;
 }

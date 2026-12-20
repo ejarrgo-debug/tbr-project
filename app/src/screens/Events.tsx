@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 import { Plus, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -9,7 +10,7 @@ import { useMe, useMyPlayer } from '../lib/me';
 import { useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
 
-const fmt = (d: string) => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const fmt = (d: string) => new Date(d).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Events() {
   const { role, academies, coach, profile } = useMe();

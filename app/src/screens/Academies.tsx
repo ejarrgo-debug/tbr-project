@@ -120,7 +120,7 @@ export function AcademyProfile() {
           {confirmed.map((p) => (
             <Link key={p.id} to={`/passport/${p.id}`} className="list-row">
               <Avatar name={p.name} size={40} />
-              <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{p.name} {friends.some((x) => x.id === p.id) && <span className="tag win" style={{ marginLeft: 6 }}>Friend</span>}</div><div className="muted" style={{ fontSize: '.78rem' }}>{p.age}y · {p.games} games</div></div>
+              <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{p.name} {friends.some((x) => x.id === p.id) && <span className="tag win" style={{ marginInlineStart: 6 }}>Friend</span>}</div><div className="muted" style={{ fontSize: '.78rem' }}>{p.age}y · {p.games} games</div></div>
               <span className="tnum" style={{ fontWeight: 700 }}>{p.rating1v1}</span><TierTag rating={p.rating1v1} />
             </Link>
           ))}
@@ -156,7 +156,7 @@ function TrialSheet({ open, onClose, a, playerId }: { open: boolean; onClose: ()
       <h2 className="display h2">Request your trial</h2>
       <p className="muted" style={{ margin: '6px 0 14px' }}>{a.trialNote || 'Bring shoes and water.'} {a.name} sees your Passport so the coach knows your level before you arrive.</p>
       <div role="radiogroup" aria-label="Trial session" style={{ display: 'grid', gap: 8 }}>
-        {options.map((s, k) => <button key={k} role="radio" aria-checked={i === k} className="card hover" style={{ textAlign: 'left', borderColor: i === k ? 'var(--blade-hot)' : undefined }} onClick={() => setI(k)}>{s}</button>)}
+        {options.map((s, k) => <button key={k} role="radio" aria-checked={i === k} className="card hover" style={{ textAlign: 'start', borderColor: i === k ? 'var(--blade-hot)' : undefined }} onClick={() => setI(k)}>{s}</button>)}
       </div>
       {err && <p className="err" role="alert" style={{ marginTop: 10 }}>{err}</p>}
       <div className="row" style={{ marginTop: 16 }}>

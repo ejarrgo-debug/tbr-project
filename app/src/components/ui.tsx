@@ -142,7 +142,7 @@ export function SkillBar({ label, value, prev }: { label: string; value: number;
     <div>
       <div className="row between" style={{ fontSize: '.85rem', marginBottom: 6 }}>
         <span style={{ textTransform: 'capitalize' }}>{label}</span>
-        <span className="tnum" style={{ fontWeight: 700 }}>{value}{prev !== undefined && prev !== value && <span className={value > prev ? 'win-c' : 'blade-c'} style={{ fontSize: '.75rem', marginLeft: 6 }}>{value > prev ? '+' : ''}{value - prev}</span>}</span>
+        <span className="tnum" style={{ fontWeight: 700 }}>{value}{prev !== undefined && prev !== value && <span className={value > prev ? 'win-c' : 'blade-c'} style={{ fontSize: '.75rem', marginInlineStart: 6 }}>{value > prev ? '+' : ''}{value - prev}</span>}</span>
       </div>
       <div className="bar-track"><motion.div className="bar-fill" initial={{ scaleX: 0 }} whileInView={{ scaleX: value / 100 }} viewport={{ once: true }} transition={{ duration: 1, ease }} /></div>
     </div>

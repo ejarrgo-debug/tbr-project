@@ -31,7 +31,7 @@ export default function Coaches() {
           <div className="grid md-g2" style={{ gap: 12 }}>
             {list.map((c) => (
               <Link key={c.id} to={`/coaches/${c.id}`} className="card hover">
-                <div className="row" style={{ gap: 12 }}><Avatar name={c.name} size={52} /><div style={{ minWidth: 0, flex: 1 }}><div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</div><div className="muted ellipsis" style={{ fontSize: '.82rem' }}>{c.headline ?? c.specialty.slice(0, 2).join(' · ')}</div></div><div style={{ textAlign: 'right' }}><div className="display tnum">AED {c.rate}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>PER HOUR</div></div></div>
+                <div className="row" style={{ gap: 12 }}><Avatar name={c.name} size={52} /><div style={{ minWidth: 0, flex: 1 }}><div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</div><div className="muted ellipsis" style={{ fontSize: '.82rem' }}>{c.headline ?? c.specialty.slice(0, 2).join(' · ')}</div></div><div style={{ textAlign: 'end' }}><div className="display tnum">AED {c.rate}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>PER HOUR</div></div></div>
                 <div className="row wrap-row" style={{ gap: 6, marginTop: 12 }}>{c.specialty.map((t) => <span key={t} className="tag">{t}</span>)}{c.emirate && <span className="tag">{c.emirate}</span>}</div>
               </Link>
             ))}

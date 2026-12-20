@@ -1,3 +1,4 @@
+import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -69,7 +70,7 @@ export function Welcome() {
           </motion.div>
         ) : (
           <motion.div key="form" style={{ width: 'min(440px, 100%)', padding: '24px 20px', maxHeight: '100dvh', overflowY: 'auto' }} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
-            <img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto', marginBottom: 22 }} />
+            <div className="row between" style={{ marginBottom: 22, gap: 12 }}><img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto' }} /><LangSwitch compact /></div>
             <div className="mono kicker">The operating system for UAE basketball</div>
             <h1 className="display h1" style={{ margin: '12px 0 8px' }}>{mode === 'up' ? <>Step <span className="serif blade-c">in.</span></> : <>Welcome <span className="serif blade-c">back.</span></>}</h1>
             <p className="muted" style={{ marginBottom: 18 }}>One verified record for every player, and everyone in the game plugged into it.</p>

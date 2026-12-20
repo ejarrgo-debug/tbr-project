@@ -51,7 +51,7 @@ function IdCard({ p, rating, ac }: { p: Player; rating: number; ac?: Academy }) 
               <div className="display chrome-text" style={{ fontSize: 'clamp(1.35rem, 5vw, 1.9rem)', fontStretch: '88%', lineHeight: 0.95 }}>{p.name}</div>
               <div className="mono" style={{ color: 'var(--chrome-2)', fontSize: '.62rem', marginTop: 4 }}>{[p.position, p.heightCm ? `${p.heightCm}cm` : '', `${p.age}y`, p.emirate].filter(Boolean).join(' · ')}</div>
             </div>
-            <div style={{ textAlign: 'right' }}><div className="display" style={{ fontSize: '2rem', color: '#fff' }}>{rating}</div><div className="mono" style={{ fontSize: '.55rem', color: 'var(--chrome-2)' }}>1V1 RTG</div></div>
+            <div style={{ textAlign: 'end' }}><div className="display" style={{ fontSize: '2rem', color: '#fff' }}>{rating}</div><div className="mono" style={{ fontSize: '.55rem', color: 'var(--chrome-2)' }}>1V1 RTG</div></div>
           </div>
           <div className="row between" style={{ position: 'relative', marginTop: 12, fontSize: '.62rem' }}>
             <span className="mono" style={{ color: 'var(--chrome-2)' }}>{ac?.name ?? 'Independent'}</span>
@@ -173,7 +173,7 @@ export default function Passport() {
                 <div key={g.id} className="list-row">
                   <div style={{ width: 46, textAlign: 'center' }}><div className={`display ${g.status !== 'confirmed' ? 'muted' : g.won ? 'win-c' : 'blade-c'}`} style={{ fontSize: '1.4rem' }}>{g.status === 'pending' ? '…' : g.status === 'disputed' ? '!' : g.won ? 'W' : 'L'}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>{g.mode}</div></div>
                   <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>vs <Link to={`/passport/${g.opponentId}`}>{g.opponent}</Link></div><div className="muted ellipsis" style={{ fontSize: '.78rem' }}>{g.date} · {g.court} · {g.status === 'confirmed' ? 'Confirmed by both players' : g.status === 'pending' ? 'Waiting for confirmation' : 'Disputed'}</div></div>
-                  <div style={{ textAlign: 'right' }}><div className="tnum" style={{ fontWeight: 700 }}>{g.score[0]}–{g.score[1]}</div>{g.status === 'confirmed' && <div className={`tnum ${g.delta >= 0 ? 'win-c' : 'blade-c'}`} style={{ fontSize: '.8rem' }}>{g.delta >= 0 ? '+' : ''}{g.delta}</div>}</div>
+                  <div style={{ textAlign: 'end' }}><div className="tnum" style={{ fontWeight: 700 }}>{g.score[0]}–{g.score[1]}</div>{g.status === 'confirmed' && <div className={`tnum ${g.delta >= 0 ? 'win-c' : 'blade-c'}`} style={{ fontSize: '.8rem' }}>{g.delta >= 0 ? '+' : ''}{g.delta}</div>}</div>
                 </div>
               ))}
             </div>
@@ -201,7 +201,7 @@ export default function Passport() {
                       <div className="row between"><span style={{ fontWeight: 600 }}>{t.name}</span>{t.selfReported && <span className="tag">Self-reported</span>}</div>
                       <div className="row between" style={{ alignItems: 'flex-end', marginTop: 10 }}>
                         <div className="display chrome-text" style={{ fontSize: '2.2rem' }}>{t.value}<span style={{ fontSize: '1rem' }}>{t.unit}</span></div>
-                        <div style={{ textAlign: 'right' }}><div className="tnum" style={{ fontWeight: 700 }}>{t.best}{t.unit}</div><div className="mono muted">personal best</div></div>
+                        <div style={{ textAlign: 'end' }}><div className="tnum" style={{ fontWeight: 700 }}>{t.best}{t.unit}</div><div className="mono muted">personal best</div></div>
                       </div>
                     </motion.div>
                   ))}
@@ -305,7 +305,7 @@ function AcademySheet({ open, onClose, p }: { open: boolean; onClose: () => void
       <p className="muted" style={{ marginBottom: 12, fontSize: '.88rem' }}>The academy confirms you, then you appear on its roster and your friends can see it.</p>
       {q.loading ? <Loading rows={2} /> : !(q.data ?? []).length ? <Empty title="No academies yet" text="Academies create their own page on TBR. Check back soon." /> : (
         <div className="col" style={{ gap: 8 }}>
-          {(q.data ?? []).map((a) => <button key={a.id} className="card hover row between" style={{ textAlign: 'left', borderColor: a.id === p.academyId ? 'var(--blade)' : undefined }} onClick={async () => { await claimAcademy(p.id, a.id); toast(`Request sent to ${a.name}`); onClose(); }}><span><strong>{a.name}</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>{a.emirate}{a.area ? ` · ${a.area}` : ''}</span></span></button>)}
+          {(q.data ?? []).map((a) => <button key={a.id} className="card hover row between" style={{ textAlign: 'start', borderColor: a.id === p.academyId ? 'var(--blade)' : undefined }} onClick={async () => { await claimAcademy(p.id, a.id); toast(`Request sent to ${a.name}`); onClose(); }}><span><strong>{a.name}</strong><br /><span className="muted" style={{ fontSize: '.8rem' }}>{a.emirate}{a.area ? ` · ${a.area}` : ''}</span></span></button>)}
           {p.academyId && <button className="btn btn-ghost" onClick={async () => { await claimAcademy(p.id, null); toast('Left the academy'); onClose(); }}>I train independently</button>}
         </div>
       )}

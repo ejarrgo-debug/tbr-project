@@ -36,7 +36,7 @@ export default function TalentRadar() {
           <div className="card">{list.map((p) => (
             <div key={p.id} className="list-row">
               <Link to={`/passport/${p.id}`} className="row" style={{ gap: 12, flex: 1, minWidth: 0 }}><Avatar name={p.name} size={42} /><span style={{ minWidth: 0 }}><strong className="ellipsis" style={{ display: 'block' }}>{p.name}</strong><span className="muted ellipsis" style={{ display: 'block', fontSize: '.78rem' }}>{[p.position, p.heightCm ? `${p.heightCm}cm` : '', `${p.age}y`, p.emirate].filter(Boolean).join(' · ')}</span>{p.games < 5 && <span style={{ display: 'block', marginTop: 4 }}><Provisional games={p.games} /></span>}</span></Link>
-              <span style={{ textAlign: 'right' }}><span className="display tnum" style={{ display: 'block' }}>{p.rating1v1}</span><TierTag rating={p.rating1v1} /></span>
+              <span style={{ textAlign: 'end' }}><span className="display tnum" style={{ display: 'block' }}>{p.rating1v1}</span><TierTag rating={p.rating1v1} /></span>
               <button className="icon-btn" aria-pressed={mark.has(p.id)} aria-label={mark.has(p.id) ? `Remove ${p.name} from shortlist` : `Shortlist ${p.name}`} onClick={async () => { try { await setShortlist(userId!, p.id, !mark.has(p.id)); toast(mark.has(p.id) ? 'Removed' : 'Shortlisted'); } catch (e) { toast((e as Error).message); } }}>{mark.has(p.id) ? <BookmarkCheck size={20} color="#e8c46a" aria-hidden="true" /> : <Bookmark size={20} aria-hidden="true" />}</button>
             </div>
           ))}</div>

@@ -32,9 +32,9 @@ export default function Train() {
       <div className="bar-track" style={{ margin: '16px 0' }} aria-label={`${Math.round(pct * 100)}% done`}><motion.div className="bar-fill blade" initial={false} animate={{ scaleX: pct }} /></div>
       <div className="col" style={{ gap: 10 }}>
         {plan.map((d) => { const on = done.includes(d.name); return (
-          <motion.button key={d.name} whileTap={{ scale: 0.98 }} className="card hover row" style={{ textAlign: 'left', gap: 14, borderColor: on ? '#39d98a' : undefined, opacity: on ? 0.7 : 1 }} aria-pressed={on} onClick={() => toggle(d.name)}>
+          <motion.button key={d.name} whileTap={{ scale: 0.98 }} className="card hover row" style={{ textAlign: 'start', gap: 14, borderColor: on ? '#39d98a' : undefined, opacity: on ? 0.7 : 1 }} aria-pressed={on} onClick={() => toggle(d.name)}>
             <span style={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', flex: 'none', background: on ? '#39d98a' : 'var(--pitch-3)', color: on ? '#04140b' : undefined }}>{on ? <Check size={18} aria-hidden="true" /> : <span className="mono">{d.mins}'</span>}</span>
-            <span style={{ flex: 1 }}><strong>{d.name}</strong> <span className="tag" style={{ marginLeft: 6 }}>{d.tag}</span><br /><span className="muted" style={{ fontSize: '.84rem' }}>{d.detail}</span></span>
+            <span style={{ flex: 1 }}><strong>{d.name}</strong> <span className="tag" style={{ marginInlineStart: 6 }}>{d.tag}</span><br /><span className="muted" style={{ fontSize: '.84rem' }}>{d.detail}</span></span>
           </motion.button>); })}
       </div>
       {!sk && <div style={{ marginTop: 20 }}><Link to="/coaches" className="btn btn-blade">Find a coach to evaluate you</Link></div>}

@@ -1,3 +1,4 @@
+import { LOCALE } from '../i18n';
 /**
  * All database access lives here. Every function throws an Error with a plain message,
  * and every write calls invalidate() so open screens refetch.
@@ -28,10 +29,10 @@ async function write<T>(p: PromiseLike<{ data: T | null; error: { message: strin
 export function ago(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return 'now'; if (s < 3600) return `${Math.floor(s / 60)}m`; if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 604800) return `${Math.floor(s / 86400)}d`; return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (s < 604800) return `${Math.floor(s / 86400)}d`; return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 }
-export const whenLabel = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
-const dayLabel = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+export const whenLabel = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+const dayLabel = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 const mapPoint = (lat: number, lng: number) => ({ x: Math.max(6, Math.min(394, ((lng - 51.5) / 5) * 400)), y: Math.max(6, Math.min(294, ((26.1 - lat) / 3.5) * 300)) });
 const clean = (s: string) => s.replace(/[,()%]/g, ' ').trim();
 
@@ -114,7 +115,7 @@ export async function getPlayerDetail(id: string): Promise<PlayerDetail | null> 
     const lower = !!rows[0].lower_is_better; const vals = rows.map((x) => Number(x.value));
     return { id: rows[0].id, name: rows[0].name, unit: rows[0].unit ?? '', value: Number(rows[0].value), best: lower ? Math.min(...vals) : Math.max(...vals), lowerIsBetter: lower, selfReported: !!rows[0].self_reported, date: dayLabel(rows[0].recorded_at) };
   });
-  const mv: Move[] = unwrap(moves).map((m: PRow) => ({ from: m.from_name ?? '', to: m.to_name ?? '', kind: m.kind, date: m.moved_on ? new Date(m.moved_on).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '' }));
+  const mv: Move[] = unwrap(moves).map((m: PRow) => ({ from: m.from_name ?? '', to: m.to_name ?? '', kind: m.kind, date: m.moved_on ? new Date(m.moved_on).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' }) : '' }));
   return { player: p, games: gl, history: hist, evaluations, tests: testList, moves: mv, skills: skillsFrom(evaluations), kingOf: unwrap(kings).map(mapCourt), streak };
 }
 

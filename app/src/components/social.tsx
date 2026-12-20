@@ -27,7 +27,7 @@ export function FriendStack({ people, suffix = 'train here', max = 3, size = 28 
   return (
     <span className="row" style={{ gap: 8, minWidth: 0 }}>
       <span className="row" style={{ gap: 0, flex: 'none' }} aria-hidden="true">
-        {people.slice(0, max).map((p, i) => <span key={p.id} style={{ marginLeft: i ? -size * 0.3 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--pitch)' }}><Avatar name={p.name} size={size} /></span>)}
+        {people.slice(0, max).map((p, i) => <span key={p.id} style={{ marginInlineStart: i ? -size * 0.3 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--pitch)' }}><Avatar name={p.name} size={size} /></span>)}
       </span>
       <span style={{ fontSize: '.8rem', color: 'var(--chrome-2)', minWidth: 0 }}><strong>{names.join(', ')}</strong>{more > 0 ? ` +${more}` : ''} {suffix}</span>
     </span>

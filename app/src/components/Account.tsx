@@ -1,3 +1,4 @@
+import { LangSwitch } from './LangSwitch';
 import { LogOut, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useMe } from '../lib/me';
@@ -29,11 +30,12 @@ export function AccountButton() {
               <div style={{ marginTop: 18 }}>
                 <div className="mono muted" style={{ marginBottom: 8 }}>Children</div>
                 <div className="col" style={{ gap: 8 }}>
-                  {kids.map((k) => <button key={k.id} className="card hover row between" aria-pressed={k.id === activePlayerId} style={{ borderColor: k.id === activePlayerId ? 'var(--blade)' : undefined, textAlign: 'left' }} onClick={() => { setActivePlayer(k.id); toast(`Viewing ${k.name.split(' ')[0]}`); }}><span>{k.name}</span><span className="muted tnum">{k.age}y</span></button>)}
+                  {kids.map((k) => <button key={k.id} className="card hover row between" aria-pressed={k.id === activePlayerId} style={{ borderColor: k.id === activePlayerId ? 'var(--blade)' : undefined, textAlign: 'start' }} onClick={() => { setActivePlayer(k.id); toast(`Viewing ${k.name.split(' ')[0]}`); }}><span>{k.name}</span><span className="muted tnum">{k.age}y</span></button>)}
                   <button className="btn btn-ghost btn-block" onClick={() => setAdding(true)}>Add a child</button>
                 </div>
               </div>
             )}
+            <div style={{ marginTop: 18 }}><div className="mono kicker" style={{ marginBottom: 8 }}>Language</div><LangSwitch /></div>
             <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={async () => { await signOut(); toast('Signed out'); setOpen(false); }}><LogOut size={16} aria-hidden="true" />Sign out</button>
           </div>
         )}

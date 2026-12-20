@@ -53,8 +53,8 @@ export function Onboarding() {
                 const on = picked.includes(r.id);
                 return (
                   <motion.button key={r.id} whileTap={{ scale: 0.97 }} onClick={() => setPicked(on ? picked.filter((x) => x !== r.id) : [...picked, r.id])} aria-pressed={on} className="card hover"
-                    style={{ textAlign: 'left', borderColor: on ? 'var(--blade)' : undefined, background: on ? 'linear-gradient(160deg, rgba(227,24,44,.18), var(--pitch) 60%)' : undefined, minHeight: 112, position: 'relative' }}>
-                    {on && <Check size={16} aria-hidden="true" style={{ position: 'absolute', top: 12, right: 12, color: '#ff3b4b' }} />}
+                    style={{ textAlign: 'start', borderColor: on ? 'var(--blade)' : undefined, background: on ? 'linear-gradient(160deg, rgba(227,24,44,.18), var(--pitch) 60%)' : undefined, minHeight: 112, position: 'relative' }}>
+                    {on && <Check size={16} aria-hidden="true" style={{ position: 'absolute', top: 12, insetInlineEnd: 12, color: '#ff3b4b' }} />}
                     <r.Icon size={22} aria-hidden="true" color={on ? '#ff3b4b' : undefined} />
                     <div style={{ fontWeight: 700, marginTop: 10 }}>{r.label}</div>
                     <div className="muted" style={{ fontSize: '.78rem', lineHeight: 1.35, marginTop: 2 }}>{r.blurb}</div>

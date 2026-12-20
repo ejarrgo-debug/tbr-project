@@ -1,3 +1,4 @@
+import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -142,7 +143,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <Toasts />
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu">
-        <h2 className="display h3" style={{ marginBottom: 6 }}>Everything for {roleMeta.label.toLowerCase()}s</h2>
+        <h2 className="display h3" style={{ marginBottom: 10 }}>Menu</h2>
+        <LangSwitch />
         {groupsFor(role, myPlayer?.id ?? '').map((g) => (
           <div key={g.group}>
             <div className="mono side-label" style={{ padding: '14px 0 6px' }}>{g.group}</div>
@@ -160,7 +162,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <h2 className="display h2" style={{ margin: '10px 0 16px' }}>View TBR as</h2>
         <div className="col" style={{ gap: 8 }}>
           {mine.map((r) => (
-            <motion.button key={r.id} whileTap={{ scale: 0.98 }} className="card hover row" style={{ textAlign: 'left', borderColor: r.id === role ? 'var(--blade)' : undefined }}
+            <motion.button key={r.id} whileTap={{ scale: 0.98 }} className="card hover row" style={{ textAlign: 'start', borderColor: r.id === role ? 'var(--blade)' : undefined }}
               onClick={() => { setRole(r.id); setRoleOpen(false); nav('/'); }}>
               <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', background: r.id === role ? 'var(--blade)' : 'var(--pitch-3)', flex: 'none', clipPath: 'polygon(14% 0,100% 0,86% 100%,0 100%)' }}><r.Icon size={20} aria-hidden="true" /></span>
               <span className="grow" style={{ flex: 1 }}><strong>{r.label}</strong><br /><span className="muted" style={{ fontSize: '.85rem' }}>{r.blurb}</span></span>
@@ -179,7 +181,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <ul style={{ marginTop: 10 }}>
             {items.map((n) => (
               <li key={n.id}>
-                <button className="list-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { setBellOpen(false); nav(n.to); }}>
+                <button className="list-row" style={{ width: '100%', textAlign: 'start' }} onClick={() => { setBellOpen(false); nav(n.to); }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--blade)', flex: 'none' }} aria-hidden="true" />
                   <span className="grow">{n.text}{n.at && <><br /><span className="mono muted">{ago(n.at)} ago</span></>}</span>
                   <ChevronRight size={16} className="muted" aria-hidden="true" />

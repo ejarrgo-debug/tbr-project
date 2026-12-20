@@ -93,7 +93,7 @@ export function RealCourtMap({ courts, selected, onSelect, onFail, myId, liveCou
   return (
     <div style={{ position: 'relative', height: 'clamp(320px, 52vh, 520px)' }}>
       <div ref={box} style={{ position: 'absolute', inset: 0, cursor: picking ? 'crosshair' : undefined }} role="region" aria-label="Map of courts across the UAE" />
-      <button className="btn btn-ghost btn-sm" style={{ position: 'absolute', right: 12, top: 12, zIndex: 2 }} disabled={busy}
+      <button className="btn btn-ghost btn-sm" style={{ position: 'absolute', insetInlineEnd: 12, top: 12, zIndex: 2 }} disabled={busy}
         onClick={() => {
           if (!navigator.geolocation || !map.current) return;
           setBusy(true);

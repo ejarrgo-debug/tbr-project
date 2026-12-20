@@ -9,6 +9,7 @@
 @import '@fontsource/instrument-serif/400-italic.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource-variable/cairo/wght.css';
 
 :root {
   --void: #050507;
@@ -288,3 +289,18 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 /* Grid and flex children never force the page wider than the phone */
 .grid > *, .col > * { min-width: 0; }
 .role-pill { white-space: nowrap; }
+
+/* ---------- Arabic / right-to-left ---------- */
+[lang="ar"] body, [lang="ar"] .input, [lang="ar"] button { font-family: 'Cairo Variable', var(--body); }
+[lang="ar"] .display, [lang="ar"] .serif, [lang="ar"] .mono, [lang="ar"] .kicker, [lang="ar"] .side-label { font-family: 'Cairo Variable', var(--body); letter-spacing: 0; text-transform: none; }
+[lang="ar"] .display { font-weight: 800; font-style: normal; line-height: 1.15; }
+[lang="ar"] .serif { font-style: normal; font-weight: 600; }
+[dir="rtl"] .icon-btn .dot { right: auto; left: 11px; }
+[dir="rtl"] .sidebar { border-right: 0; border-left: 1px solid var(--rule); }
+[dir="rtl"] .side-link .hl::before { left: auto; right: 0; }
+[dir="rtl"] .search svg { left: auto; right: 14px; }
+[dir="rtl"] .search .input { padding-left: 14px; padding-right: 42px; }
+[dir="rtl"] select.input { background-position: left 18px center, left 13px center; padding-right: 14px; padding-left: 36px; }
+[dir="rtl"] .menu-btn { margin-left: 0; margin-right: 4px; }
+[dir="rtl"] .lucide-chevron-right, [dir="rtl"] .lucide-arrow-right, [dir="rtl"] .lucide-chevron-left, [dir="rtl"] .lucide-arrow-left { transform: scaleX(-1); }
+[dir="rtl"] .tnum, [dir="rtl"] input[type="email"], [dir="rtl"] input[type="url"], [dir="rtl"] input[type="tel"] { direction: ltr; unicode-bidi: isolate; }

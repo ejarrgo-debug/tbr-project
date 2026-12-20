@@ -16,6 +16,7 @@ type MeState = {
   players: Player[];          // players I am (own passport) or manage (children)
   coach?: Coach;
   academies: Academy[];       // academies I own
+  isAdmin: boolean;           // app owner (Trial by Rim)
   role: Role;
   activePlayerId?: string;    // for parents: which child
   activeAcademyId?: string;
@@ -28,21 +29,22 @@ type MeState = {
 const ls = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* blocked */ } } };
 
 export const useMe = create<MeState>((set) => ({
-  status: 'loading', players: [], academies: [], role: 'player',
+  status: 'loading', players: [], academies: [], role: 'player', isAdmin: false,
   setRole: (role) => { ls.set('tbr.role', role); set({ role }); },
   setActivePlayer: (id) => { ls.set('tbr.child', id); set({ activePlayerId: id }); },
   setActiveAcademy: (id) => { ls.set('tbr.academy', id); set({ activeAcademyId: id }); },
   reload: async () => {
     if (!supabase) { set({ status: 'error', error: 'The database is not connected.' }); return; }
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { set({ status: 'out', userId: undefined, profile: undefined, players: [], coach: undefined, academies: [] }); return; }
+    if (!session) { set({ status: 'out', userId: undefined, profile: undefined, players: [], coach: undefined, academies: [], isAdmin: false }); return; }
     const uid = session.user.id;
     try {
-      const [prof, own, coach, acad] = await Promise.all([
+      const [prof, own, coach, acad, admin] = await Promise.all([
         supabase.from('profiles').select('display_name,roles,onboarded,organization').eq('id', uid).maybeSingle(),
         supabase.from('players').select(PLAYER_COLS).or(`profile_id.eq.${uid},guardian_id.eq.${uid}`).order('created_at'),
         supabase.from('coaches').select('*').eq('profile_id', uid).maybeSingle(),
         supabase.from('academies').select('*').eq('owner_id', uid).order('created_at'),
+        supabase.rpc('is_app_admin'),
       ]);
       if (prof.error) throw prof.error; if (own.error) throw own.error; if (coach.error) throw coach.error; if (acad.error) throw acad.error;
       let p = prof.data;
@@ -60,7 +62,7 @@ export const useMe = create<MeState>((set) => ({
       set({
         status: 'in', error: undefined, userId: uid, email: session.user.email ?? undefined,
         profile: { displayName: p.display_name, roles, onboarded: !!p.onboarded, organization: p.organization ?? undefined },
-        players, coach: coach.data ? mapCoach(coach.data) : undefined, academies, role,
+        players, coach: coach.data ? mapCoach(coach.data) : undefined, academies, role, isAdmin: !admin.error && admin.data === true,
         activePlayerId: players.find((x) => x.id === child)?.id ?? players.find((x) => x.guardianId === uid)?.id ?? players[0]?.id,
         activeAcademyId: academies.find((x) => x.id === ac)?.id ?? academies[0]?.id,
       });

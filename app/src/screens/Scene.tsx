@@ -1,3 +1,4 @@
+import { OfficialStrip } from '../components/Official';
 import { motion } from 'motion/react';
 import { Clapperboard, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -41,6 +42,7 @@ export default function Scene() {
     <div className="page">
       <PageHead kicker="The Scene" title="Where the game" accent="lives." sub="Academy runs, coach clinics and your friends’ highlights. Everything here leads somewhere: a trial, a group, a Passport."
         right={<Link to="/studio" className="btn btn-blade btn-sm"><span className="shine" /><Clapperboard size={15} aria-hidden="true" />{role === 'academy' || role === 'coach' ? 'Studio' : 'Post clip'}</Link>} />
+      <OfficialStrip max={3} dismissable={false} />
 
       {friends.length > 0 && (
         <section className="section" aria-label="Your circle">

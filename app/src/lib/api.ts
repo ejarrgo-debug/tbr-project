@@ -4,7 +4,7 @@ import { LOCALE } from '../i18n';
  * and every write calls invalidate() so open screens refetch.
  */
 import type {
-  Academy, Author, Booking, Campaign, Challenge, Coach, Court, CourtSlot, Emirate, Evaluation, GameRecord, Group, InboxItem, Move, Player, PlayerDetail,
+  Academy, ActivityItem, Announcement, AppStats, Author, Booking, Campaign, Challenge, Coach, Court, CourtSlot, Emirate, Evaluation, GameRecord, Group, InboxItem, Move, Player, PlayerDetail,
   Post, Run, SkillTest, Skills, Targeting, TBREvent, TrialRequest,
 } from '../data/types';
 import { sb } from './supabase';
@@ -451,4 +451,40 @@ export async function setPhoto(userId: string, target: { kind: 'player' | 'coach
   }
   unwrap(await sb().from(table).update({ photo_url }).eq('id', target.id).select('id'));
   return photo_url;
+}
+
+/* ---------- Official announcements (Trial by Rim) ---------- */
+const mapAnn = (r: PRow): Announcement => ({ id: r.id, kind: r.kind, title: r.title, body: r.body ?? '', linkUrl: r.link_url ?? undefined, linkLabel: r.link_label ?? undefined, audience: r.audience, emirate: r.emirate ?? undefined, pinned: !!r.pinned, expiresAt: r.expires_at ?? undefined, createdAt: r.created_at });
+export async function listAnnouncements(limit = 30): Promise<Announcement[]> {
+  const now = new Date().toISOString();
+  const { data, error } = await sb().from('announcements').select('*').or(`expires_at.is.null,expires_at.gt.${now}`).order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(limit);
+  if (error) { if (/announcements/.test(error.message)) return []; throw new Error(friendly(error.message)); } // table not set up yet
+  return (data ?? []).map(mapAnn);
+}
+export function annFor(list: Announcement[], role: string, emirate?: string) {
+  return list.filter((a) => (a.audience === 'all' || a.audience === role) && (!a.emirate || !emirate || a.emirate === emirate));
+}
+export type AnnInput = { kind: string; title: string; body: string; link_url?: string | null; link_label?: string | null; audience: string; emirate?: string | null; pinned: boolean; expires_at?: string | null };
+export async function createAnnouncement(a: AnnInput) { await write(sb().from('announcements').insert(a)); }
+export async function updateAnnouncement(id: string, patch: Partial<AnnInput>) { await write(sb().from('announcements').update(patch).eq('id', id)); }
+export async function deleteAnnouncement(id: string) { await write(sb().from('announcements').delete().eq('id', id)); }
+export async function isAppAdmin(): Promise<boolean> { const { data, error } = await sb().rpc('is_app_admin'); return !error && data === true; }
+export async function appStats(): Promise<AppStats | null> { const { data, error } = await sb().rpc('app_stats'); if (error) throw new Error(friendly(error.message)); return (data as AppStats) ?? null; }
+
+/* ---------- New in the community (last 3 days) ---------- */
+export async function listActivity(uid: string, myPlayerIds: string[]): Promise<ActivityItem[]> {
+  const since = new Date(Date.now() - 3 * 864e5).toISOString();
+  const safe = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const r = await q; return r.error ? [] : ((r.data ?? []) as PRow[]); };
+  const [runs, events, groups, posts] = await Promise.all([
+    safe(sb().from('runs').select('id,created_at,starts_at,format,host_id,court:courts(name),host:players!host_id(full_name)').gt('created_at', since).order('created_at', { ascending: false }).limit(10)),
+    safe(sb().from('events').select('id,created_at,name,kind,starts_on,emirate,organizer_id,organizer_name').gt('created_at', since).order('created_at', { ascending: false }).limit(10)),
+    safe(sb().from('coach_groups').select('id,created_at,title,kind,coach:coaches(name,profile_id)').gt('created_at', since).order('created_at', { ascending: false }).limit(10)),
+    safe(sb().from('posts').select('id,created_at,title,author_id,author_kind,academy:academies(name),coach:coaches(name)').in('author_kind', ['academy', 'coach']).gt('created_at', since).order('created_at', { ascending: false }).limit(10)),
+  ]);
+  const out: ActivityItem[] = [];
+  for (const r of runs) if (!myPlayerIds.includes(r.host_id)) out.push({ id: `r${r.id}`, kind: 'run', text: `New ${r.format ?? ''} run at ${r.court?.name ?? 'a court'}`.replace('  ', ' '), sub: `${r.host?.full_name ?? 'A player'} · ${r.starts_at ? new Date(r.starts_at).toLocaleString(LOCALE, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''}`, to: '/runs', at: r.created_at });
+  for (const e of events) if (e.organizer_id !== uid) out.push({ id: `e${e.id}`, kind: 'event', text: `New event: ${e.name}`, sub: [e.organizer_name, e.emirate].filter(Boolean).join(' · '), to: `/events/${e.id}`, at: e.created_at });
+  for (const g of groups) if (g.coach?.profile_id !== uid) out.push({ id: `g${g.id}`, kind: 'group', text: `New group: ${g.title}`, sub: g.coach?.name ?? 'Coach', to: '/groups', at: g.created_at });
+  for (const p of posts) if (p.author_id !== uid) out.push({ id: `p${p.id}`, kind: 'post', text: p.title, sub: p.academy?.name ?? p.coach?.name ?? '', to: '/scene', at: p.created_at });
+  return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
 }

@@ -3,13 +3,14 @@ import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, Megaphone, Menu, ShieldCheck, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import type { Role } from '../data/types';
 import { useApp } from '../lib/store';
-import { ago, loadInbox, updateProfile } from '../lib/api';
+import { ago, annFor, listActivity, listAnnouncements, loadInbox, updateProfile } from '../lib/api';
+import { OfficialBadge } from './Official';
 import { useMe, useMyPlayer } from '../lib/me';
 import { useQuery } from '../lib/query';
 import { Loading, Sheet } from './ui';
@@ -41,17 +42,18 @@ const tabs = (role: Role, me: string): Item[] => {
 };
 
 type SideItem = Item & { roles?: Role[] };
-const side = (me: string): { group: string; items: SideItem[] }[] => [
+const side = (me: string, admin = false): { group: string; items: SideItem[] }[] => [
+  ...(admin ? [{ group: 'Owner', items: [{ to: '/hq', label: 'TBR HQ · announcements', Icon: ShieldCheck } as SideItem] }] : []),
   { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 challenges', Icon: Swords, roles: ['player', 'parent'] }, { to: '/runs', label: 'Pickup runs and courts', Icon: MapPin }, { to: '/rankings', label: 'TBR rankings', Icon: Crown }, { to: me ? `/passport/${me}` : '/passport', label: 'My Passport', Icon: UserRound, roles: ['player', 'parent'] }] },
-  { group: 'Community', items: [{ to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
+  { group: 'Community', items: [{ to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
   { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText, roles: ['player', 'parent'] }, { to: '/train', label: 'Training plan', Icon: Activity, roles: ['player', 'parent'] }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays, roles: ['coach'] }] },
   { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building, roles: ['academy'] }, { to: '/courts', label: 'Court exchange', Icon: Warehouse, roles: ['academy', 'player', 'parent'] }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon, roles: ['scout', 'academy', 'coach'] }, { to: '/events', label: 'Events', Icon: Trophy }] },
 ];
 
-const groupsFor = (role: Role, me: string) => side(me).map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) })).filter((g) => g.items.length);
+const groupsFor = (role: Role, me: string, admin = false) => side(me, admin).map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(role)) })).filter((g) => g.items.length);
 
-function Side({ role, me }: { role: Role; me: string }) {
-  const groups = groupsFor(role, me);
+function Side({ role, me, admin }: { role: Role; me: string; admin: boolean }) {
+  const groups = groupsFor(role, me, admin);
   return (
     <nav className="sidebar" aria-label="Main">
       <Link to="/" className="logo" aria-label="TBR home"><img src={LOGO} alt="TBR" /><Wordmark size={22} /></Link>
@@ -108,7 +110,7 @@ function Toasts() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { role, setRole, profile, userId, players, coach, academies } = useMe();
+  const { role, setRole, profile, userId, players, coach, academies, isAdmin } = useMe();
   const myPlayer = useMyPlayer();
   const [roleOpen, setRoleOpen] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
@@ -118,13 +120,22 @@ export function Shell({ children }: { children: ReactNode }) {
   const myIds = players.map((p) => p.id);
   const inbox = useQuery(`inbox:${userId}:${myIds.join(',')}:${academies.map((a) => a.id).join(',')}:${coach?.id ?? ''}`, () => loadInbox(userId!, myIds, academies.map((a) => a.id), coach?.id), { every: 60000 });
   const items = inbox.data ?? [];
+  const annQ = useQuery('announcements', () => listAnnouncements(30), { every: 60000 });
+  const anns = annFor(annQ.data ?? [], role, myPlayer?.emirate).slice(0, 5);
+  const actQ = useQuery(`activity:${userId}`, () => listActivity(userId!, myIds), { every: 90000 });
+  const acts = (actQ.data ?? []).slice(0, 8);
+  const [seen, setSeen] = useState(() => { try { return localStorage.getItem('tbr-bell-seen') ?? ''; } catch { return ''; } });
+  const unseen = anns.filter((a) => a.createdAt > seen).length + acts.filter((a) => a.at > seen).length;
+  const badge = items.length + unseen;
+  const openBell = () => { setBellOpen(true); };
+  const closeBell = () => { setBellOpen(false); const now = new Date().toISOString(); try { localStorage.setItem('tbr-bell-seen', now); } catch { /* blocked */ } setSeen(now); };
   const roleMeta = ROLES.find((r) => r.id === role)!;
   const mine = ROLES.filter((r) => profile?.roles.includes(r.id));
 
   return (
     <div className="shell">
       <a href="#main" className="sr-only">Skip to content</a>
-      <Side role={role} me={myPlayer?.id ?? ''} />
+      <Side role={role} me={myPlayer?.id ?? ''} admin={isAdmin} />
       <div className="main">
         <header className="topbar">
           <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /><Wordmark size={16} /></Link>
@@ -132,8 +143,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="role-pill" onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
             <span className="swatch" aria-hidden="true" />{roleMeta.label.split(' / ')[0]}
           </button>
-          <button className="icon-btn" aria-label={`Notifications, ${items.length} waiting`} onClick={() => setBellOpen(true)}>
-            <Bell size={20} aria-hidden="true" />{items.length > 0 && <span className="dot" />}
+          <button className="icon-btn" style={{ position: 'relative' }} aria-label={`Notifications, ${badge} new`} onClick={openBell}>
+            <Bell size={20} aria-hidden="true" />{badge > 0 && <span className="bell-badge" aria-hidden="true">{badge > 9 ? '9+' : badge}</span>}
           </button>
           <AccountButton />
           <button className="icon-btn menu-btn" aria-label="Menu" onClick={() => setMenuOpen(true)}><Menu size={22} aria-hidden="true" /></button>
@@ -146,7 +157,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu">
         <h2 className="display h3" style={{ marginBottom: 10 }}>Menu</h2>
         <LangSwitch />
-        {groupsFor(role, myPlayer?.id ?? '').map((g) => (
+        {groupsFor(role, myPlayer?.id ?? '', isAdmin).map((g) => (
           <div key={g.group}>
             <div className="mono side-label" style={{ padding: '14px 0 6px' }}>{g.group}</div>
             {g.items.map((it) => (
@@ -174,15 +185,30 @@ export function Shell({ children }: { children: ReactNode }) {
         <p className="muted" style={{ fontSize: '.8rem', marginTop: 14 }}>Need another role? <button className="link-more" style={{ display: 'inline' }} onClick={() => { setRoleOpen(false); void updateProfile(userId!, { onboarded: false }).then(() => useMe.getState().reload()); }}>Add it here</button>.</p>
       </Sheet>
 
-      <Sheet open={bellOpen} onClose={() => setBellOpen(false)} label="Notifications">
-        <h2 className="display h2">Waiting on you</h2>
-        {inbox.loading ? <div style={{ marginTop: 10 }}><Loading rows={2} /></div> : items.length === 0 ? (
-          <p className="muted" style={{ marginTop: 10 }}>You're all caught up. Challenges, results to confirm, trial requests and bookings show up here.</p>
+      <Sheet open={bellOpen} onClose={closeBell} label="Notifications">
+        <h2 className="display h2">Notifications</h2>
+        {anns.length > 0 && (<>
+          <div className="bell-head">From Trial by Rim</div>
+          <ul>
+            {anns.map((a) => (
+              <li key={a.id}>
+                <button className="list-row" style={{ width: '100%', textAlign: 'start', alignItems: 'flex-start' }} onClick={() => { closeBell(); nav('/news'); }}>
+                  <span style={{ width: 8, height: 8, marginTop: 8, borderRadius: '50%', background: a.createdAt > seen ? '#e8c46a' : 'var(--rule-2)', flex: 'none' }} aria-hidden="true" />
+                  <span className="grow" style={{ minWidth: 0 }}><OfficialBadge size={12} /><br /><strong>{a.title}</strong><br /><span className="mono muted">{ago(a.createdAt)}</span></span>
+                  <ChevronRight size={16} className="muted" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>)}
+        <div className="bell-head">Waiting on you</div>
+        {inbox.loading ? <Loading rows={2} /> : items.length === 0 ? (
+          <p className="muted">You're all caught up. Challenges, results to confirm, trial requests and bookings show up here.</p>
         ) : (
-          <ul style={{ marginTop: 10 }}>
+          <ul>
             {items.map((n) => (
               <li key={n.id}>
-                <button className="list-row" style={{ width: '100%', textAlign: 'start' }} onClick={() => { setBellOpen(false); nav(n.to); }}>
+                <button className="list-row" style={{ width: '100%', textAlign: 'start' }} onClick={() => { closeBell(); nav(n.to); }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--blade)', flex: 'none' }} aria-hidden="true" />
                   <span className="grow">{n.text}{n.at && <><br /><span className="mono muted">{ago(n.at)} ago</span></>}</span>
                   <ChevronRight size={16} className="muted" aria-hidden="true" />
@@ -191,6 +217,20 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         )}
+        {acts.length > 0 && (<>
+          <div className="bell-head">New in the community</div>
+          <ul>
+            {acts.map((n) => (
+              <li key={n.id}>
+                <button className="list-row" style={{ width: '100%', textAlign: 'start' }} onClick={() => { closeBell(); nav(n.to); }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: n.at > seen ? 'var(--blade)' : 'var(--rule-2)', flex: 'none' }} aria-hidden="true" />
+                  <span className="grow" style={{ minWidth: 0 }}>{n.text}{n.sub && <><br /><span className="muted" style={{ fontSize: '.84rem' }}>{n.sub}</span></>}<br /><span className="mono muted">{ago(n.at)}</span></span>
+                  <ChevronRight size={16} className="muted" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>)}
       </Sheet>
     </div>
   );

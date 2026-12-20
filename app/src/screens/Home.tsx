@@ -1,5 +1,6 @@
 import { ArrowRight, Building, CalendarDays, Check, Circle, Clapperboard, GraduationCap, MapPin, Radar as RadarIcon, Swords, Trophy, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { OfficialStrip } from '../components/Official';
 import { Empty, Loading, PageHead, Provisional, RatingRing, Rise, SectionHead, Stagger, TierTag } from '../components/ui';
 import { listBookings, listChallenges, listPendingGames, listRuns, listTrials, listShortlist } from '../lib/api';
 import { myActiveAcademy, useMe, useMyPlayer } from '../lib/me';
@@ -44,6 +45,7 @@ export default function Home() {
   return (
     <div className="page">
       <PageHead kicker={`${new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'}`} title={first} accent="— let's work." />
+      <OfficialStrip />
 
       {(role === 'player' || role === 'parent') && (me ? (
         <Stagger>

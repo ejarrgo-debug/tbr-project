@@ -26,6 +26,8 @@ import Scene from './screens/Scene';
 import Academies, { AcademyProfile } from './screens/Academies';
 import Groups from './screens/Groups';
 import Studio from './screens/Studio';
+import News from './screens/News';
+import HQ from './screens/HQ';
 
 // Hash routing for static previews (VITE_HASH_ROUTER=1), clean URLs everywhere else.
 const Router = import.meta.env.VITE_HASH_ROUTER === '1' ? HashRouter : BrowserRouter;
@@ -36,6 +38,10 @@ function Only({ roles, children }: { roles: Role[]; children: ReactNode }) {
   return roles.includes(role) ? <>{children}</> : <Navigate to="/" replace />;
 }
 const PP: Role[] = ['player', 'parent'];
+function AdminOnly({ children }: { children: ReactNode }) {
+  const isAdmin = useMe((s) => s.isAdmin);
+  return isAdmin ? <>{children}</> : <Navigate to="/" replace />;
+}
 
 function Routed() {
   const loc = useLocation();
@@ -70,6 +76,8 @@ function Routed() {
             <Route path="/academies/:id" element={<AcademyProfile />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/studio" element={<Only roles={['coach', 'academy', 'player']}><Studio /></Only>} />
+            <Route path="/news" element={<News />} />
+            <Route path="/hq" element={<AdminOnly><HQ /></AdminOnly>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </motion.div>

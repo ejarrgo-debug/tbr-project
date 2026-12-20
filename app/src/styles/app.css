@@ -315,3 +315,24 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 @media (min-width: 390px) { .brand-mini .wordmark { display: inline-flex; } }
 .sidebar .logo { display: flex; flex-direction: column; gap: 8px; }
 .sidebar .logo img { align-self: flex-start; object-fit: contain; }
+
+/* ---------- Official Trial by Rim announcements ---------- */
+.official-card { position: relative; padding: 16px 16px 18px; border-radius: 10px; background:
+  radial-gradient(120% 140% at 100% 0%, rgba(227,24,44,.22) 0%, transparent 55%),
+  linear-gradient(160deg, #17171d 0%, #0c0c10 100%);
+  border: 1px solid transparent; background-clip: padding-box; isolation: isolate; }
+.official-card::before { content: ''; position: absolute; inset: -1px; border-radius: 11px; z-index: -1;
+  background: linear-gradient(135deg, #e8c46a 0%, rgba(232,196,106,.15) 35%, rgba(227,24,44,.6) 70%, #e3182c 100%); }
+.official-card::after { content: ''; position: absolute; inset: 0; border-radius: 10px; z-index: -1; background: inherit; }
+.official-badge { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.official-tick { color: #e8c46a; flex: none; }
+.official-chip { font-family: var(--mono); font-size: .58rem; letter-spacing: .14em; text-transform: uppercase; color: #0b0b0f; background: #e8c46a; padding: 3px 6px; border-radius: 3px; flex: none; }
+.official-kind { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-2); border: 1px solid var(--rule-2); padding: 4px 8px; border-radius: 999px; }
+.official-card.kind-alert .official-kind { color: #fff; background: var(--blade); border-color: var(--blade); }
+.official-card.kind-offer .official-kind, .official-card.kind-collab .official-kind { color: #e8c46a; border-color: rgba(232,196,106,.5); }
+.official-title { font-family: var(--display); font-style: italic; font-weight: 850; text-transform: uppercase; font-size: 1.25rem; line-height: 1.05; margin-top: 10px; color: #fff; overflow-wrap: anywhere; }
+.official-body { margin-top: 8px; color: var(--chrome-2); white-space: pre-line; overflow-wrap: anywhere; }
+[lang="ar"] .official-title { font-family: 'Cairo Variable', var(--body); font-style: normal; text-transform: none; line-height: 1.3; }
+.bell-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--blade); color: #fff; font-size: .66rem; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--void); }
+[dir="rtl"] .bell-badge { right: auto; left: 2px; }
+.bell-head { font-family: var(--mono); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--steel); margin: 18px 0 8px; }

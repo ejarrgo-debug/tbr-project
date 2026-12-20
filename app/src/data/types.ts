@@ -122,3 +122,11 @@ export type Booking = { id: string; kind: 'coach' | 'court'; coachId?: string; c
 export type TrialRequest = { id: string; academyId: string; academyName?: string; player: Player; session: string; status: 'pending' | 'confirmed' | 'declined'; createdAt: string };
 
 export type InboxItem = { id: string; kind: 'challenge' | 'result' | 'friend' | 'trial' | 'booking' | 'member'; text: string; to: string; at: string };
+
+export type AnnouncementKind = 'news' | 'event' | 'collab' | 'update' | 'alert' | 'offer';
+export type Announcement = {
+  id: string; kind: AnnouncementKind; title: string; body: string; linkUrl?: string; linkLabel?: string;
+  audience: 'all' | Role; emirate?: Emirate; pinned: boolean; expiresAt?: string; createdAt: string;
+};
+export type ActivityItem = { id: string; kind: 'run' | 'event' | 'group' | 'post'; text: string; sub: string; to: string; at: string; by?: string };
+export type AppStats = { users: number; new_users_7d: number; players: number; coaches: number; academies: number; courts: number; runs: number; posts: number; games: number };

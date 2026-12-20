@@ -1,3 +1,4 @@
+import { Wordmark } from './Wordmark';
 import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -64,13 +65,14 @@ export function Welcome() {
         {stage === 'lights' ? (
           <motion.div key="logo" style={{ textAlign: 'center', padding: 24 }} exit={{ opacity: 0, scale: 1.08, filter: 'blur(8px)' }} transition={{ duration: 0.5 }}>
             <motion.img src={LOGO} alt="TBR" style={{ width: 'min(70vw, 360px)', margin: '0 auto' }} initial={{ opacity: 0, scale: 1.4, filter: 'blur(14px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: 0.9, delay: 1.1, ease }} />
+            <div style={{ marginTop: 18 }}><Wordmark size={44} animate /></div>
             <motion.p className="display wide" style={{ fontSize: 'clamp(.9rem, 3vw, 1.2rem)', marginTop: 22, letterSpacing: '.08em' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.6 }}>
               Prove your game. <span className="blade-c">Build your legacy.</span>
             </motion.p>
           </motion.div>
         ) : (
           <motion.div key="form" style={{ width: 'min(440px, 100%)', padding: '24px 20px', maxHeight: '100dvh', overflowY: 'auto' }} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease }}>
-            <div className="row between" style={{ marginBottom: 22, gap: 12 }}><img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto' }} /><LangSwitch compact /></div>
+            <div className="row between" style={{ marginBottom: 22, gap: 12 }}><span className="row" style={{ gap: 10, alignItems: 'center' }}><img src={LOGO} alt="TBR" style={{ height: 40, width: 'auto' }} /><Wordmark size={20} /></span><LangSwitch compact /></div>
             <div className="mono kicker">The operating system for UAE basketball</div>
             <h1 className="display h1" style={{ margin: '12px 0 8px' }}>{mode === 'up' ? <>Step <span className="serif blade-c">in.</span></> : <>Welcome <span className="serif blade-c">back.</span></>}</h1>
             <p className="muted" style={{ marginBottom: 18 }}>One verified record for every player, and everyone in the game plugged into it.</p>

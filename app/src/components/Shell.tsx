@@ -1,3 +1,4 @@
+import { Wordmark } from './Wordmark';
 import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
@@ -53,7 +54,7 @@ function Side({ role, me }: { role: Role; me: string }) {
   const groups = groupsFor(role, me);
   return (
     <nav className="sidebar" aria-label="Main">
-      <Link to="/" className="logo" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
+      <Link to="/" className="logo" aria-label="TBR home"><img src={LOGO} alt="TBR" /><Wordmark size={22} /></Link>
       {groups.map((g) => (
         <div key={g.group}>
           <div className="mono side-label">{g.group}</div>
@@ -126,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Side role={role} me={myPlayer?.id ?? ''} />
       <div className="main">
         <header className="topbar">
-          <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /></Link>
+          <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /><Wordmark size={16} /></Link>
           <div className="spacer" />
           <button className="role-pill" onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
             <span className="swatch" aria-hidden="true" />{roleMeta.label.split(' / ')[0]}

@@ -304,3 +304,14 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 [dir="rtl"] .menu-btn { margin-left: 0; margin-right: 4px; }
 [dir="rtl"] .lucide-chevron-right, [dir="rtl"] .lucide-arrow-right, [dir="rtl"] .lucide-chevron-left, [dir="rtl"] .lucide-arrow-left { transform: scaleX(-1); }
 [dir="rtl"] .tnum, [dir="rtl"] input[type="email"], [dir="rtl"] input[type="url"], [dir="rtl"] input[type="tel"] { direction: ltr; unicode-bidi: isolate; }
+
+/* ---------- Trial by Rim wordmark ---------- */
+.wordmark { display: inline-flex; align-items: baseline; gap: .22em; line-height: 1; white-space: nowrap; font-family: var(--serif) !important; font-style: italic; letter-spacing: 0; text-transform: none; }
+.wordmark .wm-trial { color: var(--chrome); background: linear-gradient(180deg, #fff 10%, #b9bac2 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wordmark .wm-by { font-family: var(--mono); font-style: normal; font-size: .42em; letter-spacing: .18em; text-transform: uppercase; color: var(--steel); transform: translateY(-.35em); }
+.wordmark .wm-rim { color: var(--blade); text-shadow: 0 0 18px rgba(227,24,44,.45); position: relative; }
+.wordmark .wm-rim::after { content: ''; position: absolute; left: 4%; right: -6%; bottom: -.08em; height: .07em; background: var(--blade); border-radius: 2px; transform: skewX(-20deg); opacity: .85; }
+.brand-mini .wordmark { display: none; }
+@media (min-width: 390px) { .brand-mini .wordmark { display: inline-flex; } }
+.sidebar .logo { display: flex; flex-direction: column; gap: 8px; }
+.sidebar .logo img { align-self: flex-start; object-fit: contain; }

@@ -1,3 +1,4 @@
+import { Wordmark } from './Wordmark';
 import { motion } from 'motion/react';
 import { ArrowRight, Check } from 'lucide-react';
 import { useState } from 'react';
@@ -42,7 +43,7 @@ export function Onboarding() {
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'var(--void)', overflowY: 'auto' }}>
       <div style={{ width: 'min(560px, 100%)', margin: '0 auto', padding: '28px 20px 60px' }}>
-        <img src={LOGO} alt="TBR" style={{ height: 36, width: 'auto', marginBottom: 20 }} />
+        <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 20 }}><img src={LOGO} alt="TBR" style={{ height: 36, width: 'auto' }} /><Wordmark size={19} /></div>
         {cur === undefined ? (
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}>
             <div className="mono kicker">Welcome, {profile?.displayName.split(' ')[0]}</div>

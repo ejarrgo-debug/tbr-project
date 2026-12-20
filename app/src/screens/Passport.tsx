@@ -1,3 +1,4 @@
+import { Wordmark } from '../components/Wordmark';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
@@ -43,7 +44,7 @@ function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: A
           <div aria-hidden="true" style={{ position: 'absolute', width: '160%', height: 46, background: 'var(--blade)', rotate: '-17deg', left: '-30%', top: '58%', opacity: 0.9, boxShadow: '0 0 40px rgba(227,24,44,.6)' }} />
           <div aria-hidden="true" style={{ position: 'absolute', right: -30, top: -20, fontFamily: 'var(--display)', fontWeight: 900, fontStyle: 'italic', fontSize: 180, lineHeight: 1, color: 'rgba(233,233,238,.04)' }}>{p.position ?? ''}</div>
           <div className="row between" style={{ position: 'relative' }}>
-            <img src={LOGO} alt="" style={{ height: 26, width: 'auto' }} />
+            <span className="row" style={{ gap: 8, alignItems: 'center' }}><img src={LOGO} alt="" style={{ height: 26, width: 'auto' }} /><Wordmark size={15} /></span>
             <span className="mono" style={{ fontSize: '.6rem', color: 'var(--chrome-2)' }}>TBR PASSPORT · UAE</span>
           </div>
           <div className="row" style={{ marginTop: 'auto', position: 'relative', alignItems: 'flex-end', gap: 14 }}>

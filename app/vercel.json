@@ -3,8 +3,9 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|brand/|.*\\.(?:png|js|css|webmanifest|ico|svg|woff2?)$).*)",
+      "source": "/((?!api/|assets/|brand/|privacy|terms|support|delete-account|offline|.*\\.(?:png|js|css|webmanifest|ico|svg|woff2?)$).*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "cleanUrls": true
 }

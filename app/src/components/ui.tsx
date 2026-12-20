@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { animate, AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { BadgeCheck, ChevronRight, Cpu, Fingerprint, Landmark, Plug, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -174,7 +175,8 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = ''; };
   }, [open, onClose]);
   const isDesk = typeof window !== 'undefined' && window.matchMedia('(min-width: 720px)').matches;
-  return (
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <>
@@ -188,7 +190,8 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

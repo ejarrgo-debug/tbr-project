@@ -8,6 +8,7 @@ import { useApp } from '../lib/store';
 import { KINDS, OfficialCard } from '../components/Official';
 import { Area, Field, Pick, Text } from '../components/forms';
 import { Empty, ErrorNote, Loading, PageHead, Seg } from '../components/ui';
+import { OwnerInbox } from '../components/OwnerInbox';
 import { OwnerOverview, OwnerUsers, OwnerActivity } from '../components/OwnerPanels';
 import { Link } from 'react-router-dom';
 
@@ -26,7 +27,7 @@ const blank = { kind: 'news' as AnnouncementKind, title: '', body: '', page: '',
 export default function HQ() {
   const toast = useApp((s) => s.toast);
   const ov = useQuery('overview', adminOverview, { every: 60000 });
-  const [tab, setTab] = useState<'overview' | 'announce' | 'users' | 'activity'>('overview');
+  const [tab, setTab] = useState<'overview' | 'announce' | 'users' | 'activity' | 'inbox'>('overview');
   const list = useQuery('announcements', () => listAnnouncements(50));
   const [f, setF] = useState(blank);
   const [err, setErr] = useState('');
@@ -55,10 +56,11 @@ export default function HQ() {
       <PageHead kicker="TBR HQ · owner only" title="Your app," accent="live." sub="Everything happening in TBR: who joined, who is active, what they use and what they post. Post official announcements from the Announce tab." />
 
       <div className="row wrap-row section" style={{ gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-        <Seg label="Owner sections" value={tab} onChange={setTab} options={[{ v: 'overview', l: 'Overview' }, { v: 'users', l: 'Users' }, { v: 'activity', l: 'Activity' }, { v: 'announce', l: 'Announce' }]} />
+        <Seg label="Owner sections" value={tab} onChange={setTab} options={[{ v: 'overview', l: 'Overview' }, { v: 'users', l: 'Users' }, { v: 'activity', l: 'Activity' }, { v: 'inbox', l: 'Inbox' }, { v: 'announce', l: 'Announce' }]} />
         <Link to="/" className="link-more">Open the app as a user</Link>
       </div>
-      {tab !== 'announce' && (ov.loading && !ov.data ? <Loading rows={4} /> : ov.error && !ov.data ? <ErrorNote msg={ov.error} retry={ov.reload} /> : ov.data ? (
+      {tab === 'inbox' && <OwnerInbox />}
+      {tab !== 'announce' && tab !== 'inbox' && (ov.loading && !ov.data ? <Loading rows={4} /> : ov.error && !ov.data ? <ErrorNote msg={ov.error} retry={ov.reload} /> : ov.data ? (
         tab === 'overview' ? <OwnerOverview o={ov.data} /> : tab === 'users' ? <OwnerUsers /> : <OwnerActivity o={ov.data} />
       ) : null)}
       {tab === 'announce' && (<>

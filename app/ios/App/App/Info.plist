@@ -36,8 +36,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
@@ -48,5 +46,15 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>TBR uses the camera so you can take a profile photo or record a short basketball clip to post.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TBR opens your photos so you can choose a profile photo or a basketball clip to post.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>TBR uses the microphone only when you record a video clip to post.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TBR uses your location only when you tap Near me, to show basketball courts and runs close to you.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

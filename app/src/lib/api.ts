@@ -337,7 +337,8 @@ export async function listPosts(uid: string | undefined, filter: { authorKind?: 
   if (filter.authorKind) q = q.eq('author_kind', filter.authorKind);
   if (filter.academyId) q = q.eq('academy_id', filter.academyId);
   if (filter.coachId) q = q.eq('coach_id', filter.coachId);
-  return decorate(unwrap(await q), uid);
+  const [rows, blocked] = await Promise.all([q, uid ? blockedIds() : Promise.resolve([] as string[])]);
+  return decorate(unwrap(rows).filter((r: PRow) => !blocked.includes(r.author_id)), uid);
 }
 export async function listAds(uid: string | undefined): Promise<Post[]> {
   if (!uid) return [];
@@ -535,3 +536,51 @@ export async function adminUser(id: string): Promise<AdminUserDetail | null> {
   if (d) d.posts = d.posts.map((p) => ({ ...p, video: p.video_path ? sb().storage.from('clips').getPublicUrl(p.video_path).data.publicUrl : undefined }));
   return d;
 }
+
+/* ---------- Safety: report, block, support, delete account ---------- */
+export type ReportReason = 'spam' | 'abuse' | 'sexual' | 'violence' | 'hate' | 'minor_safety' | 'fake' | 'other';
+export type ReportTarget = { kind: 'post' | 'player' | 'coach' | 'academy' | 'run' | 'event' | 'group' | 'court' | 'user'; id: string; label: string };
+export async function reportContent(t: ReportTarget, reason: ReportReason, details: string, uid: string) {
+  await write(sb().from('reports').insert({ reporter_id: uid, target_kind: t.kind, target_id: t.id, target_label: t.label.slice(0, 120), reason, details: details.trim().slice(0, 500) || null }));
+}
+let blockCache: { at: number; ids: string[] } | null = null;
+export async function blockedIds(): Promise<string[]> {
+  if (blockCache && Date.now() - blockCache.at < 30000) return blockCache.ids;
+  const r = await sb().from('blocks').select('blocked_id');
+  const ids = r.error ? [] : (r.data ?? []).map((x: PRow) => x.blocked_id as string);
+  blockCache = { at: Date.now(), ids }; return ids;
+}
+export async function listBlocked(): Promise<{ id: string; name: string }[]> {
+  const r = await sb().from('blocks').select('blocked_id, who:profiles!blocks_blocked_id_fkey(display_name)');
+  if (r.error) return [];
+  return (r.data ?? []).map((x: PRow) => ({ id: x.blocked_id, name: x.who?.display_name ?? 'Someone' }));
+}
+export async function setBlock(uid: string, blockedProfile: string, on: boolean) {
+  if (on) await write(sb().from('blocks').upsert({ blocker_id: uid, blocked_id: blockedProfile }));
+  else await write(sb().from('blocks').delete().eq('blocker_id', uid).eq('blocked_id', blockedProfile));
+  blockCache = null; invalidate();
+}
+export async function sendSupport(r: { kind: 'help' | 'delete_account' | 'privacy' | 'other'; name: string; email: string; message: string }) {
+  await write(sb().from('support_requests').insert({ kind: r.kind, name: r.name.trim() || null, email: r.email.trim(), message: r.message.trim() }));
+}
+export async function deleteMyAccount(uid: string) {
+  for (const bucket of ['avatars', 'clips']) {
+    try {
+      const l = await sb().storage.from(bucket).list(uid, { limit: 1000 });
+      const files = (l.data ?? []).map((f) => `${uid}/${f.name}`);
+      if (files.length) await sb().storage.from(bucket).remove(files);
+    } catch { /* files are best effort */ }
+  }
+  const r = await sb().rpc('delete_my_account');
+  if (r.error) throw new Error(friendly(r.error.message));
+  await sb().auth.signOut();
+}
+export type InboxReport = { id: string; target_kind: string; target_id: string; target_label: string | null; reason: ReportReason; details: string | null; status: 'open' | 'closed'; created_at: string; reporter: string | null };
+export type InboxSupport = { id: string; kind: string; name: string | null; email: string; message: string; status: 'open' | 'closed'; created_at: string };
+export async function adminInbox(): Promise<{ reports: InboxReport[]; support: InboxSupport[] } | null> {
+  const r = await sb().rpc('admin_inbox'); if (r.error) throw new Error(friendly(r.error.message)); return r.data;
+}
+export async function closeInbox(table: 'reports' | 'support_requests', id: string, status: 'open' | 'closed' = 'closed') {
+  await write(sb().from(table).update({ status }).eq('id', id)); invalidate('inbox');
+}
+export async function adminRemovePost(id: string) { await write(sb().from('posts').delete().eq('id', id)); invalidate(); }

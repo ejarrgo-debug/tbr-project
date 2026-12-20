@@ -1,4 +1,5 @@
 import { LangSwitch } from './LangSwitch';
+import { AccountSafety } from './Safety';
 import { LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -39,6 +40,7 @@ export function AccountButton() {
             )}
             {isAdmin && <button className="btn btn-blade btn-block" style={{ marginTop: 18 }} onClick={() => { setOpen(false); nav('/hq'); }}><span className="shine" /><ShieldCheck size={16} aria-hidden="true" />Owner dashboard</button>}
             <div style={{ marginTop: 18 }}><div className="mono kicker" style={{ marginBottom: 8 }}>Language</div><LangSwitch /></div>
+            <AccountSafety onDeleted={() => setOpen(false)} />
             <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={async () => { await signOut(); toast('Signed out'); setOpen(false); }}><LogOut size={16} aria-hidden="true" />Sign out</button>
           </div>
         )}

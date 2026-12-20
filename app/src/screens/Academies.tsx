@@ -1,4 +1,5 @@
 import { PhotoPicker } from '../components/PhotoPicker';
+import { MoreMenu } from '../components/Safety';
 import { motion } from 'motion/react';
 import { BadgeCheck, CalendarCheck, Check, MapPin, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -96,7 +97,7 @@ export function AcademyProfile() {
         <div style={{ padding: '40px 18px 18px' }}>
           <div className="row between wrap-row" style={{ gap: 12, alignItems: 'flex-start' }}>
             <div>
-              <h1 className="display h2 row" style={{ gap: 8 }}>{a.name}{a.licensed && <BadgeCheck size={20} color="#39d98a" aria-label="Verified academy" />}</h1>
+              <h1 className="display h2 row" style={{ gap: 8 }}>{a.name}{a.licensed && <BadgeCheck size={20} color="#39d98a" aria-label="Verified academy" />}{a.ownerId !== userId && <MoreMenu target={{ kind: 'academy', id: a.id, label: `Academy ${a.name}` }} ownerProfileId={a.ownerId} ownerName={a.name} />}</h1>
               <div className="muted">{[a.area, a.emirate, a.ageGroups.length ? a.ageGroups.join(' · ') : '', a.founded ? `since ${a.founded}` : ''].filter(Boolean).join(' · ')}</div>
               {a.tagline && <p className="serif" style={{ fontSize: '1.3rem', margin: '8px 0 0' }}>“{a.tagline}”</p>}
             </div>

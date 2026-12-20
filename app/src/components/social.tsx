@@ -1,4 +1,5 @@
 import { parseVideoLink } from '../lib/videoLink';
+import { MoreMenu } from './Safety';
 import { AnimatePresence, motion } from 'motion/react';
 import { BadgeCheck, ChevronRight, Heart, Info, Megaphone, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -94,6 +95,7 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
         </Link>
         {sponsored && <button className="tag gold" style={{ minHeight: 32 }} onClick={() => setWhy((w) => !w)} aria-expanded={why}><Megaphone size={11} aria-hidden="true" />Sponsored<Info size={11} aria-hidden="true" /></button>}
         {!own && !sponsored && userId && <button className={`chip${following ? ' on' : ''}`} style={{ minHeight: 34 }} aria-pressed={following} onClick={() => guard(async () => { await setFollow(userId, { kind: post.by.kind, id: post.by.id }, !following); toast(following ? 'Unfollowed' : `Following ${post.by.name}`); })}>{following ? 'Following' : 'Follow'}</button>}
+        {!post.mine && !sponsored && <MoreMenu target={{ kind: 'post', id: post.id, label: `Post by ${post.by.name}: ${post.title}` }} ownerProfileId={post.authorId} ownerName={post.by.name} />}
         {post.mine && !sponsored && <button className="icon-btn" aria-label="Delete post" onClick={() => guard(async () => { await deletePost(post.id, post.videoUrl); toast('Post deleted'); })}><Trash2 size={17} aria-hidden="true" /></button>}
       </header>
       <AnimatePresence>

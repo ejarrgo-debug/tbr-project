@@ -1,4 +1,5 @@
 import { Wordmark } from '../components/Wordmark';
+import { MoreMenu } from '../components/Safety';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
@@ -50,7 +51,7 @@ function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: A
           <div className="row" style={{ marginTop: 'auto', position: 'relative', alignItems: 'flex-end', gap: 14 }}>
             {editable ? <PhotoPicker name={p.name} src={p.photo} size={68} ring target={{ kind: 'player', id: p.id }} /> : <Avatar src={p.photo} name={p.name} size={68} ring />}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="display chrome-text" style={{ fontSize: 'clamp(1.35rem, 5vw, 1.9rem)', fontStretch: '88%', lineHeight: 0.95 }}>{p.name}</div>
+              <div className="display chrome-text" style={{ fontSize: 'clamp(1.1rem, 4.6vw, 1.9rem)', fontStretch: '88%', lineHeight: 0.95, overflowWrap: 'anywhere', paddingInlineEnd: 4 }}>{p.name}</div>
               <div className="mono" style={{ color: 'var(--chrome-2)', fontSize: '.62rem', marginTop: 4 }}>{[p.position, p.heightCm ? `${p.heightCm}cm` : '', `${p.age}y`, p.emirate].filter(Boolean).join(' · ')}</div>
             </div>
             <div style={{ textAlign: 'end' }}><div className="display" style={{ fontSize: '2rem', color: '#fff' }}>{rating}</div><div className="mono" style={{ fontSize: '.55rem', color: 'var(--chrome-2)' }}>1V1 RTG</div></div>
@@ -114,7 +115,7 @@ export default function Passport() {
     <div className="page">
       <div className="grid lg-split" style={{ gap: 24, paddingTop: 20 }}>
         <Stagger>
-          <Rise><div className="row between"><div className="mono kicker">{isMine ? (p.guardianId ? 'Your child’s Passport' : 'Your Passport') : 'Player Passport'}</div>{!p.isPublic && <span className="tag">Private</span>}</div></Rise>
+          <Rise><div className="row between"><div className="mono kicker">{isMine ? (p.guardianId ? 'Your child’s Passport' : 'Your Passport') : 'Player Passport'}</div><span className="row" style={{ gap: 6 }}>{!p.isPublic && <span className="tag">Private</span>}{!isMine && <MoreMenu target={{ kind: 'player', id: p.id, label: `Player ${p.name}` }} ownerProfileId={p.profileId ?? p.guardianId} ownerName={p.name.split(' ')[0]} />}</span></div></Rise>
           <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={p.rating1v1} ac={ac} editable={isMine} /></div></Rise>
           <Rise><div className="row" style={{ gap: 18, marginTop: 10 }}><span><strong className="tnum">{followers}</strong> <span className="muted">{followers === 1 ? 'follower' : 'followers'}</span></span><span><strong className="tnum">{p.games}</strong> <span className="muted">games</span></span></div></Rise>
           <Rise><div style={{ marginTop: 10 }}>{p.verifications.length ? <Verifications list={p.verifications} /> : <span className="muted" style={{ fontSize: '.82rem' }}>Not verified yet. Verification comes from an academy, school or TBR event.</span>}</div></Rise>

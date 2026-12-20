@@ -3,7 +3,7 @@ import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, Megaphone, Menu, ShieldCheck, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -42,8 +42,7 @@ const tabs = (role: Role, me: string): Item[] => {
 };
 
 type SideItem = Item & { roles?: Role[] };
-const side = (me: string, admin = false): { group: string; items: SideItem[] }[] => [
-  ...(admin ? [{ group: 'Owner', items: [{ to: '/hq', label: 'TBR HQ · announcements', Icon: ShieldCheck } as SideItem] }] : []),
+const side = (me: string, _admin = false): { group: string; items: SideItem[] }[] => [
   { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 challenges', Icon: Swords, roles: ['player', 'parent'] }, { to: '/runs', label: 'Pickup runs and courts', Icon: MapPin }, { to: '/rankings', label: 'TBR rankings', Icon: Crown }, { to: me ? `/passport/${me}` : '/passport', label: 'My Passport', Icon: UserRound, roles: ['player', 'parent'] }] },
   { group: 'Community', items: [{ to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
   { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText, roles: ['player', 'parent'] }, { to: '/train', label: 'Training plan', Icon: Activity, roles: ['player', 'parent'] }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays, roles: ['coach'] }] },

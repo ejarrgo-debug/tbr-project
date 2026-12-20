@@ -1,5 +1,6 @@
 import { LangSwitch } from './LangSwitch';
-import { LogOut, UserRound } from 'lucide-react';
+import { LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useMe } from '../lib/me';
 import { signOut } from '../lib/supabase';
@@ -8,7 +9,8 @@ import { PlayerForm } from './forms';
 import { Avatar, Sheet } from './ui';
 
 export function AccountButton() {
-  const { profile, email, players, userId, role, activePlayerId, setActivePlayer } = useMe();
+  const { profile, email, players, userId, role, activePlayerId, setActivePlayer, isAdmin } = useMe();
+  const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const toast = useApp((s) => s.toast);
@@ -35,6 +37,7 @@ export function AccountButton() {
                 </div>
               </div>
             )}
+            {isAdmin && <button className="btn btn-blade btn-block" style={{ marginTop: 18 }} onClick={() => { setOpen(false); nav('/hq'); }}><span className="shine" /><ShieldCheck size={16} aria-hidden="true" />Owner dashboard</button>}
             <div style={{ marginTop: 18 }}><div className="mono kicker" style={{ marginBottom: 8 }}>Language</div><LangSwitch /></div>
             <button className="btn btn-ghost btn-block" style={{ marginTop: 18 }} onClick={async () => { await signOut(); toast('Signed out'); setOpen(false); }}><LogOut size={16} aria-hidden="true" />Sign out</button>
           </div>

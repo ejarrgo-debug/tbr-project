@@ -30,5 +30,5 @@ export async function resetPassword(email: string) {
   const { error } = await sb().auth.resetPasswordForEmail(email, { redirectTo: location.origin });
   if (error) throw error;
 }
-export const signOut = () => supabase?.auth.signOut();
+export const signOut = () => { try { sessionStorage.removeItem('tbr-owner-landed'); } catch { /* blocked */ } return supabase?.auth.signOut(); };
 export type { Session };

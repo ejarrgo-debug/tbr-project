@@ -901,5 +901,12 @@
 "· Free": "· مجاني",
 "player": "لاعب",
 "rating": "تصنيف",
-"now": "الآن"
+"now": "الآن",
+"Change photo": "تغيير الصورة",
+"Add photo": "إضافة صورة",
+"Photo updated": "تم تحديث الصورة",
+"Photo removed": "تمت إزالة الصورة",
+"Pick a photo (JPG or PNG).": "اختر صورة (JPG أو PNG).",
+"That file is not a photo we can read. Try a JPG or PNG.": "لا يمكن قراءة هذا الملف كصورة. جرّب JPG أو PNG.",
+"Could not process the photo.": "تعذّرت معالجة الصورة."
 }

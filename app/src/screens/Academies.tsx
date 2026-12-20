@@ -1,3 +1,4 @@
+import { PhotoPicker } from '../components/PhotoPicker';
 import { motion } from 'motion/react';
 import { BadgeCheck, CalendarCheck, Check, MapPin, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -41,7 +42,7 @@ export default function Academies() {
             const f = friendsAt(friends, a.id); const mine = myAcademyIds.includes(a.id);
             return (
               <motion.article key={a.id} className="card" style={{ padding: 0, overflow: 'hidden' }} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
-                <Banner hue={a.hue} h={88}><div style={{ position: 'absolute', left: 16, bottom: -22 }}><Avatar name={a.name} size={56} ring /></div></Banner>
+                <Banner hue={a.hue} h={88}><div style={{ position: 'absolute', left: 16, bottom: -22 }}><Avatar src={a.photo} name={a.name} size={56} ring /></div></Banner>
                 <div style={{ padding: '30px 16px 16px' }}>
                   <div className="row between" style={{ alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
@@ -91,7 +92,7 @@ export function AcademyProfile() {
   return (
     <div className="page">
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <Banner hue={a.hue} h={130}><div style={{ position: 'absolute', left: 18, bottom: -30 }}><Avatar name={a.name} size={72} ring /></div></Banner>
+        <Banner hue={a.hue} h={130}><div style={{ position: 'absolute', left: 18, bottom: -30 }}>{a.ownerId === userId ? <PhotoPicker name={a.name} src={a.photo} size={72} ring target={{ kind: 'academy', id: a.id }} /> : <Avatar src={a.photo} name={a.name} size={72} ring />}</div></Banner>
         <div style={{ padding: '40px 18px 18px' }}>
           <div className="row between wrap-row" style={{ gap: 12, alignItems: 'flex-start' }}>
             <div>
@@ -119,7 +120,7 @@ export function AcademyProfile() {
         <div className="card">
           {confirmed.map((p) => (
             <Link key={p.id} to={`/passport/${p.id}`} className="list-row">
-              <Avatar name={p.name} size={40} />
+              <Avatar src={p.photo} name={p.name} size={40} />
               <div className="grow"><div className="ellipsis" style={{ fontWeight: 600 }}>{p.name} {friends.some((x) => x.id === p.id) && <span className="tag win" style={{ marginInlineStart: 6 }}>Friend</span>}</div><div className="muted" style={{ fontSize: '.78rem' }}>{p.age}y · {p.games} games</div></div>
               <span className="tnum" style={{ fontWeight: 700 }}>{p.rating1v1}</span><TierTag rating={p.rating1v1} />
             </Link>

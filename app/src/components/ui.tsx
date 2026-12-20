@@ -36,9 +36,9 @@ export function CountUp({ to, from = 0, duration = 1.2, prefix = '', suffix = ''
 }
 
 /* ---------- Avatar (monogram + blade: the app never needs a face to know you) ---------- */
-export function Avatar({ name, size = 44, ring = false }: { name: string; size?: number; ring?: boolean }) {
+export function Avatar({ name, size = 44, ring = false, src }: { name: string; size?: number; ring?: boolean; src?: string }) {
   const ini = name.replace('Coach ', '').split(' ').map((s) => s[0]).slice(0, 2).join('');
-  return <div className={`avatar${ring ? ' ring' : ''}`} style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true"><span>{ini}</span></div>;
+  return <div className={`avatar${ring ? ' ring' : ''}`} style={{ width: size, height: size, fontSize: size * 0.38, flex: 'none' }} aria-hidden="true">{src ? <img src={src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : <span>{ini}</span>}</div>;
 }
 
 /* ---------- Tier + verification ---------- */

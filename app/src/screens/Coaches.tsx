@@ -1,3 +1,4 @@
+import { PhotoPicker } from '../components/PhotoPicker';
 import { BadgeCheck, Dumbbell, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -31,7 +32,7 @@ export default function Coaches() {
           <div className="grid md-g2" style={{ gap: 12 }}>
             {list.map((c) => (
               <Link key={c.id} to={`/coaches/${c.id}`} className="card hover">
-                <div className="row" style={{ gap: 12 }}><Avatar name={c.name} size={52} /><div style={{ minWidth: 0, flex: 1 }}><div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</div><div className="muted ellipsis" style={{ fontSize: '.82rem' }}>{c.headline ?? c.specialty.slice(0, 2).join(' · ')}</div></div><div style={{ textAlign: 'end' }}><div className="display tnum">AED {c.rate}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>PER HOUR</div></div></div>
+                <div className="row" style={{ gap: 12 }}><Avatar src={c.photo} name={c.name} size={52} /><div style={{ minWidth: 0, flex: 1 }}><div className="row" style={{ gap: 6 }}><strong className="ellipsis">{c.name}</strong>{c.verified && <BadgeCheck size={15} color="#39d98a" aria-label="Verified" />}</div><div className="muted ellipsis" style={{ fontSize: '.82rem' }}>{c.headline ?? c.specialty.slice(0, 2).join(' · ')}</div></div><div style={{ textAlign: 'end' }}><div className="display tnum">AED {c.rate}</div><div className="mono muted" style={{ fontSize: '.6rem' }}>PER HOUR</div></div></div>
                 <div className="row wrap-row" style={{ gap: 6, marginTop: 12 }}>{c.specialty.map((t) => <span key={t} className="tag">{t}</span>)}{c.emirate && <span className="tag">{c.emirate}</span>}</div>
               </Link>
             ))}
@@ -61,7 +62,7 @@ export function CoachProfile() {
   return (
     <div className="page">
       <div className="card notch" style={{ marginTop: 20 }}>
-        <div className="row" style={{ gap: 16 }}><Avatar name={c.name} size={72} ring /><div style={{ flex: 1, minWidth: 0 }}><div className="row" style={{ gap: 8 }}><h1 className="display h2 ellipsis">{c.name}</h1>{c.verified ? <BadgeCheck size={20} color="#39d98a" aria-label="Verified by TBR" /> : <span className="tag">Claimed</span>}</div><div className="muted">{c.headline ?? c.specialty.join(' · ')}</div><div className="mono muted" style={{ marginTop: 4 }}>{[c.emirate, c.years ? `${c.years} yrs coaching` : '', c.languages.join(', ')].filter(Boolean).join(' · ')}</div></div></div>
+        <div className="row" style={{ gap: 16 }}>{c.profileId === userId ? <PhotoPicker name={c.name} src={c.photo} size={72} ring target={{ kind: 'coach', id: c.id }} /> : <Avatar src={c.photo} name={c.name} size={72} ring />}<div style={{ flex: 1, minWidth: 0 }}><div className="row" style={{ gap: 8 }}><h1 className="display h2 ellipsis">{c.name}</h1>{c.verified ? <BadgeCheck size={20} color="#39d98a" aria-label="Verified by TBR" /> : <span className="tag">Claimed</span>}</div><div className="muted">{c.headline ?? c.specialty.join(' · ')}</div><div className="mono muted" style={{ marginTop: 4 }}>{[c.emirate, c.years ? `${c.years} yrs coaching` : '', c.languages.join(', ')].filter(Boolean).join(' · ')}</div></div></div>
         {c.bio && <p style={{ marginTop: 16 }}>{c.bio}</p>}
         <div className="row wrap-row" style={{ gap: 6, marginTop: 14 }}>{c.specialty.map((t) => <span key={t} className="tag blade">{t}</span>)}{c.certs.map((t) => <span key={t} className="tag">{t}{c.verified ? '' : ' (claimed)'}</span>)}</div>
         <div className="hr" />

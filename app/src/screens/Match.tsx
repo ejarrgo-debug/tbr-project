@@ -50,7 +50,7 @@ export default function Match() {
           <div className="grid g2" style={{ gap: 12 }}>
             {[{ p: me, v: a, s: 'a' as const }, { p: opp, v: b, s: 'b' as const }].map(({ p, v, s }) => (
               <div key={p.id} className="card" style={{ textAlign: 'center' }}>
-                <Avatar name={p.name} size={52} ring />
+                <Avatar src={p.photo} name={p.name} size={52} ring />
                 <div style={{ fontWeight: 700, marginTop: 8 }}>{p.name.split(' ')[0]}</div>
                 <motion.div key={v} initial={{ scale: 1.25 }} animate={{ scale: 1 }} className="display chrome-text" style={{ fontSize: '4.2rem', lineHeight: 1.1 }} aria-live="polite">{v}</motion.div>
                 <div className="row" style={{ gap: 8, justifyContent: 'center' }}><Btn side={s} n={1} /><Btn side={s} n={2} /><Btn side={s} n={3} /></div>

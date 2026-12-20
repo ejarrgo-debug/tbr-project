@@ -69,7 +69,7 @@ export function EventDetail() {
         </div>
       </div>
       <section className="section"><h2 className="display h3" style={{ marginBottom: 10 }}>Entrants</h2>
-        {entrants.loading ? <Loading rows={1} /> : (entrants.data ?? []).length ? <div className="card">{(entrants.data ?? []).map((p) => <Link key={p.id} to={`/passport/${p.id}`} className="list-row"><Avatar name={p.name} size={36} /><div className="grow">{p.name}</div><span className="tnum">{p.rating1v1}</span></Link>)}</div> : <p className="muted">Nobody has entered yet.</p>}
+        {entrants.loading ? <Loading rows={1} /> : (entrants.data ?? []).length ? <div className="card">{(entrants.data ?? []).map((p) => <Link key={p.id} to={`/passport/${p.id}`} className="list-row"><Avatar src={p.photo} name={p.name} size={36} /><div className="grow">{p.name}</div><span className="tnum">{p.rating1v1}</span></Link>)}</div> : <p className="muted">Nobody has entered yet.</p>}
       </section>
     </div>
   );

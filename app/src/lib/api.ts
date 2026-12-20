@@ -37,14 +37,14 @@ const mapPoint = (lat: number, lng: number) => ({ x: Math.max(6, Math.min(394, (
 const clean = (s: string) => s.replace(/[,()%]/g, ' ').trim();
 
 /* ---------------------------------- players ---------------------------------- */
-export const PLAYER_COLS = 'id,profile_id,guardian_id,full_name,handle,birth_year,position,height_cm,emirate,nationality,academy_id,academy_confirmed,school,rating_1v1,rating_5v5,games,wins,verifications,public,created_at';
+export const PLAYER_COLS = 'id,profile_id,guardian_id,full_name,handle,birth_year,position,height_cm,emirate,nationality,academy_id,academy_confirmed,school,rating_1v1,rating_5v5,games,wins,verifications,public,created_at,photo_url';
 type PRow = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 export const mapPlayer = (r: PRow): Player => ({
   id: r.id, profileId: r.profile_id ?? undefined, guardianId: r.guardian_id ?? undefined, name: r.full_name, handle: r.handle,
   age: year() - r.birth_year, born: r.birth_year, position: r.position ?? undefined, heightCm: r.height_cm ?? undefined,
   emirate: r.emirate ?? undefined, nationality: r.nationality ?? undefined, school: r.school ?? undefined, academyId: r.academy_id ?? undefined,
   academyConfirmed: !!r.academy_confirmed, rating1v1: r.rating_1v1, rating5v5: r.rating_5v5, games: r.games, wins: r.wins,
-  verifications: r.verifications ?? [], isPublic: !!r.public,
+  verifications: r.verifications ?? [], isPublic: !!r.public, photo: r.photo_url ?? undefined,
 });
 
 export type PlayerFilter = { q?: string; emirate?: string; maxAge?: number; minAge?: number; minRating?: number; position?: string; academyId?: string; ids?: string[]; limit?: number; order?: 'rating' | 'new' };
@@ -238,7 +238,7 @@ export async function getGame(id: string, perspective: string): Promise<GameReco
 }
 
 /* ---------------------------------- coaches, bookings, groups ---------------------------------- */
-export const mapCoach = (r: PRow): Coach => ({ id: r.id, profileId: r.profile_id, name: r.name ?? 'Coach', specialty: r.specialties ?? [], emirate: r.emirate ?? undefined, rate: r.rate_aed ?? 0, years: r.years ?? undefined, verified: !!r.verified, certs: r.certs ?? [], bio: r.bio ?? '', languages: r.languages ?? [], headline: r.headline ?? undefined });
+export const mapCoach = (r: PRow): Coach => ({ id: r.id, profileId: r.profile_id, name: r.name ?? 'Coach', photo: r.photo_url ?? undefined, specialty: r.specialties ?? [], emirate: r.emirate ?? undefined, rate: r.rate_aed ?? 0, years: r.years ?? undefined, verified: !!r.verified, certs: r.certs ?? [], bio: r.bio ?? '', languages: r.languages ?? [], headline: r.headline ?? undefined });
 export async function listCoaches(): Promise<Coach[]> { return unwrap(await sb().from('coaches').select('*').order('verified', { ascending: false }).order('name')).map(mapCoach); }
 export async function getCoach(id: string): Promise<Coach | null> { const r = unwrap(await sb().from('coaches').select('*').eq('id', id).maybeSingle()); return r ? mapCoach(r) : null; }
 export type CoachInput = { name: string; emirate: string; specialties: string[]; rate: number; years?: number; languages: string[]; certs: string[]; bio: string; headline?: string };
@@ -273,7 +273,7 @@ export const saveTest = (t: { playerId: string; uid: string; name: string; unit:
   write(sb().from('skill_tests').insert({ player_id: t.playerId, recorded_by: t.uid, name: t.name, unit: t.unit, value: t.value, lower_is_better: t.lowerIsBetter, self_reported: t.selfReported }));
 
 /* ---------------------------------- academies ---------------------------------- */
-export const mapAcademy = (r: PRow): Academy => ({ id: r.id, ownerId: r.owner_id, name: r.name, emirate: r.emirate, area: r.area ?? '', tagline: r.tagline ?? '', vibes: r.vibes ?? [], schedule: r.schedule ?? [], trialPrice: r.trial_price_aed ?? 0, trialNote: r.trial_note ?? '', facilities: r.facilities ?? [], ageGroups: r.age_groups ?? [], founded: r.founded ?? undefined, monthlyFee: r.monthly_fee_aed ?? undefined, licensed: !!r.licensed, hue: r.hue ?? 350 });
+export const mapAcademy = (r: PRow): Academy => ({ id: r.id, ownerId: r.owner_id, name: r.name, photo: r.photo_url ?? undefined, emirate: r.emirate, area: r.area ?? '', tagline: r.tagline ?? '', vibes: r.vibes ?? [], schedule: r.schedule ?? [], trialPrice: r.trial_price_aed ?? 0, trialNote: r.trial_note ?? '', facilities: r.facilities ?? [], ageGroups: r.age_groups ?? [], founded: r.founded ?? undefined, monthlyFee: r.monthly_fee_aed ?? undefined, licensed: !!r.licensed, hue: r.hue ?? 350 });
 export async function listAcademies(): Promise<Academy[]> { return unwrap(await sb().from('academies').select('*').order('name')).map(mapAcademy); }
 export async function getAcademy(id: string): Promise<Academy | null> { const r = unwrap(await sb().from('academies').select('*').eq('id', id).maybeSingle()); return r ? mapAcademy(r) : null; }
 export type AcademyInput = Omit<Academy, 'id' | 'ownerId' | 'licensed'>;
@@ -312,13 +312,13 @@ export const deleteSlot = (id: string) => write(sb().from('court_slots').delete(
 export const setSlotBooked = (id: string, booked: boolean) => write(sb().from('court_slots').update({ booked }).eq('id', id));
 
 /* ---------------------------------- posts, likes, ads ---------------------------------- */
-const POST_SEL = 'id,author_id,author_kind,academy_id,coach_id,player_id,kind,title,caption,video_path,video_url,cta_label,cta_to,created_at,academy:academies(id,name,emirate,licensed),coach:coaches(id,name,verified,emirate),player:players(id,full_name,handle,rating_1v1)';
+const POST_SEL = 'id,author_id,author_kind,academy_id,coach_id,player_id,kind,title,caption,video_path,video_url,cta_label,cta_to,created_at,academy:academies(id,name,emirate,licensed,photo_url),coach:coaches(id,name,verified,emirate,photo_url),player:players(id,full_name,photo_url,handle,rating_1v1)';
 function mapPost(r: PRow, uid: string | undefined, likes: Record<string, number>, mine: Set<string>, campaignId?: string): Post {
   const by: Author = r.author_kind === 'academy' && r.academy
-    ? { kind: 'academy', id: r.academy.id, name: r.academy.name, sub: `${r.academy.emirate} academy`, to: `/academies/${r.academy.id}`, verified: !!r.academy.licensed }
+    ? { kind: 'academy', id: r.academy.id, name: r.academy.name, sub: `${r.academy.emirate} academy`, to: `/academies/${r.academy.id}`, verified: !!r.academy.licensed, photo: r.academy.photo_url ?? undefined }
     : r.author_kind === 'coach' && r.coach
-      ? { kind: 'coach', id: r.coach.id, name: r.coach.name, sub: 'Coach', to: `/coaches/${r.coach.id}`, verified: !!r.coach.verified }
-      : { kind: 'player', id: r.player?.id ?? '', name: r.player?.full_name ?? 'Player', sub: r.player ? `${r.player.rating_1v1} · ${r.player.handle}` : '', to: `/passport/${r.player?.id ?? ''}`, verified: false };
+      ? { kind: 'coach', id: r.coach.id, name: r.coach.name, sub: 'Coach', to: `/coaches/${r.coach.id}`, verified: !!r.coach.verified, photo: r.coach.photo_url ?? undefined }
+      : { kind: 'player', id: r.player?.id ?? '', name: r.player?.full_name ?? 'Player', sub: r.player ? `${r.player.rating_1v1} · ${r.player.handle}` : '', to: `/passport/${r.player?.id ?? ''}`, verified: false, photo: r.player?.photo_url ?? undefined };
   const videoUrl = r.video_path ? sb().storage.from('clips').getPublicUrl(r.video_path).data.publicUrl : undefined;
   return { id: r.id, authorId: r.author_id, by, kind: r.kind, title: r.title, caption: r.caption ?? '', videoUrl, linkUrl: r.video_url ?? undefined, cta: r.cta_label && r.cta_to ? { label: r.cta_label, to: r.cta_to } : undefined, createdAt: r.created_at, ago: ago(r.created_at), likes: likes[r.id] ?? 0, liked: mine.has(r.id), campaignId, mine: r.author_id === uid };
 }
@@ -423,3 +423,32 @@ export async function loadInbox(uid: string, myPlayerIds: string[], academyIds: 
   return items;
 }
 export type { Emirate };
+
+/* ---------- Profile photos ---------- */
+/* Shrinks the picked image on the phone to a 512px square JPEG (about 50 KB), uploads it,
+   and saves its address on the player, coach or academy. */
+async function squareJpeg(file: File, size = 512): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That file is not a photo we can read. Try a JPG or PNG.')); i.src = url; });
+    const s = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    c.getContext('2d')!.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+    return await new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error('Could not process the photo.'))), 'image/jpeg', 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export async function setPhoto(userId: string, target: { kind: 'player' | 'coach' | 'academy'; id: string }, file: File | null): Promise<string | null> {
+  const table = target.kind === 'player' ? 'players' : target.kind === 'coach' ? 'coaches' : 'academies';
+  let photo_url: string | null = null;
+  if (file) {
+    if (!file.type.startsWith('image/')) throw new Error('Pick a photo (JPG or PNG).');
+    const blob = await squareJpeg(file);
+    const path = `${userId}/${target.kind}-${target.id}-${Date.now()}.jpg`;
+    const up = await sb().storage.from('avatars').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    if (up.error) throw new Error(friendly(up.error.message));
+    photo_url = sb().storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  }
+  unwrap(await sb().from(table).update({ photo_url }).eq('id', target.id).select('id'));
+  return photo_url;
+}

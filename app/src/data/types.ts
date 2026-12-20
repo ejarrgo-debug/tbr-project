@@ -8,6 +8,7 @@ export type Verification = 'identity' | 'academy' | 'registered' | 'ai-tracked';
 /** A public Passport row. Exact birth date is never exposed; only the birth year. */
 export type Player = {
   id: string;
+  photo?: string;
   profileId?: string;
   guardianId?: string;
   name: string;
@@ -83,11 +84,11 @@ export type Run = {
   minRating?: number; fee?: number;
 };
 
-export type Coach = { id: string; profileId: string; name: string; specialty: string[]; emirate?: Emirate; rate: number; years?: number; verified: boolean; certs: string[]; bio: string; languages: string[]; headline?: string };
+export type Coach = { id: string; profileId: string; name: string; photo?: string; specialty: string[]; emirate?: Emirate; rate: number; years?: number; verified: boolean; certs: string[]; bio: string; languages: string[]; headline?: string };
 
 export type ScheduleRow = { day: string; time: string; group: string };
 export type Academy = {
-  id: string; ownerId: string; name: string; emirate: Emirate; area: string; tagline: string; vibes: string[];
+  id: string; ownerId: string; name: string; photo?: string; emirate: Emirate; area: string; tagline: string; vibes: string[];
   schedule: ScheduleRow[]; trialPrice: number; trialNote: string; facilities: string[]; ageGroups: string[];
   founded?: number; monthlyFee?: number; licensed: boolean; hue: number;
 };
@@ -106,7 +107,7 @@ export type Group = {
   whenLabel: string; price: number; spots: number; level: string; blurb: string; members: string[];
 };
 
-export type Author = { kind: 'academy' | 'coach' | 'player'; id: string; name: string; sub: string; to: string; verified: boolean };
+export type Author = { kind: 'academy' | 'coach' | 'player'; id: string; name: string; photo?: string; sub: string; to: string; verified: boolean };
 export type Post = {
   id: string; authorId: string; by: Author; kind: 'run' | 'highlight' | 'clinic' | 'announce'; title: string; caption: string;
   videoUrl?: string; linkUrl?: string; cta?: { label: string; to: string }; createdAt: string; ago: string; likes: number; liked: boolean;

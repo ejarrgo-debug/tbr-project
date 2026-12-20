@@ -27,7 +27,7 @@ export function FriendStack({ people, suffix = 'train here', max = 3, size = 28 
   return (
     <span className="row" style={{ gap: 8, minWidth: 0 }}>
       <span className="row" style={{ gap: 0, flex: 'none' }} aria-hidden="true">
-        {people.slice(0, max).map((p, i) => <span key={p.id} style={{ marginInlineStart: i ? -size * 0.3 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--pitch)' }}><Avatar name={p.name} size={size} /></span>)}
+        {people.slice(0, max).map((p, i) => <span key={p.id} style={{ marginInlineStart: i ? -size * 0.3 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--pitch)' }}><Avatar src={p.photo} name={p.name} size={size} /></span>)}
       </span>
       <span style={{ fontSize: '.8rem', color: 'var(--chrome-2)', minWidth: 0 }}><strong>{names.join(', ')}</strong>{more > 0 ? ` +${more}` : ''} {suffix}</span>
     </span>
@@ -86,7 +86,7 @@ export function PostCard({ post, friends = [] }: { post: Post; friends?: Player[
     <motion.article ref={ref} className="card" style={{ padding: 0, overflow: 'hidden' }} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5 }}>
       <header className="row" style={{ padding: '12px 14px', gap: 10 }}>
         <Link to={post.by.to} className="row" style={{ gap: 10, flex: 1, minWidth: 0 }}>
-          <Avatar name={post.by.name} size={40} ring={post.by.kind === 'academy'} />
+          <Avatar src={post.by.photo} name={post.by.name} size={40} ring={post.by.kind === 'academy'} />
           <span style={{ minWidth: 0 }}>
             <span className="row" style={{ gap: 6 }}><strong className="ellipsis">{post.by.name}</strong>{post.by.verified && <BadgeCheck size={14} color="#39d98a" aria-label="Verified" />}</span>
             <span className="muted ellipsis" style={{ display: 'block', fontSize: '.76rem' }}>{post.by.sub} · {sponsored ? 'Sponsored' : post.ago}</span>

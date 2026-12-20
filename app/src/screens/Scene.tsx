@@ -48,7 +48,7 @@ export default function Scene() {
           <div className="hscroll">
             {friends.map((p) => (
               <Link key={p.id} to={p.academyId && p.academyConfirmed ? `/academies/${p.academyId}` : `/passport/${p.id}`} className="card hover" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', minWidth: 200 }}>
-                <Avatar name={p.name} size={40} />
+                <Avatar src={p.photo} name={p.name} size={40} />
                 <span style={{ minWidth: 0 }}><strong className="ellipsis" style={{ display: 'block' }}>{p.name}</strong><span className="muted ellipsis" style={{ display: 'block', fontSize: '.76rem' }}>{p.academyId && p.academyConfirmed ? 'Trains at an academy' : p.school ?? p.emirate}</span></span>
               </Link>
             ))}

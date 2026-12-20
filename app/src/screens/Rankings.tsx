@@ -30,7 +30,7 @@ export default function Rankings() {
             {list.map((p, i) => (
               <Link key={p.id} to={`/passport/${p.id}`} className="list-row" style={mine.includes(p.id) ? { background: 'rgba(227,24,44,.08)' } : undefined}>
                 <span className={`rank-num${i < 3 ? ' top' : ''}`}>{i + 1}</span>
-                <Avatar name={p.name} size={40} />
+                <Avatar src={p.photo} name={p.name} size={40} />
                 <span className="grow" style={{ minWidth: 0 }}><span className="ellipsis" style={{ display: 'block', fontWeight: 600 }}>{p.name}{mine.includes(p.id) && <span className="tag blade" style={{ marginInlineStart: 8 }}>You</span>}</span><span className="muted ellipsis" style={{ display: 'block', fontSize: '.78rem' }}>{p.emirate ?? 'UAE'} · {p.age}y · {p.wins}–{p.games - p.wins}</span>{p.games < 5 && <span style={{ display: 'block', marginTop: 4 }}><Provisional games={p.games} /></span>}</span>
                 <span style={{ textAlign: 'end' }}><span className="display tnum" style={{ fontSize: '1.3rem', display: 'block' }}>{p.rating1v1}</span><TierTag rating={p.rating1v1} /></span>
               </Link>

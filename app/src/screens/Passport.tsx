@@ -1,3 +1,4 @@
+import { PhotoPicker } from '../components/PhotoPicker';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bookmark, BookmarkCheck, Crown, Globe, Plane, RotateCcw, School, Share2, ShieldCheck, Swords, UserCheck, UserPlus } from 'lucide-react';
@@ -32,7 +33,7 @@ function QR({ text, size = 120 }: { text: string; size?: number }) {
   );
 }
 
-function IdCard({ p, rating, ac }: { p: Player; rating: number; ac?: Academy }) {
+function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: Academy; editable?: boolean }) {
   const [flipped, setFlipped] = useState(false);
   return (
     <Tilt max={8}>
@@ -46,7 +47,7 @@ function IdCard({ p, rating, ac }: { p: Player; rating: number; ac?: Academy }) 
             <span className="mono" style={{ fontSize: '.6rem', color: 'var(--chrome-2)' }}>TBR PASSPORT · UAE</span>
           </div>
           <div className="row" style={{ marginTop: 'auto', position: 'relative', alignItems: 'flex-end', gap: 14 }}>
-            <Avatar name={p.name} size={68} ring />
+            {editable ? <PhotoPicker name={p.name} src={p.photo} size={68} ring target={{ kind: 'player', id: p.id }} /> : <Avatar src={p.photo} name={p.name} size={68} ring />}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="display chrome-text" style={{ fontSize: 'clamp(1.35rem, 5vw, 1.9rem)', fontStretch: '88%', lineHeight: 0.95 }}>{p.name}</div>
               <div className="mono" style={{ color: 'var(--chrome-2)', fontSize: '.62rem', marginTop: 4 }}>{[p.position, p.heightCm ? `${p.heightCm}cm` : '', `${p.age}y`, p.emirate].filter(Boolean).join(' · ')}</div>
@@ -113,10 +114,10 @@ export default function Passport() {
       <div className="grid lg-split" style={{ gap: 24, paddingTop: 20 }}>
         <Stagger>
           <Rise><div className="row between"><div className="mono kicker">{isMine ? (p.guardianId ? 'Your child’s Passport' : 'Your Passport') : 'Player Passport'}</div>{!p.isPublic && <span className="tag">Private</span>}</div></Rise>
-          <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={p.rating1v1} ac={ac} /></div></Rise>
+          <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={p.rating1v1} ac={ac} editable={isMine} /></div></Rise>
           <Rise><div className="row" style={{ gap: 18, marginTop: 10 }}><span><strong className="tnum">{followers}</strong> <span className="muted">{followers === 1 ? 'follower' : 'followers'}</span></span><span><strong className="tnum">{p.games}</strong> <span className="muted">games</span></span></div></Rise>
           <Rise><div style={{ marginTop: 10 }}>{p.verifications.length ? <Verifications list={p.verifications} /> : <span className="muted" style={{ fontSize: '.82rem' }}>Not verified yet. Verification comes from an academy, school or TBR event.</span>}</div></Rise>
-          {ac && <Rise><Link to={`/academies/${ac.id}`} className="card hover row between" style={{ marginTop: 12, padding: '10px 14px' }}><span className="row" style={{ gap: 10 }}><Avatar name={ac.name} size={34} /><span><strong>{ac.name}</strong><br /><span className="muted" style={{ fontSize: '.76rem' }}>{p.academyConfirmed ? 'Confirmed by the academy' : 'Waiting for the academy to confirm'}</span></span></span><ShieldCheck size={18} color={p.academyConfirmed ? '#39d98a' : '#6f6f78'} aria-hidden="true" /></Link></Rise>}
+          {ac && <Rise><Link to={`/academies/${ac.id}`} className="card hover row between" style={{ marginTop: 12, padding: '10px 14px' }}><span className="row" style={{ gap: 10 }}><Avatar src={ac.photo} name={ac.name} size={34} /><span><strong>{ac.name}</strong><br /><span className="muted" style={{ fontSize: '.76rem' }}>{p.academyConfirmed ? 'Confirmed by the academy' : 'Waiting for the academy to confirm'}</span></span></span><ShieldCheck size={18} color={p.academyConfirmed ? '#39d98a' : '#6f6f78'} aria-hidden="true" /></Link></Rise>}
           <Rise>
             <div className="row wrap-row" style={{ marginTop: 16 }}>
               {can1v1 && <button className="btn btn-blade" onClick={async () => { try { await sendChallenge({ from: mine!.id, to: p.id, firstTo: 11 }); toast(`Challenge sent to ${p.name.split(' ')[0]}`); } catch (e) { toast((e as Error).message); } }}><span className="shine" /><Swords size={16} aria-hidden="true" />Challenge 1v1</button>}

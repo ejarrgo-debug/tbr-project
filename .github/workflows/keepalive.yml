@@ -1,0 +1,20 @@
+name: Keep Supabase awake
+# Supabase's free plan pauses a project after a week with no activity.
+# This pings the API every 3 days so TBR does not pause while it is on the free plan.
+# Needs two repo secrets: SUPABASE_URL and SUPABASE_ANON_KEY (Settings > Secrets and variables > Actions).
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          test -n "$URL" || { echo "Add the SUPABASE_URL and SUPABASE_ANON_KEY secrets first"; exit 1; }
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/courts?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase answered $code"
+          test "$code" = "200"

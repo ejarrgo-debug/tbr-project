@@ -1,3 +1,4 @@
+import { parseVideoLink } from '../lib/videoLink';
 import { AnimatePresence, motion } from 'motion/react';
 import { BadgeCheck, ChevronRight, Heart, Info, Megaphone, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -38,16 +39,20 @@ const hueOf = (s: string) => { let h = 7; for (const c of s) h = (h * 33 + c.cha
 /** The uploaded video, or a title poster when the post has no video. */
 export function PostMedia({ post }: { post: Post }) {
   const hue = hueOf(post.by.id || post.id);
+  const emb = post.linkUrl ? parseVideoLink(post.linkUrl) : null;
   const label = post.kind === 'clinic' ? 'Coach group' : post.kind === 'run' ? 'Run' : post.kind === 'announce' ? (post.by.kind === 'academy' ? 'Academy' : 'Announcement') : 'Highlight';
   return (
-    <div style={{ position: 'relative', aspectRatio: post.videoUrl ? '4/5' : '16/10', maxHeight: 560, width: '100%', background: `radial-gradient(120% 90% at 80% 0%, hsla(${hue},85%,45%,.55), transparent 60%), linear-gradient(160deg, #15151b, #07070a)`, overflow: 'hidden' }}>
-      {post.videoUrl ? (
+    <div style={{ position: 'relative', aspectRatio: post.videoUrl ? '4/5' : emb?.kind === 'iframe' ? (emb.vertical ? '9/14' : '16/9') : '16/10', maxHeight: 560, width: '100%', background: `radial-gradient(120% 90% at 80% 0%, hsla(${hue},85%,45%,.55), transparent 60%), linear-gradient(160deg, #15151b, #07070a)`, overflow: 'hidden' }}>
+      {emb?.kind === 'iframe' ? (
+        <iframe src={emb.src} title={post.title} loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, background: '#000' }} />
+      ) : post.videoUrl ? (
         <video src={post.videoUrl} controls playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', background: '#000' }} aria-label={post.title} />
       ) : (
         <div style={{ position: 'absolute', inset: 0, padding: 22, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
           <motion.div aria-hidden="true" initial={{ x: '-120%' }} whileInView={{ x: '0%' }} viewport={{ once: true }} transition={{ duration: 0.8 }} style={{ position: 'absolute', width: '170%', height: 54, left: '-25%', top: '34%', background: 'var(--blade)', rotate: '-17deg', opacity: 0.85 }} />
           <div className="mono" style={{ position: 'relative' }}>{label}</div>
           <div className="display chrome-text" style={{ position: 'relative', fontSize: 'clamp(1.8rem, 8vw, 2.6rem)', marginTop: 8 }}>{post.title}</div>
+          {emb?.kind === 'card' && <a className="btn btn-blade btn-sm" style={{ position: 'relative', marginTop: 14, alignSelf: 'flex-start' }} href={emb.url} target="_blank" rel="noopener noreferrer">Watch on {emb.site}</a>}
         </div>
       )}
     </div>

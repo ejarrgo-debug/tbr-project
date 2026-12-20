@@ -109,7 +109,7 @@ export type Group = {
 export type Author = { kind: 'academy' | 'coach' | 'player'; id: string; name: string; sub: string; to: string; verified: boolean };
 export type Post = {
   id: string; authorId: string; by: Author; kind: 'run' | 'highlight' | 'clinic' | 'announce'; title: string; caption: string;
-  videoUrl?: string; cta?: { label: string; to: string }; createdAt: string; ago: string; likes: number; liked: boolean;
+  videoUrl?: string; linkUrl?: string; cta?: { label: string; to: string }; createdAt: string; ago: string; likes: number; liked: boolean;
   campaignId?: string; mine: boolean;
 };
 

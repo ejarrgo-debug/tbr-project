@@ -311,7 +311,7 @@ export const deleteSlot = (id: string) => write(sb().from('court_slots').delete(
 export const setSlotBooked = (id: string, booked: boolean) => write(sb().from('court_slots').update({ booked }).eq('id', id));
 
 /* ---------------------------------- posts, likes, ads ---------------------------------- */
-const POST_SEL = 'id,author_id,author_kind,academy_id,coach_id,player_id,kind,title,caption,video_path,cta_label,cta_to,created_at,academy:academies(id,name,emirate,licensed),coach:coaches(id,name,verified,emirate),player:players(id,full_name,handle,rating_1v1)';
+const POST_SEL = 'id,author_id,author_kind,academy_id,coach_id,player_id,kind,title,caption,video_path,video_url,cta_label,cta_to,created_at,academy:academies(id,name,emirate,licensed),coach:coaches(id,name,verified,emirate),player:players(id,full_name,handle,rating_1v1)';
 function mapPost(r: PRow, uid: string | undefined, likes: Record<string, number>, mine: Set<string>, campaignId?: string): Post {
   const by: Author = r.author_kind === 'academy' && r.academy
     ? { kind: 'academy', id: r.academy.id, name: r.academy.name, sub: `${r.academy.emirate} academy`, to: `/academies/${r.academy.id}`, verified: !!r.academy.licensed }
@@ -319,7 +319,7 @@ function mapPost(r: PRow, uid: string | undefined, likes: Record<string, number>
       ? { kind: 'coach', id: r.coach.id, name: r.coach.name, sub: 'Coach', to: `/coaches/${r.coach.id}`, verified: !!r.coach.verified }
       : { kind: 'player', id: r.player?.id ?? '', name: r.player?.full_name ?? 'Player', sub: r.player ? `${r.player.rating_1v1} · ${r.player.handle}` : '', to: `/passport/${r.player?.id ?? ''}`, verified: false };
   const videoUrl = r.video_path ? sb().storage.from('clips').getPublicUrl(r.video_path).data.publicUrl : undefined;
-  return { id: r.id, authorId: r.author_id, by, kind: r.kind, title: r.title, caption: r.caption ?? '', videoUrl, cta: r.cta_label && r.cta_to ? { label: r.cta_label, to: r.cta_to } : undefined, createdAt: r.created_at, ago: ago(r.created_at), likes: likes[r.id] ?? 0, liked: mine.has(r.id), campaignId, mine: r.author_id === uid };
+  return { id: r.id, authorId: r.author_id, by, kind: r.kind, title: r.title, caption: r.caption ?? '', videoUrl, linkUrl: r.video_url ?? undefined, cta: r.cta_label && r.cta_to ? { label: r.cta_label, to: r.cta_to } : undefined, createdAt: r.created_at, ago: ago(r.created_at), likes: likes[r.id] ?? 0, liked: mine.has(r.id), campaignId, mine: r.author_id === uid };
 }
 async function decorate(rows: PRow[], uid: string | undefined, campaigns: Record<string, string> = {}): Promise<Post[]> {
   const ids = rows.map((r) => r.id);
@@ -347,10 +347,10 @@ export async function listAds(uid: string | undefined): Promise<Post[]> {
   return decorate(rows, uid, map);
 }
 export const logImpression = (campaignId: string) => { void sb().rpc('log_impression', { p_campaign: campaignId }); };
-export async function createPost(p: { uid: string; authorKind: 'academy' | 'coach' | 'player'; academyId?: string; coachId?: string; playerId?: string; kind: string; title: string; caption: string; file?: File; cta?: { label: string; to: string } }): Promise<string> {
+export async function createPost(p: { uid: string; authorKind: 'academy' | 'coach' | 'player'; academyId?: string; coachId?: string; playerId?: string; kind: string; title: string; caption: string; file?: File; link?: string; cta?: { label: string; to: string } }): Promise<string> {
   let video_path: string | null = null;
   if (p.file) {
-    if (p.file.size > 50 * 1024 * 1024) throw new Error('Video is over 50 MB. Trim it to under a minute.');
+    if (p.file.size > 25 * 1024 * 1024) throw new Error('Video is over 25 MB. Keep it to about 30 seconds, or paste a YouTube or Instagram link instead.');
     const ext = (p.file.name.split('.').pop() ?? 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
     video_path = `${p.uid}/${Date.now()}.${ext || 'mp4'}`;
     const up = await sb().storage.from('clips').upload(video_path, p.file, { contentType: p.file.type || 'video/mp4', upsert: false });
@@ -358,7 +358,7 @@ export async function createPost(p: { uid: string; authorKind: 'academy' | 'coac
   }
   const row = (await write(sb().from('posts').insert({
     author_id: p.uid, author_kind: p.authorKind, academy_id: p.academyId ?? null, coach_id: p.coachId ?? null, player_id: p.playerId ?? null,
-    kind: p.kind, title: p.title.trim(), caption: p.caption.trim() || null, video_path, cta_label: p.cta?.label ?? null, cta_to: p.cta?.to ?? null,
+    kind: p.kind, title: p.title.trim(), caption: p.caption.trim() || null, video_path, video_url: p.link?.trim() || null, cta_label: p.cta?.label ?? null, cta_to: p.cta?.to ?? null,
   }).select('id').single())) as { id: string };
   return row.id;
 }

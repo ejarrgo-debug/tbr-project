@@ -1,3 +1,4 @@
+import { LINK_HELP, parseVideoLink } from '../lib/videoLink';
 import { Megaphone, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -49,7 +50,7 @@ function Compose({ author, onPosted }: { author: 'academy' | 'coach' | 'player';
   const { userId, coach } = useMe();
   const academy = useMe(myActiveAcademy);
   const me = useMyPlayer();
-  const [kind, setKind] = useState('highlight'); const [title, setTitle] = useState(''); const [cap, setCap] = useState(''); const [file, setFile] = useState<File | null>(null);
+  const [kind, setKind] = useState('highlight'); const [title, setTitle] = useState(''); const [cap, setCap] = useState(''); const [file, setFile] = useState<File | null>(null); const [link, setLink] = useState(''); const [mode, setMode] = useState<'link' | 'upload'>('link');
   const [cta, setCta] = useState('none'); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const preview = useRef<string | undefined>(undefined); const [, force] = useState(0);
   useEffect(() => () => { if (preview.current) URL.revokeObjectURL(preview.current); }, []);
@@ -67,18 +68,28 @@ function Compose({ author, onPosted }: { author: 'academy' | 'coach' | 'player';
     <form className="card col" style={{ gap: 14, maxWidth: 560 }} noValidate onSubmit={async (e) => {
       e.preventDefault(); setErr('');
       if (!title.trim()) return setErr('Give the post a title.');
-      if (file && !/^video\//.test(file.type)) return setErr('Pick a video file (mp4, mov or webm).');
+      if (mode === 'upload' && file && !/^video\//.test(file.type)) return setErr('Pick a video file (mp4, mov or webm).');
+      if (mode === 'link' && link.trim() && !parseVideoLink(link)) return setErr(`That link isn't supported. Paste a ${LINK_HELP} video link.`);
       setBusy(true);
-      try { await createPost({ uid: userId!, authorKind: author, academyId: author === 'academy' ? academy?.id : undefined, coachId: author === 'coach' ? coach?.id : undefined, playerId: author === 'player' ? me?.id : undefined, kind, title, caption: cap, file: file ?? undefined, cta: ctas[cta] }); setTitle(''); setCap(''); setFile(null); onPosted(); }
+      try { await createPost({ uid: userId!, authorKind: author, academyId: author === 'academy' ? academy?.id : undefined, coachId: author === 'coach' ? coach?.id : undefined, playerId: author === 'player' ? me?.id : undefined, kind, title, caption: cap, file: mode === 'upload' ? file ?? undefined : undefined, link: mode === 'link' ? link : undefined, cta: ctas[cta] }); setTitle(''); setCap(''); setFile(null); setLink(''); onPosted(); }
       catch (x) { setErr(friendly((x as Error).message)); } setBusy(false);
     }}>
       <Chips label="What is it?" options={KINDS.map((k) => k.l)} value={[KINDS.find((k) => k.v === kind)!.l]} set={(v) => v.length && setKind(KINDS.find((k) => k.l === v[v.length - 1])!.v)} />
       <Text id="st-t" label="Title" value={title} set={setTitle} maxLength={60} placeholder="Friday night run" required />
       <Area id="st-c" label="Caption" value={cap} set={setCap} maxLength={200} />
       <div className="field">
-        <label htmlFor="st-v">Video (optional, up to 50 MB)</label>
-        <label className="btn btn-ghost btn-block" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden="true" />{file ? file.name : 'Choose a video'}<input id="st-v" type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; if (preview.current) URL.revokeObjectURL(preview.current); preview.current = f ? URL.createObjectURL(f) : undefined; setFile(f); force((n) => n + 1); }} /></label>
-        {preview.current && <video src={preview.current} controls playsInline style={{ width: '100%', maxHeight: 320, background: '#000', marginTop: 8 }} aria-label="Video preview" />}
+        <div className="row" style={{ gap: 8, marginBottom: 8 }} role="tablist" aria-label="Video source">
+          {(['link', 'upload'] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} className={`chip${mode === m ? ' on' : ''}`} onClick={() => setMode(m)}>{m === 'link' ? 'Paste a link (free)' : 'Upload a short clip'}</button>)}
+        </div>
+        {mode === 'link' ? (<>
+          <label htmlFor="st-l">Video link (optional)</label>
+          <input id="st-l" className="input" inputMode="url" autoComplete="off" placeholder="https://youtube.com/…  or  instagram.com/…" value={link} onChange={(e) => setLink(e.target.value)} />
+          <p className="muted" style={{ fontSize: '.78rem', marginTop: 6 }}>{LINK_HELP}. They host it, so your video plays smoothly. YouTube and Vimeo play inside TBR; Instagram and TikTok open with one tap.</p>
+        </>) : (<>
+          <label htmlFor="st-v">Short clip (optional, up to 25 MB, about 30 seconds)</label>
+          <label className="btn btn-ghost btn-block" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden="true" />{file ? file.name : 'Choose a video'}<input id="st-v" type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" onChange={(e) => { const f = e.target.files?.[0] ?? null; if (preview.current) URL.revokeObjectURL(preview.current); preview.current = f ? URL.createObjectURL(f) : undefined; setFile(f); force((n) => n + 1); }} /></label>
+          {preview.current && <video src={preview.current} controls playsInline style={{ width: '100%', maxHeight: 320, background: '#000', marginTop: 8 }} aria-label="Video preview" />}
+        </>)}
       </div>
       <Pick id="st-b" label="Button on the post" value={cta} set={setCta} options={options} hint={labels[cta]} />
       {err && <p className="err" role="alert">{err}</p>}

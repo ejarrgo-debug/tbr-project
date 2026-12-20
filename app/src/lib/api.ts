@@ -488,3 +488,29 @@ export async function listActivity(uid: string, myPlayerIds: string[]): Promise<
   for (const p of posts) if (p.author_id !== uid) out.push({ id: `p${p.id}`, kind: 'post', text: p.title, sub: p.academy?.name ?? p.coach?.name ?? '', to: '/scene', at: p.created_at });
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20);
 }
+
+/* ---------- Owner dashboard ---------- */
+export type Overview = {
+  generated_at: string;
+  totals: Record<string, number>;
+  new_users: { today: number; d7: number; d30: number };
+  active: { today: number; d7: number; d30: number; opens_today: number };
+  by_day: { day: string; signups: number; active: number }[];
+  roles: Record<string, number>;
+  emirates: Record<string, number>;
+  pages: { path: string; views: number }[];
+  recent_users: { name: string; email: string | null; roles: string[]; onboarded: boolean; created_at: string; last_seen: string | null; opens: number }[];
+  top_players: { id: string; name: string; rating: number; emirate: string | null; position: string | null; games: number }[];
+  feed: { kind: string; text: string; at: string }[];
+};
+export async function adminOverview(): Promise<Overview | null> {
+  const { data, error } = await sb().rpc('admin_overview');
+  if (error) { if (/admin_overview/.test(error.message)) throw new Error('Run the owner dashboard SQL in Supabase first.'); throw new Error(friendly(error.message)); }
+  return (data as Overview) ?? null;
+}
+/* Counts an app open for today (one row per person per day) and which sections get used. Never blocks the app. */
+export function touchSeen() { void sb().rpc('touch_seen').then(() => {}, () => {}); }
+export function trackPage(path: string) {
+  const clean = ('/' + path.split('/').filter(Boolean).filter((s) => !/[0-9a-f]{8}-|^\d+$/.test(s)).join('/')).toLowerCase().slice(0, 40);
+  void sb().rpc('track_page', { p: clean }).then(() => {}, () => {});
+}

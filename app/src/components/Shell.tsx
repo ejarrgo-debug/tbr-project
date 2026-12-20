@@ -5,11 +5,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity, Bell, Building, Megaphone, Menu, ShieldCheck, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import type { Role } from '../data/types';
 import { useApp } from '../lib/store';
-import { ago, annFor, listActivity, listAnnouncements, loadInbox, updateProfile } from '../lib/api';
+import { trackPage, ago, annFor, listActivity, listAnnouncements, loadInbox, updateProfile } from '../lib/api';
 import { OfficialBadge } from './Official';
 import { useMe, useMyPlayer } from '../lib/me';
 import { useQuery } from '../lib/query';
@@ -117,6 +117,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
+  useEffect(() => { if (userId) trackPage(loc.pathname); }, [loc.pathname, userId]);
+  useEffect(() => {
+    // The owner lands on the dashboard when they open the app
+    if (isAdmin && loc.pathname === '/' && !sessionStorage.getItem('tbr-owner-landed')) { sessionStorage.setItem('tbr-owner-landed', '1'); nav('/hq', { replace: true }); }
+  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
   const myIds = players.map((p) => p.id);
   const inbox = useQuery(`inbox:${userId}:${myIds.join(',')}:${academies.map((a) => a.id).join(',')}:${coach?.id ?? ''}`, () => loadInbox(userId!, myIds, academies.map((a) => a.id), coach?.id), { every: 60000 });
   const items = inbox.data ?? [];

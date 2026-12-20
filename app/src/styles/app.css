@@ -336,3 +336,16 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 .bell-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--blade); color: #fff; font-size: .66rem; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--void); }
 [dir="rtl"] .bell-badge { right: auto; left: 2px; }
 .bell-head { font-family: var(--mono); font-size: .68rem; letter-spacing: .14em; text-transform: uppercase; color: var(--steel); margin: 18px 0 8px; }
+
+/* ---------- Owner dashboard ---------- */
+.owner-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .owner-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.owner-kpi { padding: 14px; }
+.owner-kpi-label { font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; }
+.owner-kpi-value { font-size: 2rem; line-height: 1.1; margin: 4px 0 2px; }
+.owner-two { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 900px) { .owner-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.owner-content { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.owner-bar { height: 8px; border-radius: 4px; background: var(--pitch-3); margin-top: 5px; overflow: hidden; }
+.owner-bar > span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--blade), #ff5a6a); }
+.owner-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }

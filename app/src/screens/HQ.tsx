@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Pin, PinOff, Send, Trash2 } from 'lucide-react';
 import type { Announcement, AnnouncementKind } from '../data/types';
 import { emirates } from '../data/content';
-import { appStats, createAnnouncement, deleteAnnouncement, listAnnouncements, updateAnnouncement } from '../lib/api';
+import { adminOverview, createAnnouncement, deleteAnnouncement, listAnnouncements, updateAnnouncement } from '../lib/api';
 import { invalidate, useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
 import { KINDS, OfficialCard } from '../components/Official';
 import { Area, Field, Pick, Text } from '../components/forms';
-import { Empty, ErrorNote, Loading, PageHead } from '../components/ui';
+import { Empty, ErrorNote, Loading, PageHead, Seg } from '../components/ui';
+import { OwnerOverview, OwnerUsers, OwnerActivity } from '../components/OwnerPanels';
+import { Link } from 'react-router-dom';
 
 const AUDIENCES: { v: string; l: string }[] = [
   { v: 'all', l: 'Everyone' }, { v: 'player', l: 'Players' }, { v: 'parent', l: 'Parents' },
@@ -23,7 +25,8 @@ const blank = { kind: 'news' as AnnouncementKind, title: '', body: '', page: '',
    with the official Trial by Rim badge: on Home, at the top of the Scene and in notifications. */
 export default function HQ() {
   const toast = useApp((s) => s.toast);
-  const st = useQuery('appstats', appStats);
+  const ov = useQuery('overview', adminOverview, { every: 60000 });
+  const [tab, setTab] = useState<'overview' | 'announce' | 'users' | 'activity'>('overview');
   const list = useQuery('announcements', () => listAnnouncements(50));
   const [f, setF] = useState(blank);
   const [err, setErr] = useState('');
@@ -47,22 +50,18 @@ export default function HQ() {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
 
-  const s = st.data;
-  const tiles: [string, number | undefined][] = [['Accounts', s?.users], ['New this week', s?.new_users_7d], ['Players', s?.players], ['Coaches', s?.coaches], ['Academies', s?.academies], ['Courts', s?.courts], ['Runs', s?.runs], ['Posts', s?.posts], ['Confirmed games', s?.games]];
-
   return (
     <div className="page">
-      <PageHead kicker="TBR HQ · owner only" title="Talk to" accent="everyone." sub="Post official news, events, collaborations and updates. They reach everyone with the Trial by Rim badge: on Home, at the top of the Scene and in notifications." />
+      <PageHead kicker="TBR HQ · owner only" title="Your app," accent="live." sub="Everything happening in TBR: who joined, who is active, what they use and what they post. Post official announcements from the Announce tab." />
 
-      <section className="section">
-        <div className="mono kicker" style={{ marginBottom: 10 }}>App numbers</div>
-        {st.loading ? <Loading rows={1} /> : st.error && !st.data ? <ErrorNote msg={st.error} retry={st.reload} /> : (
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10 }}>
-            {tiles.map(([l, n]) => <div key={l} className="card stat"><div className="display tnum" style={{ fontSize: '1.6rem' }}>{n ?? 0}</div><div className="muted" style={{ fontSize: '.82rem' }}>{l}</div></div>)}
-          </div>
-        )}
-      </section>
-
+      <div className="row wrap-row section" style={{ gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Seg label="Owner sections" value={tab} onChange={setTab} options={[{ v: 'overview', l: 'Overview' }, { v: 'users', l: 'Users' }, { v: 'activity', l: 'Activity' }, { v: 'announce', l: 'Announce' }]} />
+        <Link to="/" className="link-more">Open the app as a user</Link>
+      </div>
+      {tab !== 'announce' && (ov.loading && !ov.data ? <Loading rows={4} /> : ov.error && !ov.data ? <ErrorNote msg={ov.error} retry={ov.reload} /> : ov.data ? (
+        tab === 'overview' ? <OwnerOverview o={ov.data} /> : tab === 'users' ? <OwnerUsers o={ov.data} /> : <OwnerActivity o={ov.data} />
+      ) : null)}
+      {tab === 'announce' && (<>
       <div className="grid lg-split section" style={{ gap: 24, alignItems: 'start' }}>
         <section className="card col" style={{ gap: 12 }} aria-label="New announcement">
           <h2 className="display h3">New announcement</h2>
@@ -115,6 +114,7 @@ export default function HQ() {
           </div>
         )}
       </section>
+      </>)}
     </div>
   );
 }

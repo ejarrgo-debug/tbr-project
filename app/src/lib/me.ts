@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Academy, Coach, Player, Role } from '../data/types';
-import { mapAcademy, mapCoach, PLAYER_COLS, mapPlayer } from './api';
+import { mapAcademy, mapCoach, PLAYER_COLS, mapPlayer, touchSeen } from './api';
 import { resetCache } from './query';
 import { supabase } from './supabase';
 
@@ -59,6 +59,7 @@ export const useMe = create<MeState>((set) => ({
       const role = saved && roles.includes(saved) ? saved : roles[0] ?? 'player';
       const child = ls.get('tbr.child');
       const ac = ls.get('tbr.academy');
+      if (useMe.getState().userId !== uid) touchSeen();
       set({
         status: 'in', error: undefined, userId: uid, email: session.user.email ?? undefined,
         profile: { displayName: p.display_name, roles, onboarded: !!p.onboarded, organization: p.organization ?? undefined },

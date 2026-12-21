@@ -160,7 +160,49 @@ export const acceptFriend = (a: string, b: string) => write(sb().from('friendshi
 export const removeFriend = (a: string, b: string) => write(sb().from('friendships').delete().eq('a', a).eq('b', b));
 
 export type Follow = { kind: 'academy' | 'coach' | 'player'; id: string };
-export async function listFollows(): Promise<Follow[]> { return unwrap(await sb().from('follows').select('target_kind,target_id')).map((r: PRow) => ({ kind: r.target_kind, id: r.target_id })); }
+// Only follows that are accepted (a player follow starts as a request). Works before and after the follow-requests update.
+export async function listFollows(): Promise<Follow[]> {
+  const uid = (await sb().auth.getSession()).data.session?.user.id;
+  let r = await sb().from('follows').select('target_kind,target_id,status').eq('follower_id', uid ?? '');
+  if (r.error && /status/.test(r.error.message)) r = await sb().from('follows').select('target_kind,target_id').eq('follower_id', uid ?? '') as typeof r;
+  return unwrap(r).filter((x: PRow) => !x.status || x.status === 'accepted').map((x: PRow) => ({ kind: x.target_kind, id: x.target_id }));
+}
+export type FollowFace = { playerId?: string; name: string; photo?: string; handle?: string };
+export type FollowState = { mine: 'none' | 'pending' | 'accepted'; theyFollowMe: boolean; followers: number; following: number };
+export async function followState(pid: string): Promise<FollowState | null> {
+  const r = await sb().rpc('follow_state', { pid });
+  return r.error ? null : (r.data as FollowState);
+}
+export type FollowLists = { followers: (FollowFace & { at: string; followerId: string })[]; following: { kind: Follow['kind']; id: string; name: string; photo?: string }[] };
+export async function followLists(pid: string): Promise<FollowLists> {
+  const r = await sb().rpc('follow_lists', { pid });
+  if (r.error) throw new Error(friendly(r.error.message));
+  const d = r.data as { followers: PRow[]; following: PRow[] };
+  return {
+    followers: d.followers.map((x) => ({ followerId: x.followerId, playerId: x.playerId ?? undefined, name: x.name, photo: x.photo ?? undefined, handle: x.handle ?? undefined, at: x.at })),
+    following: d.following.map((x) => ({ kind: x.kind, id: x.id, name: x.name ?? 'TBR', photo: x.photo ?? undefined })),
+  };
+}
+export type FollowActivity = {
+  requests: { followerId: string; playerId: string; forName: string; from: FollowFace; at: string }[];
+  accepted: { playerId: string; name: string; photo?: string; at: string }[];
+  newFollowers: { followerId: string; playerId?: string; name: string; photo?: string; at: string }[];
+};
+export async function myFollowActivity(): Promise<FollowActivity> {
+  const r = await sb().rpc('my_follow_activity');
+  if (r.error) return { requests: [], accepted: [], newFollowers: [] }; // not set up yet
+  const d = r.data as { requests: PRow[]; accepted: PRow[]; newFollowers: PRow[] };
+  const face = (f: PRow): FollowFace => ({ playerId: f?.playerId ?? undefined, name: f?.name ?? 'TBR member', photo: f?.photo ?? undefined, handle: f?.handle ?? undefined });
+  return {
+    requests: d.requests.map((x) => ({ followerId: x.followerId, playerId: x.playerId, forName: x.forName, from: face(x.from), at: x.at })),
+    accepted: d.accepted.map((x) => ({ playerId: x.playerId, name: x.name, photo: x.photo ?? undefined, at: x.at })),
+    newFollowers: d.newFollowers.map((x) => ({ followerId: x.followerId, playerId: x.playerId ?? undefined, name: x.name, photo: x.photo ?? undefined, at: x.at })),
+  };
+}
+export const acceptFollow = (followerId: string, playerId: string) =>
+  write(sb().from('follows').update({ status: 'accepted' }).eq('follower_id', followerId).eq('target_kind', 'player').eq('target_id', playerId));
+export const removeFollower = (followerId: string, playerId: string) =>
+  write(sb().from('follows').delete().eq('follower_id', followerId).eq('target_kind', 'player').eq('target_id', playerId));
 export async function setFollow(uid: string, f: Follow, on: boolean) {
   if (on) await write(sb().from('follows').insert({ follower_id: uid, target_kind: f.kind, target_id: f.id }));
   else await write(sb().from('follows').delete().eq('follower_id', uid).eq('target_kind', f.kind).eq('target_id', f.id));

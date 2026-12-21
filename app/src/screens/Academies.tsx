@@ -93,7 +93,7 @@ export function AcademyProfile() {
   return (
     <div className="page">
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <Banner hue={a.hue} h={130}><div style={{ position: 'absolute', left: 18, bottom: -30 }}>{a.ownerId === userId ? <PhotoPicker name={a.name} src={a.photo} size={72} ring target={{ kind: 'academy', id: a.id }} /> : <Avatar src={a.photo} name={a.name} size={72} ring />}</div></Banner>
+        <Banner hue={a.hue} h={130}><div data-flight-target style={{ position: 'absolute', left: 18, bottom: -30 }}>{a.ownerId === userId ? <PhotoPicker name={a.name} src={a.photo} size={72} ring target={{ kind: 'academy', id: a.id }} /> : <Avatar src={a.photo} name={a.name} size={72} ring />}</div></Banner>
         <div style={{ padding: '40px 18px 18px' }}>
           <div className="row between wrap-row" style={{ gap: 12, alignItems: 'flex-start' }}>
             <div>

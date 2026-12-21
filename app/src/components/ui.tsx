@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { animate, AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { animate, AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { BadgeCheck, ChevronRight, Cpu, Fingerprint, Landmark, Plug, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -225,22 +225,54 @@ export function Integration({ children }: { children: ReactNode }) {
   return <div className="integration"><Plug size={16} aria-hidden="true" /><div>{children}</div></div>;
 }
 
-/* ---------- 3D tilt (pointer-driven, springy) ---------- */
-export function Tilt({ children, className, max = 10 }: { children: ReactNode; className?: string; max?: number }) {
+/* ---------- 3D tilt: follows the finger, the mouse or the phone's angle, with a holographic shine ---------- */
+export function Tilt({ children, className, max = 10, holo = false }: { children: ReactNode; className?: string; max?: number; holo?: boolean }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0.5), y = useMotionValue(0.5);
-  const rx = useTransform(y, [0, 1], [max, -max]);
-  const ry = useTransform(x, [0, 1], [-max, max]);
-  const gx = useTransform(x, [0, 1], ['0%', '100%']);
-  const [hover, setHover] = useState(false);
+  const sx = useSpring(x, { stiffness: 180, damping: 18 }), sy = useSpring(y, { stiffness: 180, damping: 18 });
+  const rx = useTransform(sy, [0, 1], [max, -max]);
+  const ry = useTransform(sx, [0, 1], [-max, max]);
+  const [active, setActive] = useState(false);
+  const live = useRef(false);
+  const glare = useTransform([sx, sy], ([a, b]) => `radial-gradient(circle at ${(a as number) * 100}% ${(b as number) * 100}%, rgba(255,255,255,.38), transparent 46%)`);
+  const foil = useTransform([sx, sy], ([a, b]) => `${(a as number) * 100}% ${(b as number) * 100}%`);
+  const foilOpacity = useTransform([sx, sy], ([a, b]) => Math.min(0.55, (Math.abs((a as number) - 0.5) + Math.abs((b as number) - 0.5)) * 1.1 + (holo ? 0.08 : 0)));
+
+  // Phones: tilt with the device (Android right away, iPhone after the first tap asks for permission)
+  useEffect(() => {
+    if (reduce || !matchMedia('(pointer: coarse)').matches) return;
+    const on = (e: DeviceOrientationEvent) => {
+      if (e.beta == null || e.gamma == null || live.current) return;
+      x.set(0.5 + Math.max(-1, Math.min(1, e.gamma / 30)) * 0.5);
+      y.set(0.5 + Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 0.5);
+      setActive(true);
+    };
+    addEventListener('deviceorientation', on);
+    return () => removeEventListener('deviceorientation', on);
+  }, [reduce, x, y]);
+  // Desktop: a slow idle sway so the card feels alive
+  useEffect(() => {
+    if (reduce || matchMedia('(pointer: coarse)').matches) return;
+    let t = 0, raf = 0;
+    const loop = () => { t += 0.012; if (!live.current) { x.set(0.5 + Math.sin(t) * 0.18); y.set(0.5 + Math.cos(t * 0.8) * 0.12); } raf = requestAnimationFrame(loop); };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [reduce, x, y]);
+  const askMotion = () => {
+    const D = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+    if (D?.requestPermission && !sessionStorage.getItem('tbr-tilt-asked')) { sessionStorage.setItem('tbr-tilt-asked', '1'); void D.requestPermission().catch(() => {}); }
+  };
   return (
-    <motion.div className={className} style={{ perspective: 1000 }}
-      onPointerMove={(e) => { if (reduce) return; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width); y.set((e.clientY - r.top) / r.height); }}
-      onPointerEnter={() => setHover(true)} onPointerLeave={() => { setHover(false); x.set(0.5); y.set(0.5); }}>
-      <motion.div style={{ rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d', position: 'relative' }} transition={{ type: 'spring', stiffness: 200, damping: 20 }}>
+    <motion.div className={className} style={{ perspective: 1000, touchAction: 'pan-y' }}
+      onPointerDown={askMotion}
+      onPointerMove={(e) => { if (reduce) return; live.current = true; const r = e.currentTarget.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width); y.set((e.clientY - r.top) / r.height); setActive(true); }}
+      onPointerLeave={() => { live.current = false; x.set(0.5); y.set(0.5); }}>
+      <motion.div style={{ rotateX: reduce ? 0 : rx, rotateY: reduce ? 0 : ry, transformStyle: 'preserve-3d', position: 'relative' }}>
         {children}
-        <motion.div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', mixBlendMode: 'overlay', opacity: hover ? 1 : 0, transition: 'opacity .3s',
-          background: useTransform(gx, (g) => `linear-gradient(115deg, transparent 20%, rgba(255,255,255,.55) ${g}, transparent 80%)`) }} />
+        {!reduce && <>
+          {holo && <motion.div aria-hidden="true" className="holo" style={{ opacity: foilOpacity, backgroundPosition: foil }} />}
+          <motion.div aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', borderRadius: 14, mixBlendMode: 'overlay', opacity: active ? 1 : 0.6, transition: 'opacity .4s', background: glare }} />
+        </>}
       </motion.div>
     </motion.div>
   );
@@ -260,7 +292,15 @@ export function Empty({ Icon, title, text, action }: { Icon?: typeof Plug; title
 export function Loading({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
   return (
     <div role="status" aria-label={label} className="col" style={{ gap: 10 }}>
-      {Array.from({ length: rows }).map((_, i) => <div key={i} className="card skel" style={{ height: 72, animationDelay: `${i * 0.12}s` }} />)}
+      {Array.from({ length: rows }).map((_, i) => (
+        <motion.div key={i} className="card skel-row" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.06 }}>
+          <span className="skel skel-dot" style={{ animationDelay: `${i * 0.12}s` }} />
+          <span className="col" style={{ gap: 8, flex: 1 }}>
+            <span className="skel skel-line" style={{ width: `${62 - (i % 3) * 12}%`, animationDelay: `${i * 0.12}s` }} />
+            <span className="skel skel-line" style={{ width: `${88 - (i % 2) * 20}%`, height: 10, animationDelay: `${i * 0.12 + 0.06}s` }} />
+          </span>
+        </motion.div>
+      ))}
     </div>
   );
 }

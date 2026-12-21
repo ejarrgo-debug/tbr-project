@@ -4,6 +4,7 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 
 import { BladeWipe, Welcome } from './components/Intro';
 import { Onboarding } from './components/Onboarding';
 import { Shell } from './components/Shell';
+import { usePageMotion, useWebTapFeel } from './components/Motion';
 import { ErrorNote, Loading } from './components/ui';
 import { startAuth, useMe } from './lib/me';
 import type { Role } from './data/types';
@@ -46,12 +47,14 @@ function AdminOnly({ children }: { children: ReactNode }) {
 function Routed() {
   const loc = useLocation();
   const section = loc.pathname.split('/')[1] || 'home';
+  const pm = usePageMotion();
+  useWebTapFeel();
   useEffect(() => { window.scrollTo({ top: 0 }); }, [loc.pathname]);
   return (
     <>
       <BladeWipe k={section} />
       <AnimatePresence mode="wait">
-        <motion.div key={loc.pathname} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }} exit={{ opacity: 0, y: -8, transition: { duration: 0.15 } }} transition={{ duration: 0.45, ease: [0.22, 0.8, 0.12, 1] }}>
+        <motion.div key={loc.pathname} {...pm}>
           <Routes location={loc}>
             <Route path="/" element={<Home />} />
             <Route path="/passport" element={<Only roles={PP}><Passport /></Only>} />

@@ -11,9 +11,10 @@ import { SKILL_LABELS } from '../data/content';
 import { Avatar, Empty, ErrorNote, Loading, Provisional, Radar, RatingRing, Rise, Seg, SkillBar, Sparkline, Stagger, Tilt, TierTag, Verifications } from '../components/ui';
 import { Area, Field, Pick, Text } from '../components/forms';
 import { Sheet } from '../components/ui';
-import { acceptFriend, addMove, claimAcademy, followCounts, friendly, getAcademy, listFollows, setFollow, getPlayerDetail, listAcademies, listFriendships, listShortlist, removeFriend, requestFriend, saveEvaluation, saveTest, sendChallenge, setShortlist, updatePlayer } from '../lib/api';
+import { acceptFriend, addMove, claimAcademy, followState, friendly, getAcademy, getPlayerDetail, listAcademies, listFriendships, listShortlist, removeFriend, requestFriend, saveEvaluation, saveTest, sendChallenge, setShortlist, updatePlayer } from '../lib/api';
 import { useMe, useMyPlayer } from '../lib/me';
 import { useQuery } from '../lib/query';
+import { FollowButton, FollowCounts, FollowLock } from '../components/Follow';
 import { PRESET_TESTS, POSITIONS, emirates } from '../data/content';
 import { stakes } from '../lib/rating';
 import { useApp } from '../lib/store';
@@ -38,7 +39,7 @@ function QR({ text, size = 120 }: { text: string; size?: number }) {
 function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: Academy; editable?: boolean }) {
   const [flipped, setFlipped] = useState(false);
   return (
-    <Tilt max={8}>
+    <><Tilt max={10} holo className="idcard-tilt">
       <motion.div animate={{ rotateY: flipped ? 180 : 0 }} transition={{ type: 'spring', stiffness: 120, damping: 18 }} style={{ transformStyle: 'preserve-3d', position: 'relative', aspectRatio: '1.586', maxWidth: 460, width: '100%' }}>
         {/* front */}
         <div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', borderRadius: 14, overflow: 'hidden', background: 'linear-gradient(135deg, #1a1a21 0%, #0b0b0f 55%, #2a0509 100%)', border: '1px solid rgba(233,233,238,.18)', boxShadow: '0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12)', padding: 18, display: 'flex', flexDirection: 'column' }}>
@@ -49,7 +50,7 @@ function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: A
             <span className="mono" style={{ fontSize: '.6rem', color: 'var(--chrome-2)' }}>TBR PASSPORT · UAE</span>
           </div>
           <div className="row" style={{ marginTop: 'auto', position: 'relative', alignItems: 'flex-end', gap: 14 }}>
-            {editable ? <PhotoPicker name={p.name} src={p.photo} size={68} ring target={{ kind: 'player', id: p.id }} /> : <Avatar src={p.photo} name={p.name} size={68} ring />}
+            <span data-flight-target style={{ display: 'contents' }}>{editable ? <PhotoPicker name={p.name} src={p.photo} size={68} ring target={{ kind: 'player', id: p.id }} /> : <Avatar src={p.photo} name={p.name} size={68} ring />}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="display chrome-text" style={{ fontSize: 'clamp(1.1rem, 4.6vw, 1.9rem)', fontStretch: '88%', lineHeight: 0.95, overflowWrap: 'anywhere', paddingInlineEnd: 4 }}>{p.name}</div>
               <div className="mono" style={{ color: 'var(--chrome-2)', fontSize: '.62rem', marginTop: 4 }}>{[p.position, p.heightCm ? `${p.heightCm}cm` : '', `${p.age}y`, p.emirate].filter(Boolean).join(' · ')}</div>
@@ -71,8 +72,9 @@ function IdCard({ p, rating, ac, editable }: { p: Player; rating: number; ac?: A
           </div>
         </div>
       </motion.div>
-      <button className="link-more" onClick={() => setFlipped((f) => !f)} style={{ marginTop: 6 }}><RotateCcw size={14} aria-hidden="true" /> Flip card</button>
     </Tilt>
+    <button className="link-more" onClick={() => setFlipped((f) => !f)} style={{ marginTop: 6 }}><RotateCcw size={14} aria-hidden="true" /> Flip card</button>
+    </>
   );
 }
 
@@ -90,8 +92,7 @@ export default function Passport() {
   const toast = useApp((s) => s.toast);
   const [edit, setEdit] = useState<'profile' | 'test' | 'move' | 'eval' | 'academy' | null>(null);
   const fr = useQuery(mine ? `friends:${mine.id}` : null, () => listFriendships(players.map((p) => p.id)));
-  const fcq = useQuery('followcounts', followCounts);
-  const flq = useQuery(userId ? 'follows' : null, listFollows);
+  const fsq = useQuery(userId && pid ? `fstate:${pid}` : null, () => followState(pid!));
   const sl = useQuery(role === 'scout' || role === 'academy' || role === 'coach' ? 'shortlist' : null, listShortlist);
 
   if (!pid) return <div className="page"><Empty title="No Passport yet" text="Create your Passport to start building your record." action={<Link className="btn btn-blade" to="/">Back home</Link>} /></div>;
@@ -104,8 +105,7 @@ export default function Passport() {
   const ac = acq.data ?? undefined;
   const friendship = (fr.data ?? []).find((f) => f.other.id === p.id);
   const listed = (sl.data ?? []).includes(p.id);
-  const followers = (fcq.data ?? {})[`player:${p.id}`] ?? 0;
-  const followingP = (flq.data ?? []).some((f) => f.kind === 'player' && f.id === p.id);
+  const canSeeAll = isMine || role === 'coach' || role === 'academy' || role === 'scout' || !fsq.data || fsq.data.mine === 'accepted';
   const can1v1 = !isMine && mine && (role === 'player' || role === 'parent');
   const st = mine ? stakes(mine.rating1v1, p.rating1v1, mine.games) : null;
   const months = d.history.map((_, i) => String(i + 1));
@@ -117,7 +117,7 @@ export default function Passport() {
         <Stagger>
           <Rise><div className="row between"><div className="mono kicker">{isMine ? (p.guardianId ? 'Your child’s Passport' : 'Your Passport') : 'Player Passport'}</div><span className="row" style={{ gap: 6 }}>{!p.isPublic && <span className="tag">Private</span>}{!isMine && <MoreMenu target={{ kind: 'player', id: p.id, label: `Player ${p.name}` }} ownerProfileId={p.profileId ?? p.guardianId} ownerName={p.name.split(' ')[0]} />}</span></div></Rise>
           <Rise><div style={{ marginTop: 14 }}><IdCard p={p} rating={p.rating1v1} ac={ac} editable={isMine} /></div></Rise>
-          <Rise><div className="row" style={{ gap: 18, marginTop: 10 }}><span><strong className="tnum">{followers}</strong> <span className="muted">{followers === 1 ? 'follower' : 'followers'}</span></span><span><strong className="tnum">{p.games}</strong> <span className="muted">games</span></span></div></Rise>
+          <Rise><FollowCounts pid={p.id} games={p.games} isMine={isMine} /></Rise>
           <Rise><div style={{ marginTop: 10 }}>{p.verifications.length ? <Verifications list={p.verifications} /> : <span className="muted" style={{ fontSize: '.82rem' }}>Not verified yet. Verification comes from an academy, school or TBR event.</span>}</div></Rise>
           {ac && <Rise><Link to={`/academies/${ac.id}`} className="card hover row between" style={{ marginTop: 12, padding: '10px 14px' }}><span className="row" style={{ gap: 10 }}><Avatar src={ac.photo} name={ac.name} size={34} /><span><strong>{ac.name}</strong><br /><span className="muted" style={{ fontSize: '.76rem' }}>{p.academyConfirmed ? 'Confirmed by the academy' : 'Waiting for the academy to confirm'}</span></span></span><ShieldCheck size={18} color={p.academyConfirmed ? '#39d98a' : '#6f6f78'} aria-hidden="true" /></Link></Rise>}
           <Rise>
@@ -128,7 +128,7 @@ export default function Passport() {
               {can1v1 && friendship?.status === 'pending' && friendship.incoming && <button className="btn btn-chrome" onClick={async () => { await acceptFriend(p.id, mine!.id); toast('You are now friends'); }}><UserCheck size={16} aria-hidden="true" />Accept friend request</button>}
               {can1v1 && friendship?.status === 'accepted' && <button className="btn btn-ghost" onClick={async () => { await removeFriend(friendship.a, friendship.b); toast('Removed from your circle'); }}><UserCheck size={16} aria-hidden="true" />Friends</button>}
               {!isMine && (role === 'scout' || role === 'academy' || role === 'coach') && <button className={`btn ${listed ? 'btn-chrome' : 'btn-blade'}`} onClick={async () => { await setShortlist(userId!, p.id, !listed); toast(listed ? 'Removed from shortlist' : 'Added to shortlist'); }}>{listed ? <BookmarkCheck size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}{listed ? 'Shortlisted' : 'Shortlist'}</button>}
-              {!isMine && userId && <button className={`btn ${followingP ? 'btn-chrome' : 'btn-ghost'}`} aria-pressed={followingP} onClick={async () => { try { await setFollow(userId, { kind: 'player', id: p.id }, !followingP); toast(followingP ? 'Unfollowed' : `Following ${p.name.split(' ')[0]}`); } catch (e) { toast((e as Error).message); } }}>{followingP ? <UserCheck size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}{followingP ? 'Following' : 'Follow'}</button>}
+              {!isMine && userId && <FollowButton pid={p.id} name={p.name} />}
               {!isMine && coach && <button className="btn btn-ghost" onClick={() => setEdit('eval')}>Evaluate</button>}
               {isMine && <button className="btn btn-ghost" onClick={() => setEdit('profile')}>Edit profile</button>}
               <button className="btn btn-ghost" onClick={async () => { const url = `${location.origin}/passport/${p.id}`; try { if (navigator.share) await navigator.share({ title: `${p.name} · TBR Passport`, url }); else { await navigator.clipboard.writeText(url); toast('Passport link copied'); } } catch { /* cancelled */ } }}><Share2 size={16} aria-hidden="true" />Share</button>
@@ -154,6 +154,7 @@ export default function Passport() {
         </motion.div>
       </div>
 
+      {!canSeeAll ? <div className="section"><FollowLock pid={p.id} name={p.name} /></div> : <>
       <div className="section" style={{ overflowX: 'auto' }}>
         <Seg value={tab} onChange={setTab} label="Passport sections" options={[{ v: 'overview', l: 'Skills' }, { v: 'games', l: 'Games' }, { v: 'evals', l: 'Coach evals' }, { v: 'tests', l: 'Tests' }, { v: 'journey', l: 'Journey' }]} />
       </div>
@@ -232,6 +233,7 @@ export default function Passport() {
           )}
         </motion.div>
       </AnimatePresence>
+      </>}
 
       {isMine && <ProfileSheet open={edit === 'profile'} onClose={() => setEdit(null)} p={p} />}
       {isMine && <TestSheet open={edit === 'test'} onClose={() => setEdit(null)} p={p} uid={userId!} />}

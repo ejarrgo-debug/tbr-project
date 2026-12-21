@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Empty, ErrorNote, Loading, PageHead, Provisional, Seg, TierTag } from '../components/ui';
 import { acceptFriend, cancelChallenge, confirmGame, listChallenges, listCourts, listFriendships, listPendingGames, listPlayers, removeFriend, requestFriend, respondChallenge, sendChallenge } from '../lib/api';
 import { useMe, useMyPlayer } from '../lib/me';
-import { useQuery } from '../lib/query';
+import { invalidate, useQuery } from '../lib/query';
 import { useApp } from '../lib/store';
 import { emirates } from '../data/content';
 import type { Player } from '../data/types';
@@ -37,7 +37,7 @@ export default function Play() {
   const waiting = (pend.data ?? []).filter((g) => !g.needsMe);
   const friends = (fr.data ?? []).filter((f) => f.status === 'accepted');
   const reqs = (fr.data ?? []).filter((f) => f.status === 'pending' && f.incoming);
-  const guard = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); } catch (e) { toast((e as Error).message); } };
+  const guard = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); toast(ok); invalidate('standing:'); } catch (e) { toast((e as Error).message); } };
 
   return (
     <div className="page">

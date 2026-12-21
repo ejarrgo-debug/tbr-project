@@ -13,7 +13,7 @@ export async function initNative() {
   try { await Keyboard.setAccessoryBarVisible({ isVisible: true }); } catch { /* android */ }
   // Android back button: go back in the app, exit only from the first screen
   App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) history.back(); else void App.exitApp(); });
-  document.addEventListener('click', (e) => { if ((e.target as HTMLElement)?.closest('.btn, .tab, .chip, .side-link')) void tap(); }, { passive: true });
+  document.addEventListener('click', (e) => { if ((e.target as HTMLElement)?.closest('.btn, .tab, .chip, .side-link, .icon-btn, .stat-btn, .card.hover, .list-row')) void tap(); }, { passive: true });
   setTimeout(() => void SplashScreen.hide({ fadeOutDuration: 250 }), 300);
 }
 

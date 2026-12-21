@@ -1,3 +1,5 @@
+import { FollowBell, useFollowActivity } from './Follow';
+import { Celebration, FlightLayer, PullToRefresh, StandingWatcher } from './Motion';
 import { Wordmark } from './Wordmark';
 import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
@@ -130,7 +132,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const acts = (actQ.data ?? []).slice(0, 8);
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem('tbr-bell-seen') ?? ''; } catch { return ''; } });
   const unseen = anns.filter((a) => a.createdAt > seen).length + acts.filter((a) => a.at > seen).length;
-  const badge = items.length + unseen;
+  const fa = useFollowActivity(!!userId);
+  const follow = fa.data ?? { requests: [], accepted: [], newFollowers: [] };
+  const badge = items.length + unseen + follow.requests.length + follow.accepted.filter((a) => a.at > seen).length + follow.newFollowers.filter((a) => a.at > seen).length;
   const openBell = () => { setBellOpen(true); };
   const closeBell = () => { setBellOpen(false); const now = new Date().toISOString(); try { localStorage.setItem('tbr-bell-seen', now); } catch { /* blocked */ } setSeen(now); };
   const roleMeta = ROLES.find((r) => r.id === role)!;
@@ -157,6 +161,10 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <Bottom role={role} me={myPlayer?.id ?? ''} />
       <Toasts />
+      <FlightLayer />
+      <Celebration />
+      <PullToRefresh />
+      {(role === 'player' || role === 'parent') && <StandingWatcher pid={myPlayer?.id} />}
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Menu">
         <h2 className="display h3" style={{ marginBottom: 10 }}>Menu</h2>
@@ -205,6 +213,7 @@ export function Shell({ children }: { children: ReactNode }) {
             ))}
           </ul>
         </>)}
+        <FollowBell act={follow} onGo={(to) => { closeBell(); nav(to); }} />
         <div className="bell-head">Waiting on you</div>
         {inbox.loading ? <Loading rows={2} /> : items.length === 0 ? (
           <p className="muted">You're all caught up. Challenges, results to confirm, trial requests and bookings show up here.</p>

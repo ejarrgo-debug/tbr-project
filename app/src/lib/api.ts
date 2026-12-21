@@ -573,7 +573,7 @@ export async function deleteMyAccount(uid: string) {
   }
   const r = await sb().rpc('delete_my_account');
   if (r.error) throw new Error(friendly(r.error.message));
-  await sb().auth.signOut();
+  await sb().auth.signOut({ scope: 'local' }); // the account is gone, so only clear this device
 }
 export type InboxReport = { id: string; target_kind: string; target_id: string; target_label: string | null; reason: ReportReason; details: string | null; status: 'open' | 'closed'; created_at: string; reporter: string | null };
 export type InboxSupport = { id: string; kind: string; name: string | null; email: string; message: string; status: 'open' | 'closed'; created_at: string };

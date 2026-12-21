@@ -4,7 +4,7 @@ import { Celebration, FlightLayer, PullToRefresh, StandingWatcher } from './Moti
 import { Wordmark } from './Wordmark';
 import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Newspaper, Radar as RadarIcon, Search, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
@@ -78,6 +78,24 @@ function Side({ role, me, admin }: { role: Role; me: string; admin: boolean }) {
   );
 }
 
+/* The active-tab marker is a basketball: it hops to the tab you tap and bounces as it lands */
+function TabBall() {
+  const reduce = useReducedMotion();
+  return (
+    <motion.span layoutId="tab-ball" className="tab-ball" aria-hidden="true" transition={{ type: 'spring', stiffness: 520, damping: 34 }}>
+      <motion.svg viewBox="0 0 24 24" width="16" height="16" className="ball"
+        initial={reduce ? false : { y: -12, rotate: -140 }}
+        animate={{ y: [-12, 0, -4, 0], rotate: 0 }}
+        transition={{ duration: 0.36, times: [0, 0.55, 0.8, 1], ease: 'easeOut' }}>
+        <circle cx="12" cy="12" r="11" fill="url(#tbr-ball)" />
+        <path d="M1 12h22M12 1v22M4.2 4.2c3.6 3.6 3.6 12 0 15.6M19.8 4.2c-3.6 3.6-3.6 12 0 15.6" fill="none" stroke="#2a1405" strokeWidth="1.3" strokeLinecap="round" />
+        <defs><radialGradient id="tbr-ball" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#ffb86a" /><stop offset=".6" stopColor="#f0711a" /><stop offset="1" stopColor="#b94a08" /></radialGradient></defs>
+      </motion.svg>
+      {!reduce && <motion.span className="ball-shadow" initial={{ scaleX: 0.4, opacity: 0 }} animate={{ scaleX: [0.4, 1.15, 0.8, 1], opacity: [0, 0.6, 0.4, 0.5] }} transition={{ duration: 0.36, times: [0, 0.55, 0.8, 1] }} />}
+    </motion.span>
+  );
+}
+
 function Bottom({ role, me }: { role: Role; me: string }) {
   const items = tabs(role, me);
   return (
@@ -87,7 +105,7 @@ function Bottom({ role, me }: { role: Role; me: string }) {
           {({ isActive }) => i === 2 ? (
             <><motion.span className="disc" whileTap={{ scale: 0.9 }}><it.Icon size={24} aria-hidden="true" /></motion.span><span>{it.label}</span></>
           ) : (
-            <>{isActive && <motion.span layoutId="tab-bar" className="bar" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
+            <>{isActive && <TabBall />}
               <motion.span animate={{ y: isActive ? -2 : 0 }}><it.Icon size={22} aria-hidden="true" /></motion.span><span>{it.label}</span></>
           )}
         </NavLink>

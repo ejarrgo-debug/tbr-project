@@ -8,13 +8,31 @@ import { resetPassword, signInWithEmail, signInWithGoogle, signInWithPassword, s
 import { Seg, ease } from './ui';
 import { Text } from './forms';
 
-/** Floodlights snap on, the blade cuts, the crown lands. Used on the sign-in screen. */
+/** Page change: a basketball bounces across the screen (quick, never blocks a tap). */
+let firstKey: string | null = null, moved = false;
 export function BladeWipe({ k }: { k: string }) {
   const reduce = useReducedMotion();
   if (reduce) return null;
+  if (firstKey === null) firstKey = k;
+  if (k !== firstKey) moved = true;
+  if (!moved) return null; // not on the very first page load
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const from = rtl ? '108vw' : '-12vw', to = rtl ? '-12vw' : '108vw';
+  const t = { duration: 0.5, ease: 'linear' as const };
+  const times = [0, 0.3, 0.52, 0.7, 0.85, 1];
   return (
     <AnimatePresence>
-      <motion.div key={k} className="wipe" aria-hidden="true" initial={{ x: '-120%' }} animate={{ x: '120%' }} transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }} />
+      <motion.div key={k} className="ball-pass" aria-hidden="true" initial={{ x: from }} animate={{ x: to }} transition={t}>
+        <motion.svg viewBox="0 0 24 24" className="ball-pass-ball" initial={{ y: '-26vh', rotate: 0 }}
+          animate={{ y: ['-26vh', '0vh', '-11vh', '0vh', '-4vh', '0vh'], rotate: rtl ? -620 : 620 }}
+          transition={{ y: { duration: 0.5, times, ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] }, rotate: t }}>
+          <circle cx="12" cy="12" r="11" fill="url(#tbr-pass-ball)" />
+          <path d="M1 12h22M12 1v22M4.2 4.2c3.6 3.6 3.6 12 0 15.6M19.8 4.2c-3.6 3.6-3.6 12 0 15.6" fill="none" stroke="#2a1405" strokeWidth="1.1" strokeLinecap="round" />
+          <defs><radialGradient id="tbr-pass-ball" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#ffb86a" /><stop offset=".6" stopColor="#f0711a" /><stop offset="1" stopColor="#b94a08" /></radialGradient></defs>
+        </motion.svg>
+        <motion.span className="ball-pass-shadow" initial={{ scaleX: 0.3, opacity: 0 }}
+          animate={{ scaleX: [0.3, 1.2, 0.55, 1.1, 0.8, 1], opacity: [0, 0.55, 0.2, 0.5, 0.35, 0] }} transition={{ duration: 0.5, times }} />
+      </motion.div>
     </AnimatePresence>
   );
 }

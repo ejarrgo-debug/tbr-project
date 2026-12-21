@@ -136,7 +136,9 @@ ul { list-style: none; padding: 0; }
 @media (min-width: 1024px) { .bottomnav { display: none; } }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: .68rem; font-weight: 600; letter-spacing: .04em; color: var(--steel); min-height: 48px; }
 .tab.active { color: #fff; }
-.tab .bar { position: absolute; top: -1px; width: 34px; height: 3px; background: var(--blade); transform: skewX(var(--angle)); box-shadow: 0 0 18px var(--blade); }
+.tab .tab-ball { position: absolute; top: -9px; left: 50%; margin-left: -8px; width: 16px; height: 16px; display: block; }
+.tab .tab-ball .ball { display: block; filter: drop-shadow(0 0 8px rgba(255, 130, 40, .55)); }
+.tab .tab-ball .ball-shadow { position: absolute; left: 1px; right: 1px; top: 15px; height: 3px; border-radius: 50%; background: rgba(240, 113, 26, .55); filter: blur(1.5px); }
 .tab.center .disc { width: 54px; height: 54px; margin-top: -26px; display: grid; place-items: center; background: var(--blade); color: #fff; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); box-shadow: 0 10px 30px rgba(227,24,44,.45); }
 
 /* ---------- Surfaces ---------- */
@@ -487,3 +489,7 @@ textarea.input { padding: 12px 14px; min-height: 96px; resize: vertical; line-he
 @media (max-width: 430px) { .story-img { width: 92px; } .story-sum { display: none; } }
 .bell-ball { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #1a0e02; background: radial-gradient(circle at 35% 30%, #ffb35c, #e86a10 70%); box-shadow: inset -3px -4px 0 rgba(0,0,0,.18); }
 .new-dot { display: inline-block; width: 8px; height: 8px; margin-inline-start: 8px; border-radius: 50%; background: var(--blade); vertical-align: middle; }
+/* Page change: basketball bounces across (replaces the red blade) */
+.ball-pass { position: fixed; left: 0; bottom: calc(18vh + env(safe-area-inset-bottom)); width: 44px; height: 44px; z-index: 250; pointer-events: none; }
+.ball-pass-ball { width: 44px; height: 44px; display: block; filter: drop-shadow(0 6px 14px rgba(240, 113, 26, .45)); }
+.ball-pass-shadow { position: absolute; left: 4px; right: 4px; top: 46px; height: 6px; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(2px); }

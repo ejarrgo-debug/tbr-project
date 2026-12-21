@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/((?!api/|assets/|brand/|privacy|terms|support|delete-account|offline|.*\\.(?:png|js|css|webmanifest|ico|svg|woff2?)$).*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "cleanUrls": true

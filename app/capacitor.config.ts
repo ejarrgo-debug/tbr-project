@@ -7,7 +7,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  *
  * Change LIVE_URL if the site ever moves to a custom domain, then run `npm run cap:sync` and re-upload once.
  */
-const LIVE_URL = 'https://tbrprojecttttapp.vercel.app';
+const LIVE_URL = 'https://trialbyrim.vercel.app';
 
 const config: CapacitorConfig = {
   appId: 'ae.tbr.app',

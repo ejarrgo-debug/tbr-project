@@ -3,7 +3,7 @@
 export const config = { runtime: 'edge' };
 
 const BBOX = '51.5,22.6,56.4,26.1';
-const UA = 'TBR-TrialByRim/1.0 (https://tbrprojecttttapp.vercel.app)';
+const UA = 'TBR-TrialByRim/1.0 (https://trialbyrim.vercel.app)';
 
 export default async function handler(req: Request): Promise<Response> {
   const url = new URL(req.url);

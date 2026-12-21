@@ -7,11 +7,11 @@ Images are in the `screenshots/` and `icons/` folders next to this file.
 
 | Field | Value |
 |---|---|
-| Privacy policy URL | https://tbrprojecttttapp.vercel.app/privacy |
-| Terms of use (EULA) URL | https://tbrprojecttttapp.vercel.app/terms |
-| Support URL | https://tbrprojecttttapp.vercel.app/support |
-| Account deletion URL (Google) | https://tbrprojecttttapp.vercel.app/delete-account |
-| Marketing / website URL | https://tbrprojecttttapp.vercel.app |
+| Privacy policy URL | https://trialbyrim.vercel.app/privacy |
+| Terms of use (EULA) URL | https://trialbyrim.vercel.app/terms |
+| Support URL | https://trialbyrim.vercel.app/support |
+| Account deletion URL (Google) | https://trialbyrim.vercel.app/delete-account |
+| Marketing / website URL | https://trialbyrim.vercel.app |
 
 ## Basics
 

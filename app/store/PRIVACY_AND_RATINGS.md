@@ -1,6 +1,6 @@
 # Privacy forms and age ratings: the answers
 
-Both stores ask the same kind of questions. These answers match what the app really does, as written in the privacy policy at https://tbrprojecttttapp.vercel.app/privacy
+Both stores ask the same kind of questions. These answers match what the app really does, as written in the privacy policy at https://trialbyrim.vercel.app/privacy
 
 ## Apple: App Privacy ("nutrition label")
 
@@ -25,7 +25,7 @@ Do **not** tick Location: "Near me" uses the location only on the phone to move 
 
 - Does your app collect or share any of the required user data types? **Yes**
 - Is all of the user data collected by your app encrypted in transit? **Yes**
-- Do you provide a way for users to request that their data is deleted? **Yes** (in the app, and at https://tbrprojecttttapp.vercel.app/delete-account)
+- Do you provide a way for users to request that their data is deleted? **Yes** (in the app, and at https://trialbyrim.vercel.app/delete-account)
 - Shared with third parties: **No** for every type below. (Hosting and database providers are service providers, not sharing.)
 
 | Data type | Collected | Required or optional | Purpose |

@@ -14,7 +14,7 @@ Everything for the stores is ready in this repo. You only need your developer ac
 
 1. Install Node 20 or newer, then run `npm install` in this `app` folder.
 2. No keys or passwords from Hassan are needed.
-3. Create a **review account** in the live app for Apple and Google to sign in with (see "Review notes" below). Hassan can make it: sign up at https://tbrprojecttttapp.vercel.app as a Player with an email you control.
+3. Create a **review account** in the live app for Apple and Google to sign in with (see "Review notes" below). Hassan can make it: sign up at https://trialbyrim.vercel.app as a Player with an email you control.
 
 ## Android (Google Play)
 

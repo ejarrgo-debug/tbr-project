@@ -2,6 +2,7 @@ import { ArrowRight, Building, CalendarDays, Check, Circle, Clapperboard, Gradua
 import { Link } from 'react-router-dom';
 import { OfficialStrip } from '../components/Official';
 import { SuggestStrip } from './Find';
+import { HoopsCard } from './Hoops';
 import { Empty, Loading, PageHead, Provisional, RatingRing, Rise, SectionHead, Stagger, TierTag } from '../components/ui';
 import { listBookings, listChallenges, listPendingGames, listRuns, listTrials, listShortlist } from '../lib/api';
 import { myActiveAcademy, useMe, useMyPlayer } from '../lib/me';
@@ -110,6 +111,8 @@ export default function Home() {
           <section className="section"><SectionHead title="Scout" /><div className="grid g2" style={{ gap: 12 }}><Tile to="/radar" Icon={RadarIcon} title="Talent radar" text="Search public Passports" /><Tile to="/events" Icon={Trophy} title="Events" text="Where players compete" /></div></section>
         </Stagger>
       )}
+
+      <HoopsCard />
 
       <section className="section">
         <SectionHead title="Runs coming up" to="/runs" />

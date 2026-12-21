@@ -1,3 +1,4 @@
+import { HoopsBell, useHoopsAlerts } from '../screens/Hoops';
 import { FollowBell, useFollowActivity } from './Follow';
 import { Celebration, FlightLayer, PullToRefresh, StandingWatcher } from './Motion';
 import { Wordmark } from './Wordmark';
@@ -5,7 +6,7 @@ import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Search, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Newspaper, Radar as RadarIcon, Search, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -46,7 +47,7 @@ const tabs = (role: Role, me: string): Item[] => {
 type SideItem = Item & { roles?: Role[] };
 const side = (me: string, _admin = false): { group: string; items: SideItem[] }[] => [
   { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 challenges', Icon: Swords, roles: ['player', 'parent'] }, { to: '/runs', label: 'Pickup runs and courts', Icon: MapPin }, { to: '/rankings', label: 'TBR rankings', Icon: Crown }, { to: me ? `/passport/${me}` : '/passport', label: 'My Passport', Icon: UserRound, roles: ['player', 'parent'] }] },
-  { group: 'Community', items: [{ to: '/find', label: 'Find players', Icon: Search }, { to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
+  { group: 'Community', items: [{ to: '/hoops', label: 'Hoops today', Icon: Newspaper }, { to: '/find', label: 'Find players', Icon: Search }, { to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
   { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText, roles: ['player', 'parent'] }, { to: '/train', label: 'Training plan', Icon: Activity, roles: ['player', 'parent'] }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays, roles: ['coach'] }] },
   { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building, roles: ['academy'] }, { to: '/courts', label: 'Court exchange', Icon: Warehouse, roles: ['academy', 'player', 'parent'] }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon, roles: ['scout', 'academy', 'coach'] }, { to: '/events', label: 'Events', Icon: Trophy }] },
 ];
@@ -132,11 +133,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const acts = (actQ.data ?? []).slice(0, 8);
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem('tbr-bell-seen') ?? ''; } catch { return ''; } });
   const unseen = anns.filter((a) => a.createdAt > seen).length + acts.filter((a) => a.at > seen).length;
+  const hoops = useHoopsAlerts();
   const fa = useFollowActivity(!!userId);
   const follow = fa.data ?? { requests: [], accepted: [], newFollowers: [] };
-  const badge = items.length + unseen + follow.requests.length + follow.accepted.filter((a) => a.at > seen).length + follow.newFollowers.filter((a) => a.at > seen).length;
+  const badge = items.length + unseen + hoops.count + follow.requests.length + follow.accepted.filter((a) => a.at > seen).length + follow.newFollowers.filter((a) => a.at > seen).length;
   const openBell = () => { setBellOpen(true); };
-  const closeBell = () => { setBellOpen(false); const now = new Date().toISOString(); try { localStorage.setItem('tbr-bell-seen', now); } catch { /* blocked */ } setSeen(now); };
+  const closeBell = () => { hoops.markSeen(); setBellOpen(false); const now = new Date().toISOString(); try { localStorage.setItem('tbr-bell-seen', now); } catch { /* blocked */ } setSeen(now); };
   const roleMeta = ROLES.find((r) => r.id === role)!;
   const mine = ROLES.filter((r) => profile?.roles.includes(r.id));
 
@@ -215,6 +217,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </ul>
         </>)}
         <FollowBell act={follow} onGo={(to) => { closeBell(); nav(to); }} />
+        <HoopsBell a={hoops} onGo={(to) => { closeBell(); nav(to); }} />
         <div className="bell-head">Waiting on you</div>
         {inbox.loading ? <Loading rows={2} /> : items.length === 0 ? (
           <p className="muted">You're all caught up. Challenges, results to confirm, trial requests and bookings show up here.</p>

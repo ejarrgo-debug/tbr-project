@@ -5,6 +5,7 @@ import { BladeWipe, Welcome } from './components/Intro';
 import { Onboarding } from './components/Onboarding';
 import { Shell } from './components/Shell';
 import Find from './screens/Find';
+import Hoops from './screens/Hoops';
 import { usePageMotion, useWebTapFeel } from './components/Motion';
 import { ErrorNote, Loading } from './components/ui';
 import { startAuth, useMe } from './lib/me';
@@ -82,6 +83,7 @@ function Routed() {
             <Route path="/studio" element={<Only roles={['coach', 'academy', 'player']}><Studio /></Only>} />
             <Route path="/news" element={<News />} />
             <Route path="/find" element={<Find />} />
+            <Route path="/hoops" element={<Hoops />} />
             <Route path="/hq" element={<AdminOnly><HQ /></AdminOnly>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -1,6 +1,7 @@
 import { ArrowRight, Building, CalendarDays, Check, Circle, Clapperboard, GraduationCap, MapPin, Radar as RadarIcon, Swords, Trophy, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { OfficialStrip } from '../components/Official';
+import { SuggestStrip } from './Find';
 import { Empty, Loading, PageHead, Provisional, RatingRing, Rise, SectionHead, Stagger, TierTag } from '../components/ui';
 import { listBookings, listChallenges, listPendingGames, listRuns, listTrials, listShortlist } from '../lib/api';
 import { myActiveAcademy, useMe, useMyPlayer } from '../lib/me';
@@ -67,6 +68,7 @@ export default function Home() {
             { done: !!me.academyId, label: 'Say where you train', to: `/passport/${me.id}` },
             { done: (ch.data ?? []).length > 0, label: 'Challenge or accept a challenge', to: '/play' },
           ]} />
+          <SuggestStrip />
           <section className="section"><SectionHead title="Jump in" />
             <div className="grid g2" style={{ gap: 12 }}>
               <Tile to="/play" Icon={Swords} title="Play 1v1" text="Challenge for rating" />

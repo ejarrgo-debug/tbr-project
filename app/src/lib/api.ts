@@ -626,3 +626,32 @@ export async function closeInbox(table: 'reports' | 'support_requests', id: stri
   await write(sb().from(table).update({ status }).eq('id', id)); invalidate('inbox');
 }
 export async function adminRemovePost(id: string) { await write(sb().from('posts').delete().eq('id', id)); invalidate(); }
+
+/* ---------- Find players: suggestions with a reason ---------- */
+export type Suggestion = { player: Player; reason: string };
+export async function suggestPlayers(lim = 24, myIds: string[] = [], myEmirate?: string): Promise<Suggestion[]> {
+  const r = await sb().rpc('suggest_players', { lim });
+  if (!r.error && Array.isArray(r.data)) {
+    const rows = r.data as { id: string; reason: string }[];
+    if (!rows.length) return [];
+    const ps = await listPlayers({ ids: rows.map((x) => x.id), limit: rows.length });
+    const by = new Map(ps.map((p) => [p.id, p]));
+    return rows.filter((x) => by.has(x.id)).map((x) => ({ player: by.get(x.id)!, reason: x.reason }));
+  }
+  // Older database without the suggestions function: same emirate first, then top rated
+  const near = myEmirate ? await listPlayers({ emirate: myEmirate, limit: lim + 6 }) : [];
+  const top = await listPlayers({ limit: lim + 6 });
+  const seen = new Set(myIds);
+  const out: Suggestion[] = [];
+  for (const p of [...near, ...top]) { if (seen.has(p.id)) continue; seen.add(p.id); out.push({ player: p, reason: near.includes(p) ? `In ${p.emirate}` : 'Top rated' }); }
+  return out.slice(0, lim);
+}
+
+/** Every player I follow or asked to follow, with the request state (one call for whole lists). */
+export async function myFollowMap(uid: string): Promise<Record<string, 'pending' | 'accepted'>> {
+  let r = await sb().from('follows').select('target_id,status').eq('follower_id', uid).eq('target_kind', 'player');
+  if (r.error) r = await sb().from('follows').select('target_id').eq('follower_id', uid).eq('target_kind', 'player') as typeof r;
+  const out: Record<string, 'pending' | 'accepted'> = {};
+  for (const x of (unwrap(r) as { target_id: string; status?: string }[])) out[x.target_id] = x.status === 'pending' ? 'pending' : 'accepted';
+  return out;
+}

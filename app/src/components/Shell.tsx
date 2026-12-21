@@ -5,7 +5,7 @@ import { LangSwitch } from './LangSwitch';
 import { LOGO } from '../lib/assets';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Swords, Trophy, UserRound, Warehouse, Zap,
+  Activity, Bell, Building, Megaphone, Menu, CalendarDays, ChevronRight, ClipboardCheck, Clapperboard, Flame, Users, Crown, Dumbbell, FileText, GraduationCap, House, Landmark, MapPin, Radar as RadarIcon, Search, Swords, Trophy, UserRound, Warehouse, Zap,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -46,7 +46,7 @@ const tabs = (role: Role, me: string): Item[] => {
 type SideItem = Item & { roles?: Role[] };
 const side = (me: string, _admin = false): { group: string; items: SideItem[] }[] => [
   { group: 'Play', items: [{ to: '/', label: 'Home', Icon: House, end: true }, { to: '/play', label: '1v1 challenges', Icon: Swords, roles: ['player', 'parent'] }, { to: '/runs', label: 'Pickup runs and courts', Icon: MapPin }, { to: '/rankings', label: 'TBR rankings', Icon: Crown }, { to: me ? `/passport/${me}` : '/passport', label: 'My Passport', Icon: UserRound, roles: ['player', 'parent'] }] },
-  { group: 'Community', items: [{ to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
+  { group: 'Community', items: [{ to: '/find', label: 'Find players', Icon: Search }, { to: '/news', label: 'TBR news', Icon: Megaphone }, { to: '/scene', label: 'The Scene', Icon: Flame }, { to: '/academies', label: 'Academies', Icon: Building }, { to: '/groups', label: 'Hoop groups', Icon: Users }, { to: '/studio', label: 'Studio · post and promote', Icon: Clapperboard, roles: ['coach', 'academy', 'player'] }] },
   { group: 'Develop', items: [{ to: '/coaches', label: 'Coach marketplace', Icon: GraduationCap }, { to: '/reports', label: 'Progress reports', Icon: FileText, roles: ['player', 'parent'] }, { to: '/train', label: 'Training plan', Icon: Activity, roles: ['player', 'parent'] }, { to: '/coach-hq', label: 'Coach HQ', Icon: CalendarDays, roles: ['coach'] }] },
   { group: 'Run', items: [{ to: '/academy', label: 'Academy dashboard', Icon: Building, roles: ['academy'] }, { to: '/courts', label: 'Court exchange', Icon: Warehouse, roles: ['academy', 'player', 'parent'] }, { to: '/radar', label: 'Talent radar', Icon: RadarIcon, roles: ['scout', 'academy', 'coach'] }, { to: '/events', label: 'Events', Icon: Trophy }] },
 ];
@@ -148,9 +148,10 @@ export function Shell({ children }: { children: ReactNode }) {
         <header className="topbar">
           <Link to="/" className="brand-mini" aria-label="TBR home"><img src={LOGO} alt="TBR" /><Wordmark size={16} /></Link>
           <div className="spacer" />
-          <button className="role-pill" onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
-            <span className="swatch" aria-hidden="true" />{roleMeta.label.split(' / ')[0]}
+          <button className={`role-pill${mine.length <= 1 ? ' one-role' : ''}`} onClick={() => setRoleOpen(true)} aria-label={`Viewing as ${roleMeta.label}. Switch role`}>
+            <span className="swatch" aria-hidden="true" /><roleMeta.Icon size={15} aria-hidden="true" className="role-ic" /><span className="role-label">{roleMeta.label.split(' / ')[0]}</span>
           </button>
+          {userId && <NavLink to="/find" className="icon-btn" aria-label="Find players"><Search size={20} aria-hidden="true" /></NavLink>}
           <button className="icon-btn" style={{ position: 'relative' }} aria-label={`Notifications, ${badge} new`} onClick={openBell}>
             <Bell size={20} aria-hidden="true" />{badge > 0 && <span className="bell-badge" aria-hidden="true">{badge > 9 ? '9+' : badge}</span>}
           </button>
